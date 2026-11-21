@@ -96,14 +96,7 @@ export function createApiClient(config: ApiClientConfig) {
             const url = buildUrl(config.baseUrl, path, options.query);
             const requestInit = buildRequestInit(config, options, latestAccessToken);
 
-            console.log("[API Request] Curl:", formatCurlCommand(url, requestInit));
-            console.log("[API Request] URL:", url);
-            console.log("[API Request] Method:", requestInit.method);
-            console.log("[API Request] Body:", requestInit.body);
-            console.log("[API Request] Headers:", requestInit.headers);
-
             const response = await fetch(url, requestInit);
-            console.log('aqui ', response);
             if (
               response.status === 401 &&
               !refreshedToken &&
@@ -176,7 +169,6 @@ export function createApiClient(config: ApiClientConfig) {
             }
             throw error;
           } catch (error) {
-            console.log('chegou no catch ', error);
             if (shouldRetryNetworkFailure(error, retry, attempt)) {
               await sleep(backoffDelay(retry.baseDelayMs, attempt));
               continue;
@@ -237,12 +229,20 @@ export function createApiClient(config: ApiClientConfig) {
   };
 }
 
+// Cabecalhos que carregam credencial: nunca saem em texto no curl.
+const SENSITIVE_HEADERS = new Set(["authorization", "proxy-authorization", "cookie", "set-cookie", "x-api-key"]);
+
+/**
+ * Monta um comando curl equivalente a uma requisicao (apoio a depuracao manual). Os cabecalhos com credencial
+ * (Authorization, Cookie, x-api-key) saem como `[REDACTED]`. O CORPO vai como veio (pode ter senha): o cliente
+ * HTTP NUNCA imprime isto no console por conta propria, e quem chamar nao deve logar em producao.
+ */
 export function formatCurlCommand(url: string, init: RequestInit) {
   const method = (init.method ?? "GET").toUpperCase();
   const sanitizedUrl = escapeSingleQuotes(url);
   const headers = new Headers(init.headers ?? {});
   const headerArgs = Array.from(headers.entries())
-    .map(([key, value]) => `-H "${key}: ${value}"`)
+    .map(([key, value]) => `-H "${key}: ${SENSITIVE_HEADERS.has(key.toLowerCase()) ? "[REDACTED]" : value}"`)
     .join(" ");
   const bodyArg = buildBodyArg(init.body);
   const parts = [`curl -X ${method} '${sanitizedUrl}'`];
@@ -441,22 +441,12 @@ async function readAccessToken(
 
 async function readResponseBody(response: Response) {
   const contentType = response.headers.get("Content-Type") ?? "";
-  console.log("[readResponseBody] contentType:", contentType);
-  console.log("[readResponseBody] response.status:", response.status);
 
   if (isJsonContentType(contentType)) {
-    const cloned = response.clone();
-    const text = await cloned.text();
-    console.log("[readResponseBody] response text:", text);
-
-    const json = await response.json();
-    console.log("[readResponseBody] parsed json:", json);
-    return json;
+    return response.json();
   }
 
-  const text = await response.text();
-  console.log("[readResponseBody] response text (not json):", text);
-  return text;
+  return response.text();
 }
 
 function isJsonContentType(contentType: string) {

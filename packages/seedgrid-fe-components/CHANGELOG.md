@@ -2,6 +2,12 @@
 
 ## Nao publicado
 
+### fe-core: o cliente HTTP nao imprime mais a requisicao no console (P193, seguranca)
+
+- `createApiClient` imprimia, SEM condicao e em todo app, 12 saidas no console: o curl da requisicao (com `Authorization`), URL, metodo, **corpo (senhas no login e na troca de senha)**, cabecalhos, o objeto da resposta, o erro e o texto/JSON de toda resposta. Todas foram removidas, sem trocar por outro log.
+- `formatCurlCommand` (exportada, so formata; ninguem a chama mais) passa a mascarar `Authorization`, `Cookie` e `x-api-key` como `[REDACTED]`. O corpo continua como veio: nao logue em producao.
+- Teste `tests/no-console-log.test.mjs`: reprova `console.log/debug/info` em `src/` do fe-core e prova que uma requisicao nao imprime nada.
+
 ### SgNotificationBell: acao ao abrir por tipo de notificacao (P186)
 
 - Novo registro de acoes por tipo: `registerNotificationAction(type, { label?, icon?, run })` (devolve a funcao que desfaz), `unregisterNotificationAction(type)` e `getNotificationAction(type)`. Cada modulo registra os tipos que emite; o sino nao conhece tipo nenhum e o host nao precisa de `switch`.
