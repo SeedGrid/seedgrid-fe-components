@@ -69,7 +69,7 @@ export const sgMeta: SgMetaV0 = {
   category: "factory",
   subcategory: "http",
   description:
-    "Factory function that creates a fetch-based API client with auth token injection, retry policies, response parsing, cURL debug output, and typed request helpers.",
+    "Factory function that creates a fetch-based API client with auth token injection, retry policies, request timeout, response parsing, and typed request helpers.",
   tags: ["api", "http", "fetch", "auth", "retry", "json"],
   capabilities: ["get", "post", "put", "patch", "delete", "refresh-token", "response-parse", "query-params"],
   fieldSemantics: ["api", "request", "authentication", "retry", "error-handling"],
@@ -114,6 +114,14 @@ export const sgMeta: SgMetaV0 = {
       type: "{ revalidate?: false | number; tags?: string[] }",
       required: false,
       description: "Next.js fetch options reused across requests.",
+      semanticRole: "behavior",
+    },
+    {
+      name: "timeoutMs",
+      type: "number",
+      required: false,
+      description:
+        "Default request timeout in ms (60000 when omitted; 0 disables it). Per-call options.timeoutMs wins. On expiry the client throws ApiTimeoutError (code REQUEST_TIMEOUT, status 504) with a fixed message.",
       semanticRole: "behavior",
     },
     {

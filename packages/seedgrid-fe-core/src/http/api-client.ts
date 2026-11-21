@@ -40,6 +40,11 @@ export type ApiRequestOptions = Omit<RequestInit, "body" | "headers"> & {
   requireAuth?: boolean;
   retry?: boolean | ApiRetryOptions;
   captureExceptions?: boolean;
+  /**
+   * Tempo limite DESTA chamada, em ms (vale por tentativa, ate o corpo da resposta ser lido). Vence o `timeoutMs` do
+   * config. `0` = sem limite. Estourou: lanca `ApiTimeoutError` (code `REQUEST_TIMEOUT`, status 504).
+   */
+  timeoutMs?: number;
 };
 
 export type ApiClientConfig = {
@@ -47,6 +52,8 @@ export type ApiClientConfig = {
   defaultHeaders?: HeadersInit;
   defaultCache?: RequestCache;
   defaultNext?: NextFetchOptions;
+  /** Tempo limite padrao das chamadas, em ms. Padrao `DEFAULT_API_TIMEOUT_MS` (60 s); `0` = sem limite. */
+  timeoutMs?: number;
   getAccessToken?: () => Promise<string | null>;
   refreshAccessToken?: () => Promise<string | null>;
   onAuthFailure?: (context: ExceptionContext) => void | Promise<void>;
@@ -68,6 +75,76 @@ export class ApiClientError extends Error {
   }
 }
 
+/** Tempo limite padrao de uma chamada (60 s). */
+export const DEFAULT_API_TIMEOUT_MS = 60_000;
+
+/** `code` estavel do erro de tempo limite (para telas e BFFs distinguirem de falha de conexao). */
+export const REQUEST_TIMEOUT_CODE = "REQUEST_TIMEOUT";
+
+/**
+ * O tempo limite estourou antes da resposta. E' um `ApiClientError` (status 504) com `responseBody`
+ * `{ code: "REQUEST_TIMEOUT", detail }`, entao `extractApiErrorMessage` ja mostra a mensagem fixa. A operacao PODE ter
+ * sido concluida no servidor: a mensagem pede para conferir antes de repetir.
+ */
+export class ApiTimeoutError extends ApiClientError {
+  readonly code = REQUEST_TIMEOUT_CODE;
+  readonly timeoutMs: number;
+
+  constructor(timeoutMs: number) {
+    const message = timeoutMessage(timeoutMs);
+    super(message, 504, { code: REQUEST_TIMEOUT_CODE, title: "Tempo limite excedido", status: 504, detail: message });
+    this.name = "ApiTimeoutError";
+    this.timeoutMs = timeoutMs;
+  }
+}
+
+function timeoutMessage(timeoutMs: number) {
+  const seconds = Math.round(timeoutMs / 1000);
+  const span =
+    seconds >= 60 && seconds % 60 === 0
+      ? `${seconds / 60} ${seconds === 60 ? "minuto" : "minutos"}`
+      : `${seconds} ${seconds === 1 ? "segundo" : "segundos"}`;
+  return `A operação demorou mais de ${span} e foi interrompida. Confira se ela foi concluída antes de repetir.`;
+}
+
+type TimeoutGuard = {
+  signal: AbortSignal;
+  timedOut: () => boolean;
+  clear: () => void;
+};
+
+// Controller proprio + setTimeout (e nao AbortSignal.timeout): funciona em qualquer runtime e com timers falsos nos
+// testes. Combina com o `signal` do chamador: se ele abortar, a requisicao aborta (e nao conta como tempo limite).
+function startTimeout(ms: number, callerSignal: AbortSignal | null | undefined): TimeoutGuard {
+  const controller = new AbortController();
+  let expired = false;
+  const timer = setTimeout(() => {
+    expired = true;
+    controller.abort();
+  }, ms);
+  const onCallerAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      controller.abort();
+    } else {
+      callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+    }
+  }
+  return {
+    signal: controller.signal,
+    timedOut: () => expired,
+    clear: () => {
+      clearTimeout(timer);
+      callerSignal?.removeEventListener("abort", onCallerAbort);
+    },
+  };
+}
+
+function resolveTimeoutMs(config: ApiClientConfig, options: ApiRequestOptions) {
+  const value = options.timeoutMs ?? config.timeoutMs ?? DEFAULT_API_TIMEOUT_MS;
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 const DEFAULT_RETRY_STATUSES = [429, 502, 503, 504];
 
 export function createApiClient(config: ApiClientConfig) {
@@ -85,8 +162,10 @@ export function createApiClient(config: ApiClientConfig) {
         let refreshedToken = false;
         let latestAccessToken: string | null | undefined;
         const requiresAuth = options.requireAuth ?? true;
+        const timeoutMs = resolveTimeoutMs(config, options);
 
         for (let attempt = 0; attempt <= retry.attempts; attempt += 1) {
+          let guard: TimeoutGuard | undefined;
           try {
             latestAccessToken ??= await readAccessToken(
               config.getAccessToken,
@@ -96,7 +175,10 @@ export function createApiClient(config: ApiClientConfig) {
             const url = buildUrl(config.baseUrl, path, options.query);
             const requestInit = buildRequestInit(config, options, latestAccessToken);
 
-            const response = await fetch(url, requestInit);
+            if (timeoutMs > 0) {
+              guard = startTimeout(timeoutMs, options.signal);
+            }
+            const response = await fetch(url, guard ? { ...requestInit, signal: guard.signal } : requestInit);
             if (
               response.status === 401 &&
               !refreshedToken &&
@@ -168,7 +250,9 @@ export function createApiClient(config: ApiClientConfig) {
               suppressException(error);
             }
             throw error;
-          } catch (error) {
+          } catch (thrown) {
+            // Estourou o tempo limite: o fetch/leitura aborta com AbortError; vira o erro de tempo limite (sem retry).
+            const error = guard?.timedOut() ? new ApiTimeoutError(timeoutMs) : thrown;
             if (shouldRetryNetworkFailure(error, retry, attempt)) {
               await sleep(backoffDelay(retry.baseDelayMs, attempt));
               continue;
@@ -187,6 +271,8 @@ export function createApiClient(config: ApiClientConfig) {
               suppressException(normalized);
             }
             throw normalized;
+          } finally {
+            guard?.clear();
           }
         }
 

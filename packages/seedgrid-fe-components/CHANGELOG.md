@@ -2,6 +2,13 @@
 
 ## Nao publicado
 
+### fe-core: tempo limite no createApiClient (P192)
+
+- `createApiClient` agora tem tempo limite: `timeoutMs` no config (padrao `DEFAULT_API_TIMEOUT_MS` = 60 s) e por chamada (`options.timeoutMs`, vence o do config; `0` = sem limite). Vale por tentativa, ate o corpo da resposta ser lido.
+- Estourou: lanca `ApiTimeoutError` (herda de `ApiClientError`, `status` 504, `code` `REQUEST_TIMEOUT`, `responseBody` `{ code, title, status, detail }`) com mensagem fixa ("A operação demorou mais de 1 minuto e foi interrompida. Confira se ela foi concluída antes de repetir."), que `extractApiErrorMessage` ja exibe. Sem retry no tempo limite; a operacao pode ter sido concluida no servidor.
+- Combina com o `signal` do chamador: se ele abortar, a requisicao aborta e o erro continua sendo `AbortError` (nao vira tempo limite).
+- Comportamento novo por padrao: chamadas que antes ficavam abertas indefinidamente passam a ser interrompidas aos 60 s. Para operacoes longas, suba o limite na chamada (`timeoutMs`) ou use `0`.
+
 ### fe-core: o cliente HTTP nao imprime mais a requisicao no console (P193, seguranca)
 
 - `createApiClient` imprimia, SEM condicao e em todo app, 12 saidas no console: o curl da requisicao (com `Authorization`), URL, metodo, **corpo (senhas no login e na troca de senha)**, cabecalhos, o objeto da resposta, o erro e o texto/JSON de toda resposta. Todas foram removidas, sem trocar por outro log.
