@@ -1,0 +1,22 @@
+import * as React from "react";
+import { SgCameraCapture } from "@seedgrid/fe-components";
+
+export default function App() {
+  const [zoomed, setZoomed] = React.useState<string | null>(null);
+
+  // A foto capturada vira uma URL de objeto; ela e liberada ao trocar de foto e ao desmontar.
+  React.useEffect(() => () => { if (zoomed) URL.revokeObjectURL(zoomed); }, [zoomed]);
+
+  return (
+    <div className="w-80">
+      <SgCameraCapture
+        id="demo-zoom"
+        label="Foto"
+        facing="environment"
+        zoomable
+        onCapture={(image) => setZoomed(URL.createObjectURL(image))}
+      />
+      {zoomed ? <img src={zoomed} alt="Foto capturada" className="mt-2 h-40 rounded-md border border-border" /> : null}
+    </div>
+  );
+}

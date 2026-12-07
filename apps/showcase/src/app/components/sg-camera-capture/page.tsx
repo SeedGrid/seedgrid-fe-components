@@ -35,10 +35,12 @@ export default function SgCameraCapturePage() {
   const aiComponent = useAiManifestComponent("SgCameraCapture");
   const [photo, setPhoto] = React.useState<{ url: string; label: string } | null>(null);
   const [selfie, setSelfie] = React.useState<string | null>(null);
+  const [zoomed, setZoomed] = React.useState<string | null>(null);
   const [cameraError, setCameraError] = React.useState<string | null>(null);
   // A foto capturada vira uma URL de objeto; ela e liberada ao trocar de foto e ao desmontar.
   React.useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
   React.useEffect(() => () => { if (selfie) URL.revokeObjectURL(selfie); }, [selfie]);
+  React.useEffect(() => () => { if (zoomed) URL.revokeObjectURL(zoomed); }, [zoomed]);
   const stickyHeaderRef = React.useRef<HTMLDivElement | null>(null);
   const [anchorOffset, setAnchorOffset] = React.useState(320);
 
@@ -153,9 +155,10 @@ export default function SgCameraCapturePage() {
       { id: "exemplo-1", label: `1) ${t(i18n, "showcase.component.cameraCapture.sections.basic.title")}` },
       { id: "exemplo-2", label: `2) ${t(i18n, "showcase.component.cameraCapture.sections.oval.title")}` },
       { id: "exemplo-3", label: `3) ${t(i18n, "showcase.component.cameraCapture.sections.rect.title")}` },
-      { id: "exemplo-4", label: `4) ${t(i18n, "showcase.component.cameraCapture.sections.errors.title")}` },
-      { id: "exemplo-5", label: `5) ${t(i18n, "showcase.common.sections.i18n.title")}` },
-      { id: "exemplo-6", label: "6) Playground" }
+      { id: "exemplo-4", label: `4) ${t(i18n, "showcase.component.cameraCapture.sections.zoom.title")}` },
+      { id: "exemplo-5", label: `5) ${t(i18n, "showcase.component.cameraCapture.sections.errors.title")}` },
+      { id: "exemplo-6", label: `6) ${t(i18n, "showcase.common.sections.i18n.title")}` },
+      { id: "exemplo-7", label: "7) Playground" }
     ],
     [i18n.locale]
   );
@@ -165,6 +168,7 @@ export default function SgCameraCapturePage() {
     { prop: "facing", type: '"user" | "environment"', defaultValue: '"user"', description: t(i18n, "showcase.component.cameraCapture.props.rows.facing") },
     { prop: "guide", type: '"none" | "oval" | "rect"', defaultValue: '"none"', description: t(i18n, "showcase.component.cameraCapture.props.rows.guide") },
     { prop: "resolution", type: '"low" | "medium" | "high"', defaultValue: '"medium"', description: t(i18n, "showcase.component.cameraCapture.props.rows.resolution") },
+    { prop: "zoomable", type: "boolean", defaultValue: "false", description: t(i18n, "showcase.component.cameraCapture.props.rows.zoomable") },
     { prop: "onCapture", type: "(image: Blob) => void", defaultValue: "-", description: t(i18n, "showcase.component.cameraCapture.props.rows.onCapture") },
     { prop: "onError", type: '(code: "permission" | "noCamera" | "failed", message: string) => void', defaultValue: "-", description: t(i18n, "showcase.component.cameraCapture.props.rows.onError") },
     { prop: "allowSwitch", type: "boolean", defaultValue: "true", description: t(i18n, "showcase.component.cameraCapture.props.rows.allowSwitch") },
@@ -248,7 +252,27 @@ export default function SgCameraCapturePage() {
 
         <Section
           id="exemplo-4"
-          title={`4) ${t(i18n, "showcase.component.cameraCapture.sections.errors.title")}`}
+          title={`4) ${t(i18n, "showcase.component.cameraCapture.sections.zoom.title")}`}
+          description={t(i18n, "showcase.component.cameraCapture.sections.zoom.description")}
+        >
+          <div className="w-80">
+            <SgCameraCapture
+              id="demo-zoom"
+              label={t(i18n, "showcase.component.cameraCapture.labels.photo")}
+              facing="environment"
+              zoomable
+              onCapture={(image) => setZoomed(URL.createObjectURL(image))}
+            />
+            {zoomed ? (
+              <img src={zoomed} alt={t(i18n, "showcase.component.cameraCapture.labels.captured")} className="mt-2 h-40 rounded-md border border-border" />
+            ) : null}
+          </div>
+          <CodeBlock sampleFile="apps/showcase/src/app/components/sg-camera-capture/samples/zoom.tsx.sample" />
+        </Section>
+
+        <Section
+          id="exemplo-5"
+          title={`5) ${t(i18n, "showcase.component.cameraCapture.sections.errors.title")}`}
           description={t(i18n, "showcase.component.cameraCapture.sections.errors.description")}
         >
           <div className="w-80">
@@ -265,8 +289,8 @@ export default function SgCameraCapturePage() {
         </Section>
 
         <Section
-          id="exemplo-5"
-          title={`5) ${t(i18n, "showcase.common.sections.i18n.title")}`}
+          id="exemplo-6"
+          title={`6) ${t(i18n, "showcase.common.sections.i18n.title")}`}
           description={t(i18n, "showcase.common.sections.i18n.description", { keys: "components.inputs.camera.*" })}
         >
           <div className="w-80">
@@ -280,7 +304,7 @@ export default function SgCameraCapturePage() {
           <CodeBlock sampleFile="apps/showcase/src/app/components/sg-camera-capture/samples/idioma.tsx.sample" />
         </Section>
 
-        <Section id="exemplo-6" title="6) Playground" description={t(i18n, "showcase.common.playground.description")}>
+        <Section id="exemplo-7" title="7) Playground" description={t(i18n, "showcase.common.playground.description")}>
           <SgPlayground
             title="SgCameraCapture Playground"
             interactive

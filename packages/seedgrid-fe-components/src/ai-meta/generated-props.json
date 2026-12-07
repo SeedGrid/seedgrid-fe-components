@@ -1043,7 +1043,13 @@
       "name": "resolution",
       "type": "CameraResolution",
       "required": false,
-      "description": "Resolução pedida: `low` (640x480), `medium` (1280x720, padrão) ou `high` (1920x1080)."
+      "description": "Resolução pedida: `low` (640x480), `medium` (1280x720) ou `high` (1920x1080). Padrão `medium`; `high` com `zoomable`."
+    },
+    {
+      "name": "zoomable",
+      "type": "boolean",
+      "required": false,
+      "description": "Zoom digital de 1x a 4x antes de capturar (controle deslizante e pinça no toque). A foto sai com o zoom aplicado. Padrão `false`."
     }
   ],
   "SgCard": [

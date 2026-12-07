@@ -5,6 +5,7 @@ export default function App() {
   const [guide, setGuide] = React.useState<"none" | "oval" | "rect">("oval");
   const [facing, setFacing] = React.useState<"user" | "environment">("user");
   const [resolution, setResolution] = React.useState<"low" | "medium" | "high">("medium");
+  const [zoomable, setZoomable] = React.useState(true);
   const [info, setInfo] = React.useState<string | null>(null);
 
   return (
@@ -25,12 +26,15 @@ export default function App() {
         ))}
       </SgGrid>
 
+      <SgButton size="sm" appearance={zoomable ? "solid" : "outline"} onClick={() => setZoomable((v) => !v)}>zoomable</SgButton>
+
       <SgCameraCapture
         id="playground-camera"
         label="SgCameraCapture Playground"
         guide={guide}
         facing={facing}
         resolution={resolution}
+        zoomable={zoomable}
         previewHeight={260}
         onCapture={(image) => setInfo(`${image.type} (${image.size} bytes)`)}
       />

@@ -1,13 +1,19 @@
 "use client";
 
 import React from "react";
-import { Camera, RefreshCw, SwitchCamera } from "lucide-react";
+import { Camera, RefreshCw, SwitchCamera, ZoomIn } from "lucide-react";
 import { t, useComponentsI18n } from "../i18n";
+import { SgSlider } from "./SgSlider";
 import {
+  CAMERA_MAX_ZOOM,
+  CAMERA_MIN_ZOOM,
+  CAMERA_ZOOM_STEP,
+  clampZoom,
   classifyCameraError,
   guideBox,
   nextFacing,
   resolutionSize,
+  zoomCrop,
   type CameraErrorCode,
   type CameraFacing,
   type CameraGuide,
@@ -22,8 +28,10 @@ export type SgCameraCaptureProps = {
   facing?: CameraFacing;
   /** Guia de enquadramento sobre a pré-visualização: `none` (padrão), `oval` ou `rect`. */
   guide?: CameraGuide;
-  /** Resolução pedida: `low` (640x480), `medium` (1280x720, padrão) ou `high` (1920x1080). */
+  /** Resolução pedida: `low` (640x480), `medium` (1280x720) ou `high` (1920x1080). Padrão `medium`; `high` com `zoomable`. */
   resolution?: CameraResolution;
+  /** Zoom digital de 1x a 4x antes de capturar (controle deslizante e pinça no toque). A foto sai com o zoom aplicado. Padrão `false`. */
+  zoomable?: boolean;
   /** Disparado ao capturar, com a imagem JPEG. O envio ao servidor e do host. */
   onCapture?: (image: Blob) => void;
   /** Disparado quando a câmera não abre: `permission`, `noCamera` ou `failed`. `message` já vem traduzida. */
@@ -47,7 +55,8 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
     labelText,
     facing: initialFacing = "user",
     guide = "none",
-    resolution = "medium",
+    zoomable = false,
+    resolution = zoomable ? "high" : "medium",
     onCapture,
     onError,
     allowSwitch = true,
@@ -60,6 +69,10 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
   const [status, setStatus] = React.useState<Status>("starting");
   const [attempt, setAttempt] = React.useState(0);
   const [box, setBox] = React.useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [zoomValue, setZoomValue] = React.useState(CAMERA_MIN_ZOOM);
+  const zoom = zoomable ? zoomValue : CAMERA_MIN_ZOOM;
+  const pointersRef = React.useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = React.useRef<{ distance: number; zoom: number } | null>(null);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const frameRef = React.useRef<HTMLDivElement | null>(null);
   const onErrorRef = React.useRef(onError);
@@ -89,6 +102,7 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
     let cancelled = false;
     let stream: MediaStream | null = null;
     setStatus("starting");
+    setZoomValue(CAMERA_MIN_ZOOM);
     const fail = (name: string) => {
       if (cancelled) return;
       const code = classifyCameraError(name);
@@ -131,16 +145,44 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
     if (!video || status !== "ready") return;
     const width = video.videoWidth || resolutionSize(resolution).width;
     const height = video.videoHeight || resolutionSize(resolution).height;
+    // Com zoom, a foto e o recorte central do quadro (sem ampliar de volta: nao criaria detalhe).
+    const crop = zoomCrop(width, height, zoom);
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = crop.width;
+    canvas.height = crop.height;
     const context = canvas.getContext("2d");
     if (!context) return;
-    context.drawImage(video, 0, 0, width, height);
+    context.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
     canvas.toBlob((blob) => {
       if (blob) onCapture?.(blob);
     }, "image/jpeg", 0.92);
   };
+
+  // Pinça: atalho no toque. O controle acessivel e o SgSlider abaixo da previa.
+  const pinchDistance = () => {
+    const [a, b] = [...pointersRef.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+  const onPointerDown = (event: React.PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointersRef.current.size === 2) pinchRef.current = { distance: pinchDistance(), zoom };
+  };
+  const onPointerMove = (event: React.PointerEvent) => {
+    if (!pointersRef.current.has(event.pointerId)) return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const pinch = pinchRef.current;
+    if (!pinch || pinch.distance <= 0 || pointersRef.current.size !== 2 || !enabled || status !== "ready") return;
+    setZoomValue(clampZoom((pinch.zoom * pinchDistance()) / pinch.distance));
+  };
+  const onPointerEnd = (event: React.PointerEvent) => {
+    pointersRef.current.delete(event.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+  };
+  const pinchHandlers = zoomable
+    ? { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd, onPointerLeave: onPointerEnd }
+    : {};
+  const transform = [facing === "user" ? "scaleX(-1)" : "", zoom > CAMERA_MIN_ZOOM ? `scale(${zoom})` : ""].filter(Boolean).join(" ");
 
   const g = guideBox(guide, box.w, box.h);
   const failed = status === "permission" || status === "noCamera" || status === "failed";
@@ -153,7 +195,8 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
         id={id}
         role="group"
         aria-label={text || t(i18n, "components.inputs.camera.capture")}
-        style={{ height: previewHeight }}
+        style={{ height: previewHeight, ...(zoomable ? { touchAction: "pan-x pan-y" } : null) }}
+        {...pinchHandlers}
         className="relative w-full overflow-hidden rounded-md border border-border bg-black"
       >
         <video
@@ -162,7 +205,7 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
           playsInline
           autoPlay
           // Camera frontal: a previa e espelhada (como um espelho, para enquadrar o rosto); a foto capturada NÃO e espelhada.
-          style={facing === "user" ? { transform: "scaleX(-1)" } : undefined}
+          style={transform ? { transform } : undefined}
           className={["h-full w-full object-cover", status === "ready" ? "" : "invisible"].join(" ")}
         />
         {status === "ready" && g ? (
@@ -201,6 +244,26 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
           </div>
         ) : null}
       </div>
+      {zoomable ? (
+        <div className="mt-2 flex items-center gap-2">
+          <ZoomIn className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <SgSlider
+            id={`${id}-zoom`}
+            width="100%"
+            minValue={CAMERA_MIN_ZOOM}
+            maxValue={CAMERA_MAX_ZOOM}
+            step={CAMERA_ZOOM_STEP}
+            value={zoom}
+            enabled={enabled && status === "ready"}
+            ariaLabel={t(i18n, "components.inputs.camera.zoom")}
+            onChange={(next) => setZoomValue(clampZoom(next))}
+            inputProps={{ "aria-valuetext": `${zoom.toFixed(1)}x` }}
+          />
+          <span aria-hidden="true" className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+            {zoom.toFixed(1)}x
+          </span>
+        </div>
+      ) : null}
       <div className="mt-2 flex items-center gap-2">
         <button
           type="button"

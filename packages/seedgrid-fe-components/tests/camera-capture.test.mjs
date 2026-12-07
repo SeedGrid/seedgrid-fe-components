@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import React from "react";
 import { act } from "react";
-import { setupDomHarness, flushDom } from "./dom-harness.mjs";
+import { setupDomHarness, flushDom, dispatchInput } from "./dom-harness.mjs";
 
 // P134 - SgCameraCapture. Logica pura (vetores compartilhados com o Flutter) + comportamento no DOM com getUserMedia simulado.
 const require = createRequire(import.meta.url);
@@ -141,6 +141,103 @@ test("SgCameraCapture espelha a previa da camera frontal (e nao a traseira)", as
     assert.equal(videos.length, 2);
     assert.equal(videos[0].style.transform, "scaleX(-1)");
     assert.equal(videos[1].style.transform, "");
+  } finally {
+    try { harness.restore(); } catch { /* ja restaurado */ }
+  }
+});
+
+test("clampZoom e zoomCrop: faixa 1x a 4x e recorte central", () => {
+  assert.equal(L.clampZoom(0.5), 1);
+  assert.equal(L.clampZoom(9), 4);
+  assert.equal(L.clampZoom(Number.NaN), 1);
+  assert.equal(L.clampZoom(3, 2), 2);
+  assert.deepEqual(L.zoomCrop(1920, 1080, 1), { x: 0, y: 0, width: 1920, height: 1080 });
+  assert.deepEqual(L.zoomCrop(1920, 1080, 2), { x: 480, y: 270, width: 960, height: 540 });
+});
+
+test("SgCameraCapture zoomable: pede resolucao alta, amplia a previa e recorta a foto", async () => {
+  const harness = setupDomHarness();
+  try {
+    const calls = [];
+    installMedia(harness, (constraints) => {
+      calls.push(constraints);
+      return Promise.resolve({ getTracks: () => [fakeTrack([])] });
+    });
+    const draws = [];
+    const sizes = [];
+    harness.window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage: (...args) => draws.push(args.slice(1)) });
+    harness.window.HTMLCanvasElement.prototype.toBlob = function toBlob(callback) {
+      sizes.push([this.width, this.height]);
+      callback({ type: "image/jpeg" });
+    };
+    const captured = [];
+    await harness.render(React.createElement(SgCameraCapture, { id: "cam", zoomable: true, onCapture: (b) => captured.push(b) }));
+    await flushDom();
+    await flushDom();
+    assert.equal(calls[0].video.width.ideal, 1920);
+    const slider = harness.document.querySelector("input[type=range]");
+    assert.ok(slider);
+    assert.equal(slider.disabled, false);
+    assert.ok(slider.getAttribute("aria-label"));
+    const video = harness.document.querySelector("video");
+    Object.defineProperty(video, "videoWidth", { value: 1920 });
+    Object.defineProperty(video, "videoHeight", { value: 1080 });
+    await dispatchInput(slider, "2");
+    assert.equal(video.style.transform, "scaleX(-1) scale(2)");
+    assert.equal(slider.getAttribute("aria-valuetext"), "2.0x");
+    const capture = [...harness.document.querySelectorAll("button")].find((b) => /foto|photo/i.test(b.getAttribute("aria-label") ?? ""));
+    await act(async () => {
+      capture.dispatchEvent(new harness.window.MouseEvent("click", { bubbles: true }));
+    });
+    assert.deepEqual(draws[0], [480, 270, 960, 540, 0, 0, 960, 540]);
+    assert.deepEqual(sizes[0], [960, 540]);
+    assert.equal(captured.length, 1);
+  } finally {
+    try { harness.restore(); } catch { /* ja restaurado */ }
+  }
+});
+
+test("SgCameraCapture zoomable respeita a resolucao pedida e sem zoomable nao mostra o controle", async () => {
+  const harness = setupDomHarness();
+  try {
+    const calls = [];
+    installMedia(harness, (constraints) => {
+      calls.push(constraints);
+      return Promise.resolve({ getTracks: () => [fakeTrack([])] });
+    });
+    await harness.render(React.createElement(SgCameraCapture, { id: "a", zoomable: true, resolution: "low" }));
+    await harness.render(React.createElement(SgCameraCapture, { id: "b" }));
+    await flushDom();
+    assert.equal(calls[0].video.width.ideal, 640);
+    assert.equal(calls[1].video.width.ideal, 1280);
+    assert.equal(harness.document.querySelectorAll("input[type=range]").length, 1);
+  } finally {
+    try { harness.restore(); } catch { /* ja restaurado */ }
+  }
+});
+
+test("SgCameraCapture zoomable: pinca com dois dedos amplia ate 4x", async () => {
+  const harness = setupDomHarness();
+  try {
+    installMedia(harness, () => Promise.resolve({ getTracks: () => [fakeTrack([])] }));
+    await harness.render(React.createElement(SgCameraCapture, { id: "cam", zoomable: true, facing: "environment" }));
+    await flushDom();
+    await flushDom();
+    const frame = harness.document.getElementById("cam");
+    const video = frame.querySelector("video");
+    const pointer = async (type, pointerId, clientX) => {
+      const event = new harness.window.MouseEvent(type, { bubbles: true, clientX, clientY: 0 });
+      Object.defineProperties(event, { pointerId: { value: pointerId }, pointerType: { value: "touch" } });
+      await act(async () => {
+        frame.dispatchEvent(event);
+      });
+    };
+    await pointer("pointerdown", 1, 100);
+    await pointer("pointerdown", 2, 200);
+    await pointer("pointermove", 2, 300);
+    assert.equal(video.style.transform, "scale(2)");
+    await pointer("pointermove", 2, 900);
+    assert.equal(video.style.transform, "scale(4)");
   } finally {
     try { harness.restore(); } catch { /* ja restaurado */ }
   }

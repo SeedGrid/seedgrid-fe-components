@@ -64,3 +64,23 @@ export function classifyCameraError(name: string): CameraErrorCode {
 export function nextFacing(facing: CameraFacing): CameraFacing {
   return facing === "user" ? "environment" : "user";
 }
+
+/** Faixa do zoom digital (`zoomable`), igual nas duas plataformas. */
+export const CAMERA_MIN_ZOOM = 1;
+export const CAMERA_MAX_ZOOM = 4;
+export const CAMERA_ZOOM_STEP = 0.1;
+
+/** Limita o zoom a `1..max` (padrao 4) e arredonda a uma casa; valor invalido vira 1. */
+export function clampZoom(zoom: number, max: number = CAMERA_MAX_ZOOM): number {
+  if (!Number.isFinite(zoom)) return CAMERA_MIN_ZOOM;
+  const top = Math.max(CAMERA_MIN_ZOOM, Math.min(max, CAMERA_MAX_ZOOM));
+  return Math.round(Math.max(CAMERA_MIN_ZOOM, Math.min(top, zoom)) * 10) / 10;
+}
+
+/** Recorte central do quadro `width` x `height` (px) que corresponde ao zoom: e o que vai para a foto. */
+export function zoomCrop(width: number, height: number, zoom: number): GuideBox {
+  const z = clampZoom(zoom);
+  const w = Math.round(width / z);
+  const h = Math.round(height / z);
+  return { x: Math.floor((width - w) / 2), y: Math.floor((height - h) / 2), width: w, height: h };
+}

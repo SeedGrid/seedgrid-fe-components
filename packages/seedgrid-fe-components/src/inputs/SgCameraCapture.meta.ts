@@ -10,16 +10,17 @@ export const sgMeta: SgMetaV0 = {
   category: "input",
   subcategory: "camera",
   description:
-    "Pré-visualização da câmera com guia de enquadramento (oval ou retângulo), alternância entre frontal e traseira e captura que devolve a imagem ao pai. Mostra os estados sem permissão e sem câmera. Não envia nada ao servidor.",
+    "Pré-visualização da câmera com guia de enquadramento (oval ou retângulo), alternância entre frontal e traseira e zoom digital opcional antes da foto e captura que devolve a imagem ao pai. Mostra os estados sem permissão e sem câmera. Não envia nada ao servidor.",
   tags: ["camera", "photo", "capture", "selfie", "getUserMedia", "input"],
-  capabilities: ["camera", "preview", "guide-overlay", "switch-camera", "capture"],
+  capabilities: ["camera", "preview", "guide-overlay", "switch-camera", "zoom", "capture"],
   fieldSemantics: ["photo", "selfie", "picture", "documentPhoto", "avatar"],
   props: [
     { name: "id", type: "string", required: true, description: "Identificador único do componente.", semanticRole: "data", bindable: false },
     { name: "label", type: "string", description: "Rótulo exibido acima da pré-visualização.", semanticRole: "label", bindable: true },
     { name: "facing", type: '"user" | "environment"', default: "user", description: "Câmera inicial: frontal (user) ou traseira (environment).", semanticRole: "appearance", bindable: true },
     { name: "guide", type: '"none" | "oval" | "rect"', default: "none", description: "Guia de enquadramento sobre a pré-visualização.", semanticRole: "appearance", bindable: true },
-    { name: "resolution", type: '"low" | "medium" | "high"', default: "medium", description: "Resolução pedida (640x480, 1280x720, 1920x1080).", semanticRole: "appearance", bindable: true },
+    { name: "zoomable", type: "boolean", default: false, description: "Zoom digital de 1x a 4x antes de capturar (controle deslizante e pinça no toque); a foto sai com o zoom aplicado.", semanticRole: "appearance", bindable: true },
+    { name: "resolution", type: '"low" | "medium" | "high"', default: "medium", description: "Resolução pedida (640x480, 1280x720, 1920x1080). Com zoomable, o padrão passa a ser high.", semanticRole: "appearance", bindable: true },
     { name: "allowSwitch", type: "boolean", default: true, description: "Mostra o botão de alternar entre frontal e traseira.", semanticRole: "appearance", bindable: true },
     { name: "previewHeight", type: "number", default: 320, description: "Altura da pré-visualização em px.", semanticRole: "appearance", bindable: true },
     { name: "enabled", type: "boolean", default: true, description: "Não abre a câmera nem permite capturar.", semanticRole: "appearance", bindable: true },
@@ -32,6 +33,12 @@ export const sgMeta: SgMetaV0 = {
       id: "basic",
       title: "Basico",
       file: "apps/showcase/src/app/components/sg-camera-capture/samples/basico.tsx.sample",
+      kind: "sample"
+    },
+    {
+      id: "zoom",
+      title: "Zoom",
+      file: "apps/showcase/src/app/components/sg-camera-capture/samples/zoom.tsx.sample",
       kind: "sample"
     },
     {
