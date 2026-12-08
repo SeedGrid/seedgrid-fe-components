@@ -182,6 +182,8 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
   const pinchHandlers = zoomable
     ? { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd, onPointerLeave: onPointerEnd }
     : {};
+  // Casa decimal no separador do idioma (2,0x em pt-BR).
+  const zoomText = `${new Intl.NumberFormat(i18n.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(zoom)}x`;
   const transform = [facing === "user" ? "scaleX(-1)" : "", zoom > CAMERA_MIN_ZOOM ? `scale(${zoom})` : ""].filter(Boolean).join(" ");
 
   const g = guideBox(guide, box.w, box.h);
@@ -257,10 +259,10 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
             enabled={enabled && status === "ready"}
             ariaLabel={t(i18n, "components.inputs.camera.zoom")}
             onChange={(next) => setZoomValue(clampZoom(next))}
-            inputProps={{ "aria-valuetext": `${zoom.toFixed(1)}x` }}
+            inputProps={{ "aria-valuetext": zoomText }}
           />
           <span aria-hidden="true" className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-            {zoom.toFixed(1)}x
+            {zoomText}
           </span>
         </div>
       ) : null}

@@ -184,7 +184,7 @@ test("SgCameraCapture zoomable: pede resolucao alta, amplia a previa e recorta a
     Object.defineProperty(video, "videoHeight", { value: 1080 });
     await dispatchInput(slider, "2");
     assert.equal(video.style.transform, "scaleX(-1) scale(2)");
-    assert.equal(slider.getAttribute("aria-valuetext"), "2.0x");
+    assert.equal(slider.getAttribute("aria-valuetext"), "2,0x");
     const capture = [...harness.document.querySelectorAll("button")].find((b) => /foto|photo/i.test(b.getAttribute("aria-label") ?? ""));
     await act(async () => {
       capture.dispatchEvent(new harness.window.MouseEvent("click", { bubbles: true }));
