@@ -77,10 +77,19 @@ export function clampZoom(zoom: number, max: number = CAMERA_MAX_ZOOM): number {
   return Math.round(Math.max(CAMERA_MIN_ZOOM, Math.min(top, zoom)) * 10) / 10;
 }
 
-/** Recorte central do quadro `width` x `height` (px) que corresponde ao zoom: e o que vai para a foto. */
-export function zoomCrop(width: number, height: number, zoom: number): GuideBox {
+/**
+ * Recorte do quadro que corresponde ao que a pessoa ve na previa ampliada. A previa preenche a caixa cortando as
+ * sobras (object-fit: cover) e depois amplia pelo centro; sem as medidas da caixa, vale o quadro inteiro.
+ */
+export function zoomCrop(width: number, height: number, zoom: number, boxWidth = 0, boxHeight = 0): GuideBox {
   const z = clampZoom(zoom);
-  const w = Math.round(width / z);
-  const h = Math.round(height / z);
+  let visibleWidth = width;
+  let visibleHeight = height;
+  if (boxWidth > 0 && boxHeight > 0) {
+    if (boxWidth * height > boxHeight * width) visibleHeight = (width * boxHeight) / boxWidth;
+    else visibleWidth = (height * boxWidth) / boxHeight;
+  }
+  const w = Math.round(visibleWidth / z);
+  const h = Math.round(visibleHeight / z);
   return { x: Math.floor((width - w) / 2), y: Math.floor((height - h) / 2), width: w, height: h };
 }

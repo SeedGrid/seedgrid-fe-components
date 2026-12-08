@@ -182,6 +182,10 @@ test("SgCameraCapture zoomable: pede resolucao alta, amplia a previa e recorta a
     const video = harness.document.querySelector("video");
     Object.defineProperty(video, "videoWidth", { value: 1920 });
     Object.defineProperty(video, "videoHeight", { value: 1080 });
+    // Caixa da previa quadrada: do quadro 16:9 so o centro aparece, e e ele que vai para a foto.
+    const frame = harness.document.getElementById("cam");
+    Object.defineProperty(frame, "clientWidth", { value: 320 });
+    Object.defineProperty(frame, "clientHeight", { value: 320 });
     await dispatchInput(slider, "2");
     assert.equal(video.style.transform, "scaleX(-1) scale(2)");
     assert.equal(slider.getAttribute("aria-valuetext"), "2,0x");
@@ -189,8 +193,8 @@ test("SgCameraCapture zoomable: pede resolucao alta, amplia a previa e recorta a
     await act(async () => {
       capture.dispatchEvent(new harness.window.MouseEvent("click", { bubbles: true }));
     });
-    assert.deepEqual(draws[0], [480, 270, 960, 540, 0, 0, 960, 540]);
-    assert.deepEqual(sizes[0], [960, 540]);
+    assert.deepEqual(draws[0], [690, 270, 540, 540, 0, 0, 540, 540]);
+    assert.deepEqual(sizes[0], [540, 540]);
     assert.equal(captured.length, 1);
   } finally {
     try { harness.restore(); } catch { /* ja restaurado */ }
@@ -241,4 +245,11 @@ test("SgCameraCapture zoomable: pinca com dois dedos amplia ate 4x", async () =>
   } finally {
     try { harness.restore(); } catch { /* ja restaurado */ }
   }
+});
+
+test("zoomCrop com a caixa da previa recorta so o que a pessoa ve", () => {
+  // Celular em pe (1080x1920) numa caixa deitada 4:3: a previa mostra 1080x810; em 4x, 270x203.
+  assert.deepEqual(L.zoomCrop(1080, 1920, 4, 320, 240), { x: 405, y: 858, width: 270, height: 203 });
+  // Quadro deitado numa caixa quadrada: corta as laterais.
+  assert.deepEqual(L.zoomCrop(1920, 1080, 2, 320, 320), { x: 690, y: 270, width: 540, height: 540 });
 });

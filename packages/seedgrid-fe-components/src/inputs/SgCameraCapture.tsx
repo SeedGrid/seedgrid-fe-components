@@ -145,8 +145,9 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
     if (!video || status !== "ready") return;
     const width = video.videoWidth || resolutionSize(resolution).width;
     const height = video.videoHeight || resolutionSize(resolution).height;
-    // Com zoom, a foto e o recorte central do quadro (sem ampliar de volta: nao criaria detalhe).
-    const crop = zoomCrop(width, height, zoom);
+    // Com zoomable, a foto e exatamente o que aparece na previa (sem ampliar de volta: nao criaria detalhe).
+    const frame = zoomable ? frameRef.current : null;
+    const crop = zoomCrop(width, height, zoom, frame?.clientWidth, frame?.clientHeight);
     const canvas = document.createElement("canvas");
     canvas.width = crop.width;
     canvas.height = crop.height;
