@@ -106,6 +106,7 @@ const fr: Record<string, string> = {
   "components.inputs.camera.failed": "Impossible d'ouvrir la caméra.",
   "components.inputs.camera.retry": "Réessayer",
   "components.inputs.camera.zoom": "Zoom",
+  "components.inputs.camera.activate": "Activer la caméra",
   "components.inputs.birthdate.required": "Veuillez renseigner votre date de naissance.",
   "components.validators.password.empty": "Le mot de passe ne peut pas être vide.",
   "components.validators.password.minSize": "minimum de {min} caractères",

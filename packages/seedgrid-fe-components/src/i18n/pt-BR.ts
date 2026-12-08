@@ -106,6 +106,7 @@ const ptBR: Record<string, string> = {
   "components.inputs.camera.failed": "Não foi possível abrir a câmera.",
   "components.inputs.camera.retry": "Tentar novamente",
   "components.inputs.camera.zoom": "Zoom",
+  "components.inputs.camera.activate": "Ligar câmera",
   "components.inputs.birthdate.required": "Informe a data de nascimento.",
   "components.validators.password.empty": "Senha não pode ser vazia.",
   "components.validators.password.minSize": "mínimo de {min} caracteres",

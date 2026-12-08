@@ -209,12 +209,15 @@ test("SgCameraCapture zoomable respeita a resolucao pedida e sem zoomable nao mo
       calls.push(constraints);
       return Promise.resolve({ getTracks: () => [fakeTrack([])] });
     });
-    await harness.render(React.createElement(SgCameraCapture, { id: "a", zoomable: true, resolution: "low" }));
-    await harness.render(React.createElement(SgCameraCapture, { id: "b" }));
+    const first = await harness.render(React.createElement(SgCameraCapture, { id: "a", zoomable: true, resolution: "low" }));
     await flushDom();
     assert.equal(calls[0].video.width.ideal, 640);
-    assert.equal(calls[1].video.width.ideal, 1280);
     assert.equal(harness.document.querySelectorAll("input[type=range]").length, 1);
+    await act(async () => first.root.unmount());
+    await harness.render(React.createElement(SgCameraCapture, { id: "b" }));
+    await flushDom();
+    assert.equal(calls[1].video.width.ideal, 1280);
+    assert.equal(harness.document.querySelectorAll("input[type=range]").length, 0);
   } finally {
     try { harness.restore(); } catch { /* ja restaurado */ }
   }
@@ -252,4 +255,39 @@ test("zoomCrop com a caixa da previa recorta so o que a pessoa ve", () => {
   assert.deepEqual(L.zoomCrop(1080, 1920, 4, 320, 240), { x: 405, y: 858, width: 270, height: 203 });
   // Quadro deitado numa caixa quadrada: corta as laterais.
   assert.deepEqual(L.zoomCrop(1920, 1080, 2, 320, 320), { x: 690, y: 270, width: 540, height: 540 });
+});
+
+test("varias cameras: so a primeira liga; Ligar camera passa a vez e ao sair a proxima liga sozinha", async () => {
+  const harness = setupDomHarness();
+  try {
+    const events = [];
+    let opened = 0;
+    installMedia(harness, () => {
+      const n = ++opened;
+      events.push(`abre ${n}`);
+      return Promise.resolve({ getTracks: () => [{ stop: () => events.push(`para ${n}`) }] });
+    });
+    const page = (ids) => React.createElement("div", null, ids.map((id) => React.createElement(SgCameraCapture, { key: id, id })));
+    const { root, container } = await harness.render(page(["a", "b"]));
+    await flushDom();
+    const activate = (id) =>
+      [...container.querySelector(`#${id}`).querySelectorAll("button")].find((x) => /ligar/i.test(x.textContent));
+    assert.deepEqual(events, ["abre 1"]);
+    assert.equal(activate("a"), undefined);
+    assert.ok(activate("b"));
+    await act(async () => {
+      activate("b").dispatchEvent(new harness.window.MouseEvent("click", { bubbles: true }));
+    });
+    await flushDom();
+    // A anterior para antes de a nova abrir.
+    assert.deepEqual(events, ["abre 1", "para 1", "abre 2"]);
+    assert.ok(activate("a"));
+    assert.equal(activate("b"), undefined);
+    await act(async () => root.render(page(["a"])));
+    await flushDom();
+    assert.deepEqual(events, ["abre 1", "para 1", "abre 2", "para 2", "abre 3"]);
+    assert.equal(activate("a"), undefined);
+  } finally {
+    try { harness.restore(); } catch { /* ja restaurado */ }
+  }
 });

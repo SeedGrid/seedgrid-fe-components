@@ -4,6 +4,7 @@ import React from "react";
 import { Camera, RefreshCw, SwitchCamera, ZoomIn } from "lucide-react";
 import { t, useComponentsI18n } from "../i18n";
 import { SgSlider } from "./SgSlider";
+import { joinCameraSlot, type CameraSlot } from "./cameraSlot";
 import {
   CAMERA_MAX_ZOOM,
   CAMERA_MIN_ZOOM,
@@ -73,6 +74,9 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
   const zoom = zoomable ? zoomValue : CAMERA_MIN_ZOOM;
   const pointersRef = React.useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = React.useRef<{ distance: number; zoom: number } | null>(null);
+  // `null` = ainda sem decidir; `false` = outra camera da pagina esta ligada.
+  const [live, setLive] = React.useState<boolean | null>(null);
+  const slotRef = React.useRef<CameraSlot | null>(null);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const frameRef = React.useRef<HTMLDivElement | null>(null);
   const onErrorRef = React.useRef(onError);
@@ -96,9 +100,26 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
     return () => observer.disconnect();
   }, []);
 
-  // Abre a camera e libera a trilha ao trocar de camera/resolucao ou desmontar.
+  // So uma camera fica ligada por vez (ver cameraSlot.ts); desabilitada nao entra na fila.
   React.useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled) {
+      setLive(null);
+      return undefined;
+    }
+    const slot = joinCameraSlot(setLive);
+    slotRef.current = slot;
+    return () => {
+      slotRef.current = null;
+      slot.leave();
+    };
+  }, [enabled]);
+
+  // Abre a camera e libera a trilha ao trocar de camera/resolucao, ceder a vez ou desmontar.
+  React.useEffect(() => {
+    if (!enabled || !live) {
+      setStatus("starting");
+      return undefined;
+    }
     let cancelled = false;
     let stream: MediaStream | null = null;
     setStatus("starting");
@@ -138,7 +159,7 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
       stream?.getTracks().forEach((track) => track.stop());
       if (videoRef.current) videoRef.current.srcObject = null;
     };
-  }, [enabled, facing, resolution, attempt]);
+  }, [enabled, live, facing, resolution, attempt]);
 
   const capture = () => {
     const video = videoRef.current;
@@ -189,6 +210,7 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
 
   const g = guideBox(guide, box.w, box.h);
   const failed = status === "permission" || status === "noCamera" || status === "failed";
+  const waiting = enabled && live === false;
 
   return (
     <div className={["w-full", className].filter(Boolean).join(" ")}>
@@ -228,7 +250,19 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
             }}
           />
         ) : null}
-        {status === "starting" && enabled ? (
+        {waiting ? (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => slotRef.current?.take()}
+              className="inline-flex items-center gap-2 rounded-md border border-white/60 px-3 py-2 text-sm text-white hover:bg-white/10"
+            >
+              <Camera className="size-4" aria-hidden="true" />
+              {t(i18n, "components.inputs.camera.activate")}
+            </button>
+          </div>
+        ) : null}
+        {status === "starting" && enabled && !waiting ? (
           <div className="absolute inset-0 flex items-center justify-center text-sm text-white/80">
             {t(i18n, "components.inputs.camera.starting")}
           </div>
@@ -282,7 +316,7 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
           <button
             type="button"
             onClick={() => setFacing((f) => nextFacing(f))}
-            disabled={!enabled}
+            disabled={!enabled || waiting}
             aria-label={t(i18n, "components.inputs.camera.switch")}
             className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-50"
           >
