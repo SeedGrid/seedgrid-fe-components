@@ -16,7 +16,7 @@ export default function App() {
         zoomable
         onCapture={(image) => setZoomed(URL.createObjectURL(image))}
       />
-      {zoomed ? <img src={zoomed} alt="Foto capturada" className="mt-2 h-40 rounded-md border border-border" /> : null}
+      {zoomed ? <img src={zoomed} alt="Foto capturada" className="mt-2 w-full rounded-md border border-border" /> : null}
     </div>
   );
 }

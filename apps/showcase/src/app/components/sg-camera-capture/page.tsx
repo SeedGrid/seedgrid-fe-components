@@ -264,7 +264,7 @@ export default function SgCameraCapturePage() {
               onCapture={(image) => setZoomed(URL.createObjectURL(image))}
             />
             {zoomed ? (
-              <img src={zoomed} alt={t(i18n, "showcase.component.cameraCapture.labels.captured")} className="mt-2 h-40 rounded-md border border-border" />
+              <img src={zoomed} alt={t(i18n, "showcase.component.cameraCapture.labels.captured")} className="mt-2 w-full rounded-md border border-border" />
             ) : null}
           </div>
           <CodeBlock sampleFile="apps/showcase/src/app/components/sg-camera-capture/samples/zoom.tsx.sample" />
