@@ -2,6 +2,28 @@
 
 ## Nao publicado
 
+### fe-core: tempo limite no createApiClient (P192)
+
+- `createApiClient` agora tem tempo limite: `timeoutMs` no config (padrao `DEFAULT_API_TIMEOUT_MS` = 60 s) e por chamada (`options.timeoutMs`, vence o do config; `0` = sem limite). Vale por tentativa, ate o corpo da resposta ser lido.
+- Estourou: lanca `ApiTimeoutError` (herda de `ApiClientError`, `status` 504, `code` `REQUEST_TIMEOUT`, `responseBody` `{ code, title, status, detail }`) com mensagem fixa ("A operação demorou mais de 1 minuto e foi interrompida. Confira se ela foi concluída antes de repetir."), que `extractApiErrorMessage` ja exibe. Sem retry no tempo limite; a operacao pode ter sido concluida no servidor.
+- Combina com o `signal` do chamador: se ele abortar, a requisicao aborta e o erro continua sendo `AbortError` (nao vira tempo limite).
+- Comportamento novo por padrao: chamadas que antes ficavam abertas indefinidamente passam a ser interrompidas aos 60 s. Para operacoes longas, suba o limite na chamada (`timeoutMs`) ou use `0`.
+
+### fe-core: o cliente HTTP nao imprime mais a requisicao no console (P193, seguranca)
+
+- `createApiClient` imprimia, SEM condicao e em todo app, 12 saidas no console: o curl da requisicao (com `Authorization`), URL, metodo, **corpo (senhas no login e na troca de senha)**, cabecalhos, o objeto da resposta, o erro e o texto/JSON de toda resposta. Todas foram removidas, sem trocar por outro log.
+- `formatCurlCommand` (exportada, so formata; ninguem a chama mais) passa a mascarar `Authorization`, `Cookie` e `x-api-key` como `[REDACTED]`. O corpo continua como veio: nao logue em producao.
+- Teste `tests/no-console-log.test.mjs`: reprova `console.log/debug/info` em `src/` do fe-core e prova que uma requisicao nao imprime nada.
+
+### SgNotificationBell: acao ao abrir por tipo de notificacao (P186)
+
+- Novo registro de acoes por tipo: `registerNotificationAction(type, { label?, icon?, run })` (devolve a funcao que desfaz), `unregisterNotificationAction(type)` e `getNotificationAction(type)`. Cada modulo registra os tipos que emite; o sino nao conhece tipo nenhum e o host nao precisa de `switch`.
+- `SgNotification` ganha `actionable?: boolean` (o backend declara que ESTA notificacao ainda e abrivel). O item so e clicavel com `actionable=true` E acao registrada; sem o campo ou com `false` e informativa (o clique so marca como lida). `actionable=true` sem acao registrada fica informativa e avisa uma vez por tipo no console.
+- Nova prop `actions` (acoes por tipo so da instancia, com prioridade sobre o registro). `run` recebe a notificacao (o `payload` so traz identificadores); se lancar erro, o painel fica aberto com a mensagem do erro (novas chaves i18n `bell.openFailed` e `bell.openFailedNoReason`).
+- `onOpen` continua como valvula de escape (roda depois da acao do tipo). `types[tipo].onOpen` continua funcionando.
+
+## 2026.12.2 - 2026-12-11
+
 ### SgInputNumber e SgInputCurrency: separador decimal no teclado do celular (P233, correcao)
 
 - No teclado virtual (Android/Gboard) a virgula e o ponto chegam como tecla "Unidentified" e o texto entrava pelo `onChange`, que relia o campo inteiro: "12,00" + "," virava "1.200,00" e a casa decimal travava ("1.200,50" e nao saia do lugar). Digitos isolados tambem podiam ficar na tela fora do valor ("0,005").
@@ -25,26 +47,6 @@
 - Edicao que nao muda o valor nao grava, nao emite `onChange` e nao marca o campo como interagido: tecla nao numerica no meio (`a`, espaco, o separador de milhar do idioma) e apagar o separador de milhar (`1.234,50` continua `1.234,50`).
 - `_` com o cursor no meio ou sobre um trecho selecionado troca o sinal, como antes do P233 e como no fim do texto (respeita `allowNegative`; com `allowNegative=false` nao faz nada e nao emite). Nao entra no texto nem apaga a selecao. Vale no teclado fisico e no virtual (decisao do dono, 2026-12-11).
 - Sem mudanca: a tecla no fim (inclusive Backspace no fim), tudo selecionado, colar e autopreencher. Sem prop nova ou removida. Teste `tests/number-currency-text-edit-p233.test.mjs`.
-
-### fe-core: tempo limite no createApiClient (P192)
-
-- `createApiClient` agora tem tempo limite: `timeoutMs` no config (padrao `DEFAULT_API_TIMEOUT_MS` = 60 s) e por chamada (`options.timeoutMs`, vence o do config; `0` = sem limite). Vale por tentativa, ate o corpo da resposta ser lido.
-- Estourou: lanca `ApiTimeoutError` (herda de `ApiClientError`, `status` 504, `code` `REQUEST_TIMEOUT`, `responseBody` `{ code, title, status, detail }`) com mensagem fixa ("A operação demorou mais de 1 minuto e foi interrompida. Confira se ela foi concluída antes de repetir."), que `extractApiErrorMessage` ja exibe. Sem retry no tempo limite; a operacao pode ter sido concluida no servidor.
-- Combina com o `signal` do chamador: se ele abortar, a requisicao aborta e o erro continua sendo `AbortError` (nao vira tempo limite).
-- Comportamento novo por padrao: chamadas que antes ficavam abertas indefinidamente passam a ser interrompidas aos 60 s. Para operacoes longas, suba o limite na chamada (`timeoutMs`) ou use `0`.
-
-### fe-core: o cliente HTTP nao imprime mais a requisicao no console (P193, seguranca)
-
-- `createApiClient` imprimia, SEM condicao e em todo app, 12 saidas no console: o curl da requisicao (com `Authorization`), URL, metodo, **corpo (senhas no login e na troca de senha)**, cabecalhos, o objeto da resposta, o erro e o texto/JSON de toda resposta. Todas foram removidas, sem trocar por outro log.
-- `formatCurlCommand` (exportada, so formata; ninguem a chama mais) passa a mascarar `Authorization`, `Cookie` e `x-api-key` como `[REDACTED]`. O corpo continua como veio: nao logue em producao.
-- Teste `tests/no-console-log.test.mjs`: reprova `console.log/debug/info` em `src/` do fe-core e prova que uma requisicao nao imprime nada.
-
-### SgNotificationBell: acao ao abrir por tipo de notificacao (P186)
-
-- Novo registro de acoes por tipo: `registerNotificationAction(type, { label?, icon?, run })` (devolve a funcao que desfaz), `unregisterNotificationAction(type)` e `getNotificationAction(type)`. Cada modulo registra os tipos que emite; o sino nao conhece tipo nenhum e o host nao precisa de `switch`.
-- `SgNotification` ganha `actionable?: boolean` (o backend declara que ESTA notificacao ainda e abrivel). O item so e clicavel com `actionable=true` E acao registrada; sem o campo ou com `false` e informativa (o clique so marca como lida). `actionable=true` sem acao registrada fica informativa e avisa uma vez por tipo no console.
-- Nova prop `actions` (acoes por tipo so da instancia, com prioridade sobre o registro). `run` recebe a notificacao (o `payload` so traz identificadores); se lancar erro, o painel fica aberto com a mensagem do erro (novas chaves i18n `bell.openFailed` e `bell.openFailedNoReason`).
-- `onOpen` continua como valvula de escape (roda depois da acao do tipo). `types[tipo].onOpen` continua funcionando.
 
 ## 2026.11.14 - 2026-11-17
 
