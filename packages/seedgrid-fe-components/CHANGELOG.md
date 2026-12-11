@@ -2,6 +2,30 @@
 
 ## Nao publicado
 
+### SgInputNumber e SgInputCurrency: separador decimal no teclado do celular (P233, correcao)
+
+- No teclado virtual (Android/Gboard) a virgula e o ponto chegam como tecla "Unidentified" e o texto entrava pelo `onChange`, que relia o campo inteiro: "12,00" + "," virava "1.200,00" e a casa decimal travava ("1.200,50" e nao saia do lugar). Digitos isolados tambem podiam ficar na tela fora do valor ("0,005").
+- Agora a diferenca entre o texto exibido e o novo vira a tecla equivalente (1 caractere no fim = essa tecla; apagar o ultimo = Backspace), na mesma maquina de teclas do teclado fisico, como o Flutter ja fazia. Trocar o texto inteiro (autopreenchimento) segue a regra de colar. O campo sempre volta a mostrar o valor formatado.
+- Nesta correcao o teclado fisico nao muda (a mudanca do teclado fisico com o cursor no meio e da P233.D4, na secao abaixo). Teste `tests/number-currency-soft-keyboard-p233.test.mjs`.
+- Showcase do SgInputCurrency: o exemplo "Moeda" (BRL) usava `name="total"`, o mesmo do exemplo Basico; o formulario escrevia o numero cru de um campo no outro ("1234"). Passa a usar `name="brl"`, como no snippet.
+
+### SgInputNumber e SgInputCurrency: colar e autopreencher respeitam o idioma (P233.F2.T3, correcao)
+
+- Colar, autopreencher ou trocar o texto inteiro tratava o ultimo `.` ou `,` como decimal sem olhar o idioma: em pt-BR, colar `1.234` dava 1 (decimals 0) ou 1,23 (decimals 2).
+- Agora o texto do usuario e lido pelo idioma (separadores de exibicao; no SgInputCurrency, os da moeda no idioma): com os dois separadores, o ultimo e o decimal; so o decimal do idioma, ele e o decimal; so o milhar do idioma, e milhar quando todo grupo depois da 1a ocorrencia tem 3 digitos, senao e o decimal. pt-BR: `1.234` = 1234, `1.234.567` = 1234567, `12.5` = 12,5, `1234.56` = 1234,56. en-US espelhado: `1,234` = 1234, `12,5` = 12.5.
+- O valor das props e do formulario (`inputProps.value`/`defaultValue`, defaultValues, setValue, register), number ou string, continua canonico: ponto sempre decimal, sem milhar (`"1.234"` = 1,234 em pt-BR). Digitar nao muda. Sem prop nova ou removida.
+- Ler, colar, digitar, exibir e emitir ficam num so lugar, usado pelos dois componentes (`src/inputs/numberParse.ts`, interno): o `normalizeState` duplicado em cada arquivo saiu.
+- Teste `tests/number-currency-locale-parse-p233.test.mjs` (matriz componente x idioma x decimals x ler/colar/digitar).
+
+### SgInputNumber e SgInputCurrency: edicao no meio do texto lida pelo idioma (P233.D4, mudanca de comportamento do teclado fisico e do virtual)
+
+- Inserir ou apagar 1 caractere, ou trocar um trecho selecionado por no maximo 1 caractere, em qualquer posicao que nao seja a tecla no fim, e lido estritamente pelo idioma: o milhar do idioma sai e o decimal do idioma e o decimal (havendo dois, vale o ultimo). Vale no teclado virtual (diferenca de texto, com o caret) e no **teclado fisico com o caret no meio ou trecho selecionado**: antes o teclado fisico ignorava o caret e a tecla ia para o fim.
+- Exemplos: pt-BR decimals 0, apagar o `2` de `1.234` dava 1 (teclado virtual) ou 123 (teclado fisico); agora da 134. pt-BR decimals 2: `1.234,50` + `9` depois de `1.` = `19.234,50`; `2,50` com `50` selecionado + `7` = `2,70` (antes `2,57` no teclado fisico). en-US espelhado. O caret volta ao fim depois da edicao.
+- Tecla que nao edita nada no cursor nao faz nada: Backspace com o caret no inicio e Delete com o caret no fim (antes apagavam o ultimo digito).
+- Edicao que nao muda o valor nao grava, nao emite `onChange` e nao marca o campo como interagido: tecla nao numerica no meio (`a`, espaco, o separador de milhar do idioma) e apagar o separador de milhar (`1.234,50` continua `1.234,50`).
+- `_` com o cursor no meio ou sobre um trecho selecionado troca o sinal, como antes do P233 e como no fim do texto (respeita `allowNegative`; com `allowNegative=false` nao faz nada e nao emite). Nao entra no texto nem apaga a selecao. Vale no teclado fisico e no virtual (decisao do dono, 2026-12-11).
+- Sem mudanca: a tecla no fim (inclusive Backspace no fim), tudo selecionado, colar e autopreencher. Sem prop nova ou removida. Teste `tests/number-currency-text-edit-p233.test.mjs`.
+
 ### fe-core: tempo limite no createApiClient (P192)
 
 - `createApiClient` agora tem tempo limite: `timeoutMs` no config (padrao `DEFAULT_API_TIMEOUT_MS` = 60 s) e por chamada (`options.timeoutMs`, vence o do config; `0` = sem limite). Vale por tentativa, ate o corpo da resposta ser lido.
