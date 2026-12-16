@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import React from "react";
-import { setupDomHarness, flushDom, dispatchMouse, dispatchInput, dispatchPointer, setElementRect } from "./dom-harness.mjs";
+import { setupDomHarness, flushDom, dispatchMouse, dispatchInput, dispatchPointer, dispatchFocus, setElementRect } from "./dom-harness.mjs";
 
 const require = createRequire(import.meta.url);
 const Module = require("node:module");
@@ -113,6 +113,28 @@ test("SgClockThemePicker filters rendered options through the search input", asy
 
     assert.equal(harness.document.querySelectorAll('[role="option"]').length, 0);
     assert.match(harness.document.body.textContent ?? "", /No themes found/i);
+  } finally {
+    harness.restore();
+  }
+});
+
+test("SgClockThemePicker: focar a busca nao abre a lista do autocomplete e o picker segue listando os temas (P210 D6)", async () => {
+  const harness = setupDomHarness();
+  try {
+    await harness.render(buildClockThemePicker({ defaultOpen: true }));
+    await flushDom();
+
+    const searchInput = harness.document.querySelector('input#sg-clock-theme-search');
+    assert.ok(searchInput);
+
+    await dispatchFocus(searchInput);
+    await flushDom();
+    await flushDom();
+
+    assert.equal(searchInput.getAttribute("aria-expanded"), "false");
+    assert.equal(harness.document.querySelectorAll('#sg-clock-theme-search-listbox [role="option"]').length, 0);
+    const options = Array.from(harness.document.querySelectorAll('[role="option"]'));
+    assert.equal(options.length, themes.length);
   } finally {
     harness.restore();
   }

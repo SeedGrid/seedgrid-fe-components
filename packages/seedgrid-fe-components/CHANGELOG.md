@@ -2,6 +2,31 @@
 
 ## Nao publicado
 
+### SgInputText: respeita o onFocus recebido em inputProps; openOnFocus do SgAutocomplete passa a funcionar (P210.F3.T2)
+
+- Correcao: o `SgInputText` sobrescrevia o `inputProps.onFocus` (o `onFocus` nativo do `<input>`; o `onFocus={handleFocus}` vinha depois do spread), entao o `openOnFocus` do `SgAutocomplete` e do `SgCombobox` nunca abria a lista ao focar. Agora o `handleFocus` chama o `inputProps.onFocus` do chamador e segue com a sincronia do estado preenchido e o `onEnter`. As props publicas `onEnter`/`onExit` nao mudam; `inputProps.onBlur` e `inputProps.onChange` ja eram chamados dentro dos handlers e nao tinham o problema.
+- **Mudanca de comportamento:** listas com `openOnFocus` ja ligado passam a abrir ao focar (clique ou Tab). Sem a opcao, nada muda. Sem mudanca de props publicas. Afetados: `SgPeriodSelector` (preset), `SgYearPartSelector` (tres seletores), `SgMenu` (busca), `SgCombobox` (opcao `openOnFocus`), o signup do scaffold do `login-tenancy` (dois campos), o signup do scaffold do `subdomain-tenancy` (dois campos), o `CompanyEditor` do scaffold do `security` e os exemplos do showcase (`sg-autocomplete`: playground, Botao dropdown, Raio da borda e Abrir ao focar; `sg-combobox`: playground e exemplos). O `SgClockThemePicker` **nao** muda: a busca dele deixou de usar `openOnFocus` para nao abrir uma segunda lista por cima da lista com miniaturas.
+- Efeito colateral (correcao): o `SgMultiSelect` passa `inputProps.onFocus = () => onEnter?.()`, que antes era codigo morto (sobrescrito pelo `SgInputText`); agora o `onEnter` do `SgMultiSelect` dispara ao focar. E o comportamento esperado, mas e uma mudanca.
+- Testes novos: `tests/autocomplete-open-on-focus-dom.test.mjs`.
+
+### SgAutocomplete: combobox com listbox acessivel (P210.F2.T1)
+
+- O `<input>` passa a ser `role="combobox"` com `aria-expanded`, `aria-autocomplete="list"`, `aria-controls` (so com a lista aberta, apontando para o id do popup, que existe no DOM mesmo em portal) e `aria-activedescendant` (a opcao destacada pelas setas ou pelo mouse).
+- O popup ganha `role="listbox"` com id estavel `<id>-listbox` e nome acessivel igual ao do campo: `aria-labelledby` para o rotulo visivel (`<id>-label`), ou o `aria-labelledby`/`aria-label` passado em `inputProps`, ou o `placeholder`/`hintText` quando nao ha rotulo; cada sugestao e `role="option"` com id `<id>-option-<indice>`, `aria-selected` (a opcao destacada) e `aria-disabled` quando `enabled === false`. No modo agrupado, cada grupo e `role="group"` rotulado pelo cabecalho (`<id>-group-<n>`).
+- "Carregando" e "vazio" sao anunciados numa regiao `role="status"`/`aria-live="polite"` persistente (`sr-only`); o texto visual padrao fica fora do listbox e com `aria-hidden` para nao ser lido duas vezes (`renderEmpty` do consumidor nao e escondido; como ele e um no React sem texto garantido, a regiao continua anunciando `placeholderEmpty`).
+- Convive com o erro acessivel do `SgInputText` (P210.F2.T0): `aria-invalid` e `aria-describedby` continuam combinados, sem duplicar.
+- Teclado conforme o WAI-ARIA APG (Editable Combobox With List Autocomplete): com a lista fechada, seta para baixo abre e destaca a primeira opcao habilitada, seta para cima abre e destaca a ultima habilitada e Alt+seta para baixo abre sem destacar (com fonte assincrona, o destaque entra quando os itens chegam). "Primeira" e "ultima" seguem a ordem exibida (no modo agrupado, a ordem dos grupos na tela). A seta so abre com o texto no `minLengthForSearch` ou acima: abaixo dele (inclusive com o campo vazio e minimo > 0) nada muda, a fonte nao e chamada e a tecla segue nativa, como antes. O botao de dropdown continua abrindo abaixo do minimo, como ja era. Home/End e setas para a esquerda/direita com uma opcao destacada tiram o destaque (o `aria-activedescendant` some) e o cursor anda no texto, como antes. Setas para cima/baixo com a lista aberta, Enter e Esc nao mudam.
+- **Aviso para quem testa:** o campo do `SgAutocomplete` passa a ter `role="combobox"`. Testes que o buscam com `getByRole('textbox')` devem trocar para `getByRole('combobox')`; `getByRole('listbox')` e `getByRole('option')` (com a lista aberta) passam a funcionar.
+- Sem mudanca de visual nem de props publicas. Teste novo: `tests/autocomplete-combobox-aria-dom.test.mjs`.
+
+### SgInputText: erro de validacao acessivel (P210.F2.T0)
+
+- Com erro (prop `error` ou validacao interna), o `<input>` passa a ter `aria-invalid="true"` e `aria-describedby` apontando para o texto de erro, que ganha `id` estavel `<id>-error` e `role="alert"` (mesmo padrao do `SgFileUpload`/`SgToggleSwitch`). Leitor de tela anuncia o erro e o associa ao campo.
+- O `aria-describedby` passado em `inputProps` e combinado com o do erro (sem sobrescrever nem repetir id); sem erro, fica so o do consumidor. Sem erro, nada muda no DOM.
+- Vale tambem, sem codigo proprio, para os herdeiros: `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputEmail`, `SgInputPhone`, `SgInputPostalCode`, `SgInputTextSearch` e `SgAutocomplete`. `SgInputTextArea`, `SgInputCurrency` e `SgStepperInput` ficam para a F3 do P210.
+- O rotulo visivel (`<label>`, nas posicoes float, top e left) ganha `id` estavel `<id>-label`, usado pelo `SgAutocomplete` para nomear o listbox.
+- Sem mudanca de visual nem de props publicas. Teste novo: `tests/inputs-error-aria-dom.test.mjs`.
+
 ### fe-core: tempo limite no createApiClient (P192)
 
 - `createApiClient` agora tem tempo limite: `timeoutMs` no config (padrao `DEFAULT_API_TIMEOUT_MS` = 60 s) e por chamada (`options.timeoutMs`, vence o do config; `0` = sem limite). Vale por tentativa, ate o corpo da resposta ser lido.

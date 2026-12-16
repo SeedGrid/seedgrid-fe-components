@@ -166,6 +166,10 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   // virou selecao). Enquanto for false, o texto e uma selecao (ou esta vazio) e
   // abrir a lista deve mostrar o catalogo inteiro, nao refiltrar por ele.
   const typedRef = React.useRef(false);
+  // WAI-ARIA APG (combobox com lista): ao abrir pelo teclado com a lista fechada, qual opcao
+  // destacar quando os itens chegarem ("first" = seta para baixo, "last" = seta para cima,
+  // "none" = Alt+seta para baixo). Resolvido no efeito abaixo, depois do carregamento.
+  const pendingHighlightRef = React.useRef<"first" | "last" | "none" | null>(null);
   const inputValueRef = React.useRef(inputValue);
   inputValueRef.current = inputValue;
   // While the user is focused (typing), every incoming `value` prop change is
@@ -392,7 +396,21 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!open) return;
+    if (!open) {
+      // APG: seta para baixo abre e destaca a primeira opcao; seta para cima abre e destaca
+      // a ultima; Alt+seta para baixo abre sem destacar. O foco do DOM fica no input.
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      if (event.key === "ArrowUp" && event.altKey) return;
+      if (enabled === false || readOnly) return;
+      // Abaixo do minLengthForSearch a seta nao abre nem dispara busca (como antes da P210): nenhum
+      // produto passa a receber uma consulta que nao recebia (ex.: "ab" com minimo 3, ou source("")
+      // com o campo vazio). So o botao de dropdown abre abaixo do minimo, como ja era.
+      if (inputValue.length < minLengthForSearch) return;
+      event.preventDefault();
+      pendingHighlightRef.current = event.key === "ArrowUp" ? "last" : event.altKey ? "none" : "first";
+      openList();
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       setActiveIndex((prev) => Math.min(prev + 1, items.length - 1));
@@ -405,6 +423,15 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       if (item) selectItem(item);
     } else if (event.key === "Escape") {
       closeList();
+    } else if (
+      event.key === "Home" ||
+      event.key === "End" ||
+      event.key === "ArrowLeft" ||
+      event.key === "ArrowRight"
+    ) {
+      // APG: o foco visual volta ao texto (o destaque sai) e o cursor anda (inicio/fim ou um
+      // caractere) pelo comportamento nativo do input (sem preventDefault).
+      setActiveIndex(-1);
     }
   };
 
@@ -447,6 +474,30 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
 
   const mergedIconButtons = dropdownButton ? [...(iconButtons ?? []), dropdownButton] : iconButtons;
 
+  // WAI-ARIA 1.2 (combobox com listbox popup): ids estaveis derivados do id do componente,
+  // no mesmo padrao `${id}-...` do texto de erro do SgInputText.
+  const listboxId = `${rest.id}-listbox`;
+  const optionId = (index: number) => `${rest.id}-option-${index}`;
+  const popupVisible = open && !(enabled === false || readOnly) && typeof document !== "undefined";
+  const activeOptionId =
+    popupVisible && !loading && activeIndex >= 0 && activeIndex < items.length ? optionId(activeIndex) : undefined;
+  // Nome acessivel do listbox: o mesmo que nomeia o input, na mesma precedencia (aria-labelledby
+  // do consumidor, aria-label do consumidor, rotulo visivel `${id}-label` do SgInputText, placeholder).
+  const consumerLabelledBy = inputProps?.["aria-labelledby"];
+  const consumerAriaLabel = inputProps?.["aria-label"];
+  const visibleLabelText = rest.labelText ?? rest.label ?? "";
+  const listboxLabelledBy = consumerLabelledBy || (!consumerAriaLabel && visibleLabelText ? `${rest.id}-label` : undefined);
+  const listboxAriaLabel = listboxLabelledBy
+    ? undefined
+    : consumerAriaLabel || inputProps?.placeholder || rest.placeholder || rest.hintText || undefined;
+  const liveMessage = popupVisible
+    ? loading
+      ? loadingText
+      : items.length === 0
+        ? placeholderEmpty
+        : ""
+    : "";
+
   const groupedItems = React.useMemo(() => {
     if (!effectiveGrouped) return null;
     const map = new Map<string, SgAutocompleteItem[]>();
@@ -458,17 +509,30 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     return Array.from(map.entries()).map(([group, list]) => ({ group, list }));
   }, [effectiveGrouped, items]);
 
-  const listContent = () => {
+  // Carregando e vazio ficam fora do listbox (listbox so contem option/group) e sao
+  // anunciados pela regiao aria-live persistente; o texto visual padrao fica aria-hidden
+  // para o leitor de tela nao ler duas vezes. O renderEmpty do consumidor nao e escondido.
+  const statusContent = () => {
     if (loading) {
-      return <div className="px-3 py-2 text-sm text-muted-foreground">{loadingText}</div>;
+      return <div aria-hidden="true" className="px-3 py-2 text-sm text-muted-foreground">{loadingText}</div>;
     }
     if (items.length === 0) {
-      return renderEmpty ? renderEmpty(inputValue) : <div className="px-3 py-2 text-sm text-muted-foreground">{placeholderEmpty}</div>;
+      return renderEmpty ? renderEmpty(inputValue) : <div aria-hidden="true" className="px-3 py-2 text-sm text-muted-foreground">{placeholderEmpty}</div>;
     }
+    return null;
+  };
+
+  const listContent = () => {
+    if (loading || items.length === 0) return null;
     if (groupedItems) {
-      return groupedItems.map(({ group, list }) => (
-        <div key={group || "default"} className="border-b border-border last:border-b-0">
-          <div className="px-3 py-1 text-xs font-semibold text-muted-foreground">
+      return groupedItems.map(({ group, list }, groupIndex) => (
+        <div
+          key={group || "default"}
+          role="group"
+          aria-labelledby={`${rest.id}-group-${groupIndex}`}
+          className="border-b border-border last:border-b-0"
+        >
+          <div id={`${rest.id}-group-${groupIndex}`} className="px-3 py-1 text-xs font-semibold text-muted-foreground">
             {renderGroupHeader ? renderGroupHeader(group) : group || " "}
           </div>
           {list.map((item, index) => {
@@ -477,6 +541,10 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
             return (
               <div
                 key={item.id}
+                id={optionId(flatIndex)}
+                role="option"
+                aria-selected={isActive}
+                aria-disabled={item.enabled === false ? true : undefined}
                 data-sg-index={flatIndex}
                 className={`group relative cursor-pointer px-3 py-2 text-sm ${isActive ? "bg-muted/60" : ""} ${(item.enabled === false) ? "opacity-50 cursor-not-allowed" : "hover:bg-muted/40"}`}
                 onMouseEnter={() => setActiveIndex(flatIndex)}
@@ -503,6 +571,10 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       return (
         <div
           key={item.id}
+          id={optionId(index)}
+          role="option"
+          aria-selected={isActive}
+          aria-disabled={item.enabled === false ? true : undefined}
           data-sg-index={index}
           className={`group relative cursor-pointer px-3 py-2 text-sm ${isActive ? "bg-muted/60" : ""} ${(item.enabled === false) ? "opacity-50 cursor-not-allowed" : "hover:bg-muted/40"}`}
           onMouseEnter={() => setActiveIndex(index)}
@@ -530,6 +602,27 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     const index = items.findIndex((item) => item.id === selectedItem.id);
     if (index >= 0) setActiveIndex(index);
   }, [items, open, selectedItem]);
+
+  // Destaque pedido pelo teclado ao abrir (ver pendingHighlightRef). Fica depois do efeito
+  // do modo browse para prevalecer sobre ele, e espera o fim do carregamento.
+  React.useEffect(() => {
+    if (!open) {
+      pendingHighlightRef.current = null;
+      return;
+    }
+    const pending = pendingHighlightRef.current;
+    if (!pending || loading) return;
+    pendingHighlightRef.current = null;
+    if (pending === "none") {
+      setActiveIndex(-1);
+      return;
+    }
+    // Ordem exibida: no modo agrupado os itens aparecem por grupo, nao na ordem de `items`.
+    const displayed = groupedItems ? groupedItems.flatMap(({ list }) => list) : items;
+    const enabledIndexes = displayed.flatMap((item) => (item.enabled === false ? [] : [items.indexOf(item)]));
+    const target = pending === "first" ? enabledIndexes[0] : enabledIndexes[enabledIndexes.length - 1];
+    setActiveIndex(target ?? -1);
+  }, [groupedItems, items, loading, open]);
 
   // Mantem o item ativo visivel (item destacado ao abrir e navegacao por teclado).
   React.useEffect(() => {
@@ -611,6 +704,11 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
           autoCorrect: "off",
           autoCapitalize: "off",
           spellCheck: false,
+          role: "combobox",
+          "aria-expanded": popupVisible,
+          "aria-controls": popupVisible ? listboxId : undefined,
+          "aria-autocomplete": "list",
+          "aria-activedescendant": activeOptionId,
           value: inputValue,
           style: renderValue && selectedItem && !open
             ? {
@@ -639,7 +737,10 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
           {renderValue(selectedItem)}
         </div>
       ) : null}
-      {open && !(enabled === false || readOnly) && typeof document !== "undefined"
+      <span className="sr-only" role="status" aria-live="polite">
+        {liveMessage}
+      </span>
+      {popupVisible
         ? createPortal(
           <div
             ref={dropdownRef}
@@ -647,7 +748,10 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
             style={dropdownStyle}
           >
             <div ref={listRef} className="max-h-64 overflow-auto">
-              {listContent()}
+              {statusContent()}
+              <div id={listboxId} role="listbox" aria-labelledby={listboxLabelledBy} aria-label={listboxAriaLabel}>
+                {listContent()}
+              </div>
             </div>
             {renderFooter ? (
               <div className="border-t border-border bg-[rgb(var(--sg-surface,var(--sg-bg)))] px-3 py-2">

@@ -128,7 +128,6 @@ export function SgClockThemePicker({
                 id="sg-clock-theme-search"
                 label={t(i18n, "components.gadgets.clock.searchTheme")}
                 placeholder={t(i18n, "components.gadgets.clock.searchThemePlaceholder")}
-                openOnFocus
                 showDropDownButton
                 clearOnSelect
                 minLengthForSearch={0}

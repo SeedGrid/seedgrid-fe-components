@@ -5,7 +5,8 @@ import {
   SgClock,
   SgClockThemePicker,
   SgClockThemeProvider,
-  SgTimeProvider
+  SgTimeProvider,
+  sgClockThemesBuiltIn
 } from "@seedgrid/fe-components";
 import SgCodeBlockBase from "../../sgCodeBlockBase";
 import I18NReady from "../../I18NReady";
@@ -52,7 +53,7 @@ function LiveThemePicker() {
 
   return (
     <SgTimeProvider initialServerTime={now}>
-      <SgClockThemeProvider>
+      <SgClockThemeProvider value={{ themes: sgClockThemesBuiltIn }}>
         <div className="flex flex-col items-center gap-4 rounded-lg border border-border p-4">
           <SgClock themeId={themeId} />
           <div className="w-full max-w-md">
@@ -69,7 +70,7 @@ function FilteredThemePicker() {
   const [themeId, setThemeId] = React.useState("roman-classic");
 
   return (
-    <SgClockThemeProvider>
+    <SgClockThemeProvider value={{ themes: sgClockThemesBuiltIn }}>
       <div className="w-full max-w-md">
         <SgClockThemePicker
           value={themeId}
@@ -84,7 +85,7 @@ function FilteredThemePicker() {
 
 function OpenThemePicker() {
   return (
-    <SgClockThemeProvider>
+    <SgClockThemeProvider value={{ themes: sgClockThemesBuiltIn }}>
       <div className="h-[440px] w-full max-w-md">
         <SgClockThemePicker value="music" onChange={() => {}} searchable={false} defaultOpen previewSize={72} />
       </div>
@@ -98,7 +99,7 @@ function FallbackThemePickers() {
   return (
     <div className="flex flex-wrap gap-4">
       <div className="w-72">
-        <SgClockThemeProvider>
+        <SgClockThemeProvider value={{ themes: sgClockThemesBuiltIn }}>
           <SgClockThemePicker value="nao-existe" onChange={() => {}} fallbackThemeId="dark" />
         </SgClockThemeProvider>
       </div>

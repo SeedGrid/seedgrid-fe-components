@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { SgClockThemePicker, SgClockThemeProvider } from "@seedgrid/fe-components";
+import { SgClockThemePicker, SgClockThemeProvider, sgClockThemesBuiltIn } from "@seedgrid/fe-components";
 
 export default function Example() {
   const [themeId, setThemeId] = React.useState("roman-classic");
 
   return (
-    <SgClockThemeProvider>
+    <SgClockThemeProvider value={{ themes: sgClockThemesBuiltIn }}>
       <div className="w-full max-w-md">
         <SgClockThemePicker
           value={themeId}

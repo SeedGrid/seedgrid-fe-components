@@ -1,0 +1,28 @@
+import React from "react";
+import { SgAutocomplete, type SgAutocompleteItem } from "@seedgrid/fe-components";
+
+const WORDS: SgAutocompleteItem[] = [
+  { id: 1, label: "Praia" },
+  { id: 2, label: "Prado" },
+  { id: 3, label: "Prata" },
+  { id: 4, label: "Prato" },
+  { id: 5, label: "Prazo", enabled: false },
+  { id: 6, label: "Prancha" },
+  { id: 7, label: "Pragmático" },
+  { id: 8, label: "Pranto" }
+];
+
+const source = async (query: string) => {
+  const q = query.toLowerCase();
+  return WORDS.filter((w) => w.label.toLowerCase().startsWith(q));
+};
+
+export default function Example() {
+  return (
+    <SgAutocomplete
+      id="same-prefix"
+      label="Word"
+      source={source}
+    />
+  );
+}

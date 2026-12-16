@@ -31,6 +31,22 @@ function CodeBlock(props: { sampleFile: string }) {
   return <SgCodeBlockBase sampleFile={props.sampleFile} />;
 }
 
+const SAME_PREFIX_WORDS: SgAutocompleteItem[] = [
+  { id: 1, label: "Praia" },
+  { id: 2, label: "Prado" },
+  { id: 3, label: "Prata" },
+  { id: 4, label: "Prato" },
+  { id: 5, label: "Prazo", enabled: false },
+  { id: 6, label: "Prancha" },
+  { id: 7, label: "Pragmático" },
+  { id: 8, label: "Pranto" }
+];
+
+const samePrefixSource = async (query: string) => {
+  const q = query.toLowerCase();
+  return SAME_PREFIX_WORDS.filter((w) => w.label.toLowerCase().startsWith(q));
+};
+
 function wrapExample(label: string, code: string) {
   return `import React from "react";
 import { useForm } from "react-hook-form";
@@ -365,6 +381,36 @@ export default function SgAutocompletePage() {
           />
         </div>
         <CodeBlock sampleFile="apps/showcase/src/app/components/sg-autocomplete/samples/tamanho-minimo.tsx.sample" />
+      </Section>
+
+      <Section
+        title={t(i18n, "showcase.component.autocomplete.sections.samePrefix.title")}
+        description={t(i18n, "showcase.component.autocomplete.sections.samePrefix.description")}
+      >
+        <div className="w-80">
+          <SgAutocomplete
+            id="ac-same-prefix"
+            label={t(i18n, "showcase.component.autocomplete.labels.word")}
+            source={samePrefixSource}
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-autocomplete/samples/navegacao-por-teclado.tsx.sample" />
+      </Section>
+
+      <Section
+        title={t(i18n, "showcase.component.autocomplete.sections.openOnFocus.title")}
+        description={t(i18n, "showcase.component.autocomplete.sections.openOnFocus.description")}
+      >
+        <div className="w-80">
+          <SgAutocomplete
+            id="ac-open-on-focus"
+            label={t(i18n, "showcase.component.autocomplete.labels.country")}
+            source={source}
+            mapItem={mapItem}
+            openOnFocus
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-autocomplete/samples/abrir-ao-focar.tsx.sample" />
       </Section>
 
       <Section

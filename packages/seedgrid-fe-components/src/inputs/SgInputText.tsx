@@ -104,9 +104,13 @@ function patchValueSetter(node: HTMLInputElement, mask: (value: string) => strin
   });
 }
 
-function ErrorText(props: { message?: string }) {
+function ErrorText(props: { id?: string; message?: string }) {
   if (!props.message) return null;
-  return <p data-sg-error className="text-xs text-red-600">{props.message}</p>;
+  return (
+    <p id={props.id} role="alert" data-sg-error className="text-xs text-red-600">
+      {props.message}
+    </p>
+  );
 }
 
 function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>) {
@@ -374,7 +378,8 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
     props.onExit?.();
   };
 
-  const handleFocus = () => {
+  const handleFocus = (event: React.FocusEvent<HTMLInputElement>) => {
+    resolvedInputProps.onFocus?.(event);
     syncFilledStateFromDom();
     props.onEnter?.();
   };
@@ -406,7 +411,19 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
     : "placeholder:text-[var(--sg-input-placeholder,hsl(var(--muted-foreground)))]";
   const baseClass =
     `peer h-11 w-full rounded-md text-sm text-[var(--sg-input-fg,hsl(var(--foreground)))] caret-[var(--sg-input-fg,hsl(var(--foreground)))] disabled:text-[var(--sg-input-disabled-fg,hsl(var(--muted-foreground)))] disabled:bg-[var(--sg-input-disabled-bg,hsl(var(--muted)))] focus:outline-none ${placeholderClass}`;
-  const hasError = Boolean(props.error ?? internalError);
+  const errorMessage = props.error ?? internalError ?? undefined;
+  const hasError = Boolean(errorMessage);
+  // Mesmo padrao do SgFileUpload/SgToggleSwitch: id estavel `${id}-error` ligado ao input por aria-describedby.
+  // O aria-describedby do consumidor (inputProps) e combinado, nunca sobrescrito.
+  const errorId = `${props.id}-error`;
+  // id estavel do rotulo visivel (`${id}-label`), para quem precisa nomear outro elemento por ele
+  // (ex.: o listbox do SgAutocomplete via aria-labelledby).
+  const labelId = `${props.id}-label`;
+  const consumerDescribedBy = resolvedInputProps["aria-describedby"];
+  const ariaDescribedBy = hasError
+    ? Array.from(new Set([...(consumerDescribedBy ?? "").split(/\s+/).filter(Boolean), errorId])).join(" ")
+    : consumerDescribedBy;
+  const ariaInvalid = hasError ? true : resolvedInputProps["aria-invalid"];
   const elevationClass = props.elevation === "none"
     ? ""
     : props.elevation === "md"
@@ -528,6 +545,8 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
           disabled={props.enabled === false}
           inputMode={props.textInputType ?? resolvedInputProps.inputMode}
           {...resolvedInputProps}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
           ref={setRefs}
           onChange={handleChange}
           onBlur={handleBlur}
@@ -544,6 +563,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
         ) : null}
         {isFloatLabel ? (
           <label
+            id={labelId}
             htmlFor={props.id}
             className={[
               "absolute z-10 bg-[var(--sg-input-bg,hsl(var(--background)))] px-1 transition-all",
@@ -592,7 +612,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
         ) : null}
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
-        <ErrorText message={props.error ?? internalError ?? undefined} />
+        <ErrorText id={errorId} message={errorMessage} />
         {props.showCharCounter ? (
           <span className="text-[11px] text-foreground/50">
             {valueLength}{props.maxLength ? `/${props.maxLength}` : ""}
@@ -610,7 +630,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
           style={outerLayoutStyle}
         >
           {showExternalLabel ? (
-            <label htmlFor={props.id} className={externalLabelClass}>
+            <label id={labelId} htmlFor={props.id} className={externalLabelClass}>
               <span>{labelText}</span>
               {props.required ? (
                 <span className="ml-1 text-[hsl(var(--destructive))]" aria-hidden="true">
@@ -628,7 +648,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
   return (
     <div style={{ width: props.width ?? "100%" }}>
       {showExternalLabel ? (
-        <label htmlFor={props.id} className={externalLabelClass}>
+        <label id={labelId} htmlFor={props.id} className={externalLabelClass}>
           <span>{labelText}</span>
           {props.required ? (
             <span className="ml-1 text-[hsl(var(--destructive))]" aria-hidden="true">
