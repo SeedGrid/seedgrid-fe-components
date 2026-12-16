@@ -2,6 +2,16 @@
 
 ## Nao publicado
 
+### SgCombobox: combobox select-only com listbox acessivel (P210.F3.T1, grupo c)
+
+- O `<input>` (somente leitura) passa a ser `role="combobox"` com `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` (so com a lista aberta, apontando para `<id>-listbox`, que existe no DOM mesmo em portal) e `aria-activedescendant` (a opcao destacada). Padrao APG "Select-Only Combobox".
+- O popup ganha `role="listbox"` com nome acessivel igual ao do campo; cada item e `role="option"` com id `<id>-option-<indice>`, `aria-selected` (a opcao destacada) e `aria-disabled` quando `enabled === false`; no modo `grouped`, cada grupo e `role="group"` rotulado pelo cabecalho (`<id>-group-<n>`).
+- "Carregando" e "vazio" sao anunciados numa regiao `role="status"`/`aria-live="polite"`; o texto visual fica fora do listbox e com `aria-hidden`.
+- Teclado: Home/End com a lista aberta destacam a primeira/ultima opcao (antes eram ignorados); setas, Enter, Espaco, Esc, Tab e a busca por prefixo nao mudam. `openOnFocus` continua funcionando.
+- `SgPeriodSelector` e `SgYearPartSelector` herdam tudo (usam o `SgCombobox`). O erro acessivel (`aria-invalid`/`aria-describedby`/`role="alert"`) ja vinha do `SgInputText`.
+- **Aviso para quem testa:** o campo do `SgCombobox` (e dos dois seletores) passa a ter `role="combobox"`; testes com `getByRole('textbox')` devem trocar para `getByRole('combobox')`. O teste de caracterizacao `input-heirs-characterization-dom.test.mjs` foi atualizado (antes afirmava a ausencia desses atributos).
+- Sem mudanca de visual nem de props publicas. Teste novo: `tests/combobox-aria-dom.test.mjs`.
+
 ### SgInputText: respeita o onFocus recebido em inputProps; openOnFocus do SgAutocomplete passa a funcionar (P210.F3.T2)
 
 - Correcao: o `SgInputText` sobrescrevia o `inputProps.onFocus` (o `onFocus` nativo do `<input>`; o `onFocus={handleFocus}` vinha depois do spread), entao o `openOnFocus` do `SgAutocomplete` e do `SgCombobox` nunca abria a lista ao focar. Agora o `handleFocus` chama o `inputProps.onFocus` do chamador e segue com a sincronia do estado preenchido e o `onEnter`. As props publicas `onEnter`/`onExit` nao mudam; `inputProps.onBlur` e `inputProps.onChange` ja eram chamados dentro dos handlers e nao tinham o problema.
