@@ -78,9 +78,9 @@ type CurrencyMeta = {
   minorUnit: number;
 };
 
-function ErrorText(props: { message?: string }) {
+function ErrorText(props: { id?: string; message?: string }) {
   if (!props.message) return null;
-  return <p data-sg-error className="text-xs text-red-600">{props.message}</p>;
+  return <p id={props.id} role="alert" data-sg-error className="text-xs text-red-600">{props.message}</p>;
 }
 
 function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>) {
@@ -472,6 +472,11 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
   const baseClass =
     "peer h-11 w-full rounded-md text-sm text-[var(--sg-input-fg,hsl(var(--foreground)))] caret-[var(--sg-input-fg,hsl(var(--foreground)))] placeholder-transparent disabled:text-[var(--sg-input-disabled-fg,hsl(var(--muted-foreground)))] disabled:bg-[var(--sg-input-disabled-bg,hsl(var(--muted)))] focus:outline-none text-right";
   const hasError = Boolean(props.error ?? internalError);
+  const errorId = `${props.id}-error`;
+  const consumerDescribedBy = restInputProps["aria-describedby"];
+  const ariaDescribedBy = hasError
+    ? Array.from(new Set([...(consumerDescribedBy ?? "").split(/\s+/).filter(Boolean), errorId])).join(" ")
+    : consumerDescribedBy;
   const borderClass = (props.withBorder ?? true) || hasError
     ? hasError
       ? "border border-[hsl(var(--destructive))] shadow-sm focus:border-[hsl(var(--destructive))] focus:ring-2 focus:ring-[hsl(var(--destructive)/0.25)]"
@@ -547,6 +552,8 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
           readOnly={props.readOnly}
           disabled={props.enabled === false}
           {...restInputProps}
+          aria-describedby={ariaDescribedBy}
+          aria-invalid={hasError ? true : restInputProps["aria-invalid"]}
           ref={mergeRefs(inputRef, (inputProps as { ref?: React.Ref<HTMLInputElement> })?.ref)}
           onKeyDown={handleKeyDown}
           onKeyUp={(event) => {
@@ -614,7 +621,7 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
         ) : null}
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
-        <ErrorText message={props.error ?? internalError ?? undefined} />
+        <ErrorText id={errorId} message={props.error ?? internalError ?? undefined} />
       </div>
     </div>
   );

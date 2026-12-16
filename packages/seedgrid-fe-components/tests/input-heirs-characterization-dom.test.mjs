@@ -112,12 +112,12 @@ test("sem erro: nenhum herdeiro tem aria-invalid, aria-describedby ou role=alert
   }
 });
 
-test("papel do elemento focavel: so SgMultiSelect e SgAutocomplete declaram role=combobox; os demais ficam sem role", async () => {
+test("papel do elemento focavel: so SgCombobox, SgMultiSelect e SgAutocomplete declaram role=combobox; os demais ficam sem role", async () => {
   const expected = {
     SgInputPassword: null,
     SgInputDate: null,
     SgInputDateTime: null,
-    SgCombobox: null, // diferente do P210/Autocomplete: ausente hoje, apesar de abrir popup de opcoes
+    SgCombobox: "combobox", // P210.F3.T1 (grupo c): select-only combobox
     SgMultiSelect: "combobox",
     SgInputCPF: null,
     SgInputCNPJ: null,
@@ -241,10 +241,13 @@ test("SgInputPassword: botao mostrar/ocultar tem aria-label que troca (sem aria-
 
 // --- Combobox -----------------------------------------------------------------------------------------------------------
 
-test("SgCombobox fechado: sem role, aria-expanded, aria-haspopup, aria-controls e aria-activedescendant (ausentes hoje)", async () => {
+test("SgCombobox fechado: role=combobox, aria-haspopup=listbox, aria-expanded=false; sem aria-controls/activedescendant/autocomplete (P210.F3.T1 c)", async () => {
   await withHarness("SgCombobox", {}, async (harness, input) => {
-    for (const a of ["role", "aria-expanded", "aria-haspopup", "aria-controls", "aria-activedescendant", "aria-autocomplete"]) {
-      assert.equal(attr(input, a), null, `${a} ausente hoje`);
+    assert.equal(attr(input, "role"), "combobox");
+    assert.equal(attr(input, "aria-haspopup"), "listbox");
+    assert.equal(attr(input, "aria-expanded"), "false");
+    for (const a of ["aria-controls", "aria-activedescendant", "aria-autocomplete"]) {
+      assert.equal(attr(input, a), null, `${a} ausente`);
     }
     assert.equal(attr(input, "readonly"), "");
     assert.equal(harness.document.querySelector('[role="listbox"]'), null);
@@ -255,7 +258,7 @@ test("SgCombobox fechado: sem role, aria-expanded, aria-haspopup, aria-controls 
   });
 });
 
-test("SgCombobox aberto: popup e opcoes sem role/id/aria-selected (ausentes hoje); setas/Enter/Esc funcionam", async () => {
+test("SgCombobox aberto: listbox/option com id e aria-selected (P210.F3.T1 c); setas/Enter/Esc funcionam", async () => {
   const changes = [];
   await withHarness(
     "SgCombobox",
@@ -265,13 +268,14 @@ test("SgCombobox aberto: popup e opcoes sem role/id/aria-selected (ausentes hoje
       const event = await key(input, "ArrowDown");
       assert.equal(event.defaultPrevented, true, "seta abre a lista");
       assert.ok(harness.document.body.textContent.includes("Dois"), "lista aberta no body (portal)");
-      assert.equal(harness.document.querySelector('[role="listbox"], [role="option"]'), null, "sem listbox/option (ausente hoje)");
-      assert.equal(attr(input, "aria-expanded"), null, "aria-expanded continua ausente com a lista aberta");
-      assert.equal(attr(input, "aria-controls"), null);
-      assert.equal(attr(input, "aria-activedescendant"), null, "destaque so visual, sem activedescendant");
-      const optionNode = Array.from(harness.document.body.querySelectorAll("div")).find((d) => d.textContent === "Dois" && d.children.length === 0);
-      assert.ok(optionNode, "linha da opcao existe");
-      for (const a of ["id", "role", "aria-selected", "aria-disabled"]) assert.equal(attr(optionNode, a), null, `opcao sem ${a}`);
+      assert.ok(harness.document.querySelector('[role="listbox"]'), "listbox presente");
+      assert.equal(attr(input, "aria-expanded"), "true");
+      assert.equal(attr(input, "aria-controls"), "x-listbox");
+      assert.equal(attr(input, "aria-activedescendant"), "x-option-0");
+      const optionNode = harness.document.getElementById("x-option-1");
+      assert.equal(attr(optionNode, "role"), "option");
+      assert.equal(attr(optionNode, "aria-selected"), "false");
+      assert.equal(attr(optionNode, "aria-disabled"), null);
 
       await key(input, "ArrowDown");
       await key(input, "ArrowUp");
