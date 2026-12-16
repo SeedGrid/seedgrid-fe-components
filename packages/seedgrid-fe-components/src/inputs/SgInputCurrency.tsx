@@ -6,6 +6,17 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { isUnidentifiedKey, textAfterKey } from "./numberTextEdit";
+import {
+  applyNumberKey,
+  applyNumberTextEdit,
+  parseCanonicalNumber,
+  parseLocaleNumberText,
+  stateToDisplay,
+  stateToNumber,
+  stateToValue,
+  type ParsedNumberState as NumberState
+} from "./numberParse";
 
 export type SgInputCurrencyProps = RhfFieldProps & {
   id: string;
@@ -57,13 +68,6 @@ export type SgInputCurrencyProps = RhfFieldProps & {
 type SgInputCurrencyBaseProps = Omit<SgInputCurrencyProps, "name" | "control" | "register" | "rules"> & {
   externalValue?: string | number | null;
   onExternalChange?: (value: number | null) => void;
-};
-
-type NumberState = {
-  negative: boolean;
-  intDigits: string;
-  decDigits: string;
-  hasDecimal: boolean;
 };
 
 type CurrencyMeta = {
@@ -147,73 +151,6 @@ function resolveCurrencyMeta(options: {
   }
 }
 
-function normalizeState(raw: string, decimals: number, allowNegative: boolean): NumberState {
-  let text = raw ?? "";
-  const isNegative = allowNegative && text.includes("-");
-  text = text.replace(/[^0-9.,]/g, "");
-  const lastDot = text.lastIndexOf(".");
-  const lastComma = text.lastIndexOf(",");
-  const decimalIndex = Math.max(lastDot, lastComma);
-  let intPart = "";
-  let decPart = "";
-  let hasDecimal = false;
-  if (decimalIndex >= 0) {
-    hasDecimal = true;
-    intPart = text.slice(0, decimalIndex).replace(/[^0-9]/g, "");
-    decPart = text.slice(decimalIndex + 1).replace(/[^0-9]/g, "");
-  } else {
-    intPart = text.replace(/[^0-9]/g, "");
-  }
-  if (!intPart) intPart = "0";
-  if (decimals > 0) {
-    decPart = decPart.slice(0, decimals);
-  } else {
-    decPart = "";
-    hasDecimal = false;
-  }
-  return {
-    negative: isNegative,
-    intDigits: intPart,
-    decDigits: decPart,
-    hasDecimal
-  };
-}
-
-function formatWithGroup(intDigits: string, group: string) {
-  const clean = intDigits.replace(/^0+(?!$)/, "");
-  if (!group) return clean;
-  return clean.replace(/\B(?=(\d{3})+(?!\d))/g, group);
-}
-
-function stateToDisplay(
-  state: NumberState | null,
-  decimals: number,
-  decimalSep: string,
-  group: string
-) {
-  if (!state) return "";
-  const intPart = formatWithGroup(state.intDigits, group);
-  if (decimals <= 0) return `${state.negative ? "-" : ""}${intPart}`;
-  const decPart = state.decDigits.padEnd(decimals, "0");
-  return `${state.negative ? "-" : ""}${intPart}${decimalSep}${decPart}`;
-}
-
-function stateToValue(state: NumberState | null, decimals: number): string {
-  if (!state) return "";
-  const intPart = state.intDigits.replace(/^0+(?!$)/, "");
-  if (decimals <= 0) return `${state.negative ? "-" : ""}${intPart || "0"}`;
-  const decPart = state.decDigits.padEnd(decimals, "0");
-  return `${state.negative ? "-" : ""}${intPart || "0"}.${decPart}`;
-}
-
-function stateToNumber(state: NumberState | null, decimals: number): number | null {
-  if (!state) return null;
-  const value = stateToValue(state, decimals);
-  const num = Number(value);
-  if (Number.isNaN(num)) return null;
-  return num;
-}
-
 function setCaretToEnd(input: HTMLInputElement | null) {
   if (!input) return;
   const length = input.value.length;
@@ -291,7 +228,7 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
   const initialState = React.useMemo<NumberState | null>(() => {
     const raw = props.externalValue ?? inputProps.value ?? inputProps.defaultValue ?? "";
     if ((raw === "" || raw == null) && emptyValue === "null") return null;
-    return normalizeState(String(raw), decimals, allowNegative);
+    return parseCanonicalNumber(String(raw), decimals, allowNegative);
   }, [props.externalValue, inputProps.value, inputProps.defaultValue, emptyValue, decimals, allowNegative]);
 
   const [state, setState] = React.useState<NumberState | null>(initialState);
@@ -310,7 +247,7 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
       setState(null);
       return;
     }
-    const next = normalizeState(String(raw), decimals, allowNegative);
+    const next = parseCanonicalNumber(String(raw), decimals, allowNegative);
     stateRef.current = next;
     setState(next);
     // Valor posto como TEXTO (defaultValues/setValue): o formulario passa a guardar o numero.
@@ -326,7 +263,7 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
     if (!el || (props as { externalValue?: unknown }).externalValue !== undefined || inputProps.value !== undefined) return;
     const raw = el.value;
     if (!raw || raw === displayValue) return;
-    const next = normalizeState(raw, decimals, allowNegative);
+    const next = parseCanonicalNumber(raw, decimals, allowNegative);
     stateRef.current = next;
     setState(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -411,7 +348,16 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
     [decimals, props, runValidation, inputOnChange]
   );
 
+  // Tecla ja tratada no keydown: se o navegador ainda assim alterar o texto (teclado virtual ignora o
+  // preventDefault), o onChange so ressincroniza a exibicao, sem aplicar a tecla de novo.
+  const keyHandledRef = React.useRef(false);
+  // Texto do campo no keydown (o teclado virtual tambem manda keydown "Unidentified" antes de alterar o
+  // texto): e a base da diferenca no onChange, mesmo se o formulario escreveu no campo por fora.
+  const textBeforeKeyRef = React.useRef<string | null>(null);
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    keyHandledRef.current = false;
+    textBeforeKeyRef.current = event.currentTarget.value;
     if (props.readOnly || props.enabled === false || inputProps.readOnly) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
@@ -419,83 +365,62 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
     if (key === "Tab" || key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End") {
       return;
     }
+    // Teclado virtual/IME: a tecla real chega no onChange (como diferenca de texto).
+    if (isUnidentifiedKey(key)) return;
 
     event.preventDefault();
+    keyHandledRef.current = true;
 
     // Ctrl+A (ou selecao de tudo): a proxima tecla substitui o valor inteiro, como num campo de texto.
     const el = event.currentTarget;
     const allSelected = el.value.length > 0 && el.selectionStart === 0 && el.selectionEnd === el.value.length;
-    const fresh: NumberState = { negative: false, intDigits: "0", decDigits: "", hasDecimal: false };
-    const base: NumberState | null = allSelected ? null : stateRef.current;
-
-    if (key === "Backspace" || key === "Delete") {
-      if (allSelected) {
-        commitState(emptyValue === "null" ? null : fresh);
-        return;
-      }
-      const current = stateRef.current;
-      if (!current) {
-        if (emptyValue === "zero") {
-          commitState({ negative: false, intDigits: "0", decDigits: "", hasDecimal: false });
-        }
-        return;
-      }
-      if (current.hasDecimal && current.decDigits.length > 0) {
-        commitState({ ...current, decDigits: current.decDigits.slice(0, -1) });
-        return;
-      }
-      if (current.hasDecimal && current.decDigits.length === 0) {
-        commitState({ ...current, hasDecimal: false });
-        return;
-      }
-      const nextInt = current.intDigits.slice(0, -1);
-      if (!nextInt) {
-        if (emptyValue === "null") {
-          commitState(null);
-        } else {
-          commitState({ ...current, intDigits: "0" });
-        }
-        return;
-      }
-      commitState({ ...current, intDigits: nextInt });
+    // P233.D4: caret no meio ou trecho selecionado = edicao sobre o texto exibido (leitura estrita pelo idioma).
+    // Tecla que nao edita nada no cursor (Backspace no inicio, Delete no fim) nao faz nada. Edicao que nao muda o
+    // valor (tecla nao numerica no meio, apagar o milhar) nao grava, nao emite e nao marca o campo como interagido.
+    const atCaret = allSelected ? { kind: "machine" as const } : textAfterKey(el.value, el.selectionStart, el.selectionEnd, key);
+    if (atCaret.kind === "noop") return;
+    if (atCaret.kind === "edit") {
+      const result = applyNumberTextEdit(stateRef.current, el.value, atCaret.text, {
+        decimals,
+        allowNegative,
+        emptyValue,
+        decimalSep,
+        groupSep: meta.groupSep
+      }, atCaret.caret);
+      if (result) commitState(result.next);
       return;
     }
+    applyKey(key, allSelected);
+  };
 
-    if ((key === "-" || key === "_") && allowNegative) {
-      const current = base ?? fresh;
-      commitState({ ...current, negative: !current.negative });
-      return;
-    }
-
-    const isDecimalKey = key === decimalSep || key === "." || key === ",";
-    if (isDecimalKey) {
-      if (decimals <= 0) return;
-      const next = base ?? fresh;
-      const decDigits = next.decDigits.length >= decimals ? "" : next.decDigits;
-      commitState({ ...next, hasDecimal: true, decDigits });
-      return;
-    }
-
-    if (/\d/.test(key)) {
-      const next = base ?? fresh;
-      if (next.hasDecimal && decimals > 0 && next.decDigits.length < decimals) {
-        commitState({ ...next, decDigits: `${next.decDigits}${key}` });
-        return;
-      }
-      const intDigits = next.intDigits === "0" ? key : `${next.intDigits}${key}`;
-      commitState({ ...next, intDigits });
-      return;
-    }
+  // Maquina de teclas (mesma do Flutter, number_state.dart applyKey): usada pelo keydown e pelo onChange.
+  const applyKey = (key: string, allSelected: boolean) => {
+    const result = applyNumberKey(stateRef.current, key, allSelected, { decimals, allowNegative, emptyValue, decimalSep });
+    if (result) commitState(result.next);
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (props.readOnly || props.enabled === false || inputProps.readOnly) return;
-    if (emptyValue === "null" && event.currentTarget.value.trim() === "") {
-      commitState(null);
-      return;
+    const el = event.currentTarget;
+    const newText = el.value;
+    const oldText = textBeforeKeyRef.current ?? stateToDisplay(stateRef.current, decimals, decimalSep, groupSep);
+    textBeforeKeyRef.current = null;
+    if (keyHandledRef.current) {
+      keyHandledRef.current = false;
+    } else {
+      const result = applyNumberTextEdit(stateRef.current, oldText, newText, {
+        decimals,
+        allowNegative,
+        emptyValue,
+        decimalSep,
+        groupSep: meta.groupSep
+      }, el.selectionEnd);
+      if (result) commitState(result.next);
     }
-    const parsed = normalizeState(event.currentTarget.value, decimals, allowNegative);
-    commitState(parsed);
+    // O campo mostra sempre o estado formatado, com o caret no fim (mesmo se a tecla foi ignorada ou o
+    // estado nao mudou: sem isso o texto digitado ficava na tela fora do estado).
+    el.value = stateToDisplay(stateRef.current, decimals, decimalSep, groupSep);
+    setCaretToEnd(el);
   };
 
   const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
@@ -503,7 +428,7 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
     const text = event.clipboardData.getData("text");
     if (!text) return;
     event.preventDefault();
-    const parsed = normalizeState(text, decimals, allowNegative);
+    const parsed = parseLocaleNumberText(text, decimals, allowNegative, decimalSep, meta.groupSep);
     commitState(parsed);
   };
 
@@ -624,6 +549,11 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
           {...restInputProps}
           ref={mergeRefs(inputRef, (inputProps as { ref?: React.Ref<HTMLInputElement> })?.ref)}
           onKeyDown={handleKeyDown}
+          onKeyUp={(event) => {
+            keyHandledRef.current = false;
+            textBeforeKeyRef.current = null;
+            restInputProps.onKeyUp?.(event);
+          }}
           onChange={handleChange}
           onPaste={handlePaste}
           onBlur={handleBlur}

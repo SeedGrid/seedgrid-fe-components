@@ -138,6 +138,7 @@ export default function SgInputCurrencyPage() {
   const { register, control, handleSubmit, watch, setValue } = useForm<FieldValues>({
     defaultValues: {
       total: "0.00",
+      brl: "0.00",
       required: "",
       requiredCustom: "",
       controlled: "1234.50",
@@ -489,7 +490,7 @@ export default function SgInputCurrencyPage() {
           <SgInputCurrency
             id="demo-brl"
             label={t(i18n, "showcase.component.currencyEdit.labels.brl")}
-            name="total"
+            name="brl"
             register={register}
             currency="BRL"
             locale="pt-BR"
