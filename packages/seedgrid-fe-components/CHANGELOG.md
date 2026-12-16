@@ -2,6 +2,12 @@
 
 ## Nao publicado
 
+### SgInputTextArea, SgInputCurrency e SgStepperInput: erro de validacao acessivel (P210.F3.T1, grupo b)
+
+- Com erro (prop `error` ou validacao interna), o campo ganha `aria-invalid="true"` e `aria-describedby` apontando para o texto de erro, que passa a ter `id="<id>-error"` estavel e `role="alert"` (mesmo padrao do `SgInputText`). O `aria-describedby` do consumidor (`textareaProps`/`inputProps`) e combinado, nunca sobrescrito; sem erro, nada e emitido alem do que o consumidor passou. Sem mudanca de props publicas.
+- Aviso: o `aria-describedby` e o `aria-invalid` do componente agora vencem os do `textareaProps`/`inputProps` apenas quando ha erro; sem erro, o valor do consumidor e preservado.
+- Testes novos: `tests/inputs-b-error-aria-dom.test.mjs`.
+
 ### SgInputText: respeita o onFocus recebido em inputProps; openOnFocus do SgAutocomplete passa a funcionar (P210.F3.T2)
 
 - Correcao: o `SgInputText` sobrescrevia o `inputProps.onFocus` (o `onFocus` nativo do `<input>`; o `onFocus={handleFocus}` vinha depois do spread), entao o `openOnFocus` do `SgAutocomplete` e do `SgCombobox` nunca abria a lista ao focar. Agora o `handleFocus` chama o `inputProps.onFocus` do chamador e segue com a sincronia do estado preenchido e o `onEnter`. As props publicas `onEnter`/`onExit` nao mudam; `inputProps.onBlur` e `inputProps.onChange` ja eram chamados dentro dos handlers e nao tinham o problema.
