@@ -2,6 +2,13 @@
 
 ## Nao publicado
 
+### SgTextEditor e SgInputPassword: barra de ferramentas e anuncio de forca acessiveis (P210.F3.T1)
+
+- `SgTextEditor`: a barra ganha `role="toolbar"` com `aria-label` (chave i18n nova `components.textEditor.toolbarAriaLabel`, nos 5 idiomas). Os botoes de alternancia (negrito, italico, sublinhado, tachado, subscrito, sobrescrito, marcadores, numeracao e os 4 alinhamentos) escrevem `aria-pressed` conforme o estado ativo; botoes de acao (link, imagem, recuo, limpar) nao. Sem mudanca de props nem de visual.
+- `SgInputPassword`: nova regiao `role="status"`/`aria-live="polite"` (`sr-only`, sempre no DOM) com um resumo curto ("Forca da senha: media. Requisitos pendentes: 2."); o texto so muda quando o nivel de forca ou o conjunto de requisitos pendentes muda, entao digitar sem mudar nada nao anuncia. A barra de forca ganha `role="meter"` com `aria-valuenow`/`aria-valuemax`/`aria-valuetext`; a lista de requisitos ganha `id` `<id>-requirements` e entra no `aria-describedby` do campo (junto do erro herdado do `SgInputText`). Chaves i18n novas `components.password.strength.*`, `pendingCount` e `allMet` (5 idiomas).
+- O botao mostrar/ocultar continua trocando o rotulo (nao recebe `aria-pressed`: rotulo que muda e `aria-pressed` juntos seriam lidos invertidos duas vezes).
+- **Aviso para quem testa:** o `aria-describedby` do campo de senha passa a conter `<id>-requirements` quando ha requisitos pendentes, e a barra de forca passa a ser `role="meter"`. Testes que comparam o `aria-describedby` exato devem ser ajustados. Testes novos: `tests/text-editor-aria-dom.test.mjs`, `tests/input-password-aria-dom.test.mjs` (a caracterizacao de `SgInputPassword` em `tests/input-heirs-characterization-dom.test.mjs` foi atualizada).
+
 ### SgInputText: respeita o onFocus recebido em inputProps; openOnFocus do SgAutocomplete passa a funcionar (P210.F3.T2)
 
 - Correcao: o `SgInputText` sobrescrevia o `inputProps.onFocus` (o `onFocus` nativo do `<input>`; o `onFocus={handleFocus}` vinha depois do spread), entao o `openOnFocus` do `SgAutocomplete` e do `SgCombobox` nunca abria a lista ao focar. Agora o `handleFocus` chama o `inputProps.onFocus` do chamador e segue com a sincronia do estado preenchido e o `onEnter`. As props publicas `onEnter`/`onExit` nao mudam; `inputProps.onBlur` e `inputProps.onChange` ja eram chamados dentro dos handlers e nao tinham o problema.
