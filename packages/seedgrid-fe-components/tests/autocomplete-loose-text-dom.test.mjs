@@ -7,8 +7,7 @@ import { setupDomHarness, flushDom } from "./dom-harness.mjs";
 
 // P243.F1.T1 - SgAutocomplete com itens "soltos" (string, number, objeto com id/value/key/label e
 // label/name/description/title) sem mapItem. Regras de referencia: defaultMapItem do SgCombobox.tsx:48 e
-// sgDefaultMapItem do Flutter. Casos que provam o defeito R1 ficam como { todo } (vermelho esperado, nao
-// quebra a suite); ao corrigir o defeito, remova o todo.
+// sgDefaultMapItem do Flutter. Defeito R1 corrigido (toItem usa o defaultMapItem interno).
 const require = createRequire(import.meta.url);
 const Module = require("node:module");
 const originalLoad = Module._load;
@@ -57,16 +56,18 @@ async function openAndRead(items) {
   }
 }
 
-const TODO = "R1 (P243): sem mapItem o SgAutocomplete usa o item cru; falta o defaultMapItem do SgCombobox";
-
-// O React avisa de key uma vez por processo; por isso o aviso e conferido junto, no primeiro caso (este).
-test("strings soltas: opcoes com o texto Alpha/Beta e sem aviso de key", { todo: TODO }, async () => {
-  const { texts, keyWarnings } = await openAndRead(["Alpha", "Beta"]);
+// O React avisa de key uma vez por processo; por isso o aviso fica no primeiro caso e o texto em outro.
+test("strings soltas: sem aviso de key do React", async () => {
+  const { keyWarnings } = await openAndRead(["Alpha", "Beta"]);
   assert.deepEqual(keyWarnings, [], "aviso de key do React");
+});
+
+test("strings soltas: opcoes com o texto Alpha/Beta", async () => {
+  const { texts } = await openAndRead(["Alpha", "Beta"]);
   assert.deepEqual(texts, ["Alpha", "Beta"]);
 });
 
-test("numbers soltos: opcoes com o texto 1/2", { todo: TODO }, async () => {
+test("numbers soltos: opcoes com o texto 1/2", async () => {
   const { texts } = await openAndRead([1, 2]);
   assert.deepEqual(texts, ["1", "2"]);
 });
@@ -76,17 +77,17 @@ test("objeto {id,label}", async () => {
   assert.deepEqual(texts, ["Um", "Dois"]);
 });
 
-test("objeto {value,name}: id <- value, label <- name", { todo: TODO }, async () => {
+test("objeto {value,name}: id <- value, label <- name", async () => {
   const { texts } = await openAndRead([{ value: "a", name: "Nome A" }, { value: "b", name: "Nome B" }]);
   assert.deepEqual(texts, ["Nome A", "Nome B"]);
 });
 
-test("objeto {key,description}: id <- key, label <- description", { todo: TODO }, async () => {
+test("objeto {key,description}: id <- key, label <- description", async () => {
   const { texts } = await openAndRead([{ key: "k1", description: "Desc 1" }, { key: "k2", description: "Desc 2" }]);
   assert.deepEqual(texts, ["Desc 1", "Desc 2"]);
 });
 
-test("objeto {key,title}: label <- title", { todo: TODO }, async () => {
+test("objeto {key,title}: label <- title", async () => {
   const { texts } = await openAndRead([{ key: "k1", title: "Titulo 1" }, { key: "k2", title: "Titulo 2" }]);
   assert.deepEqual(texts, ["Titulo 1", "Titulo 2"]);
 });

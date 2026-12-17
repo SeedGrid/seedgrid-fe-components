@@ -8,6 +8,7 @@ import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "r
 import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { SgInputText, type SgInputTextProps } from "./SgInputText";
 import { t, useComponentsI18n } from "../i18n";
+import { defaultMapItem } from "./defaultMapItem";
 
 export type SgAutocompleteItem = {
   id: string | number;
@@ -214,7 +215,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const toItem = React.useCallback(
     (raw: T): SgAutocompleteItem => {
       if (mapItem) return mapItem(raw);
-      return raw as unknown as SgAutocompleteItem;
+      return defaultMapItem(raw);
     },
     [mapItem]
   );

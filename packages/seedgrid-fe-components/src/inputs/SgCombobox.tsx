@@ -8,6 +8,7 @@ import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "r
 import { resolveFieldError } from "../rhf";
 import { SgInputText, type SgInputTextProps } from "./SgInputText";
 import { type SgAutocompleteItem, type SgAutocompleteSource } from "./SgAutocomplete";
+import { defaultMapItem } from "./defaultMapItem";
 import { t, useComponentsI18n } from "../i18n";
 
 type ComboboxValue = string | number | null;
@@ -44,39 +45,6 @@ type ComboboxEntry<T> = {
 };
 
 const TYPEAHEAD_RESET_MS = 700;
-
-function defaultMapItem<T>(raw: T): SgAutocompleteItem {
-  if (typeof raw === "string" || typeof raw === "number") {
-    return {
-      id: String(raw),
-      label: String(raw)
-    };
-  }
-
-  if (raw && typeof raw === "object") {
-    const asRecord = raw as Record<string, unknown>;
-    const id = asRecord.id ?? asRecord.value ?? asRecord.key ?? asRecord.label;
-    const label = asRecord.label ?? asRecord.name ?? asRecord.description ?? asRecord.title ?? id;
-
-    return {
-      id: typeof id === "string" || typeof id === "number" ? id : String(id ?? ""),
-      label: String(label ?? ""),
-      ...(typeof asRecord.value === "string" ? { value: asRecord.value } : {}),
-      ...(typeof asRecord.group === "string" ? { group: asRecord.group } : {}),
-      ...(asRecord.disabled === true
-        ? { enabled: false }
-        : typeof asRecord.enabled === "boolean"
-          ? { enabled: asRecord.enabled }
-          : {}),
-      ...(asRecord.data !== undefined ? { data: asRecord.data } : {})
-    };
-  }
-
-  return {
-    id: String(raw ?? ""),
-    label: String(raw ?? "")
-  };
-}
 
 function idEquals(left: string | number, right: ComboboxValue | undefined) {
   if (right == null) return false;
