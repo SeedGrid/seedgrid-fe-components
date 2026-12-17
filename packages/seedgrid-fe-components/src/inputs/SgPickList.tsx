@@ -431,6 +431,8 @@ function SgPickListBase(props: SgPickListProps, imperativeRef?: React.ForwardedR
   const moveAllToTargetLabel = t(i18n, "components.picklist.moveAllToTarget");
   const moveToSourceLabel = t(i18n, "components.picklist.moveToSource");
   const moveAllToSourceLabel = t(i18n, "components.picklist.moveAllToSource");
+  const sourceListLabel = sourceHeader ?? t(i18n, "components.picklist.sourceListLabel");
+  const targetListLabel = targetHeader ?? t(i18n, "components.picklist.targetListLabel");
   const sourceHeaderLabel = sourceHeader ?? t(i18n, "components.picklist.sourceHeader");
   const targetHeaderLabel = targetHeader ?? t(i18n, "components.picklist.targetHeader");
   const sourceFilterLabel = sourceFilterPlaceholder ?? t(i18n, "components.picklist.sourceFilterPlaceholder");
@@ -448,6 +450,7 @@ function SgPickListBase(props: SgPickListProps, imperativeRef?: React.ForwardedR
     <ul
       id={id ? `${id}-${list}` : undefined}
       role="listbox"
+      aria-label={list === "source" ? sourceListLabel : targetListLabel}
       aria-multiselectable={selectionMode === "multiple" || undefined}
       className={cn("max-h-[22rem] min-w-0 w-full overflow-y-auto rounded-lg border border-[rgb(var(--sg-border))] bg-[rgb(var(--sg-surface))] p-1", listClassName)}
       onDragOver={(event) => {

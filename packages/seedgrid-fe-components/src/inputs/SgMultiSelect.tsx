@@ -68,6 +68,10 @@ function SgMultiSelectBase(props: Readonly<SgMultiSelectProps>) {
   const emptyText = emptyTextProp ?? t(i18n, "components.autocomplete.empty");
   const resolvedPlaceholder = placeholder ?? t(i18n, "components.inputs.select.placeholder");
   const isDisabled = enabled === false;
+  // P210 (grupo h): nome acessivel do listbox = o rotulo do campo (mesma ideia do SgAutocomplete).
+  const visibleLabelText = rest.labelText ?? rest.label ?? "";
+  const listboxLabelledBy = visibleLabelText && rest.id ? `${rest.id}-label` : undefined;
+  const listboxAriaLabel = listboxLabelledBy ? undefined : placeholder || rest.hintText || undefined;
 
   const ms = useSgMultiSelect({
     options,
@@ -218,6 +222,8 @@ function SgMultiSelectBase(props: Readonly<SgMultiSelectProps>) {
           toggleOption={ms.toggleOption}
           onKeyDown={ms.handleListKeyDown}
           listboxId={ms.listboxId}
+          labelledBy={listboxLabelledBy}
+          ariaLabel={listboxAriaLabel}
           optionId={ms.optionId}
           activeDescendantId={ms.activeDescendantId}
         />

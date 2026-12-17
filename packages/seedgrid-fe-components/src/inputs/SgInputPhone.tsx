@@ -81,7 +81,7 @@ export function SgInputPhone(props: Readonly<SgInputPhoneProps>) {
   );
 
   // P210: a mascara nao anuncia o formato esperado; uma dica so para leitor de tela, ligada por aria-describedby
-  // (combinada com a do consumidor, nunca sobrescrita).
+  // (combinada com a do consumidor, nunca sobrescrita). Grupo h: cobre celular e fixo.
   const formatHintId = `${props.id}-format`;
   const describedBy = Array.from(new Set([...(inputProps?.["aria-describedby"] ?? "").split(/\s+/).filter(Boolean), formatHintId])).join(" ");
 
@@ -106,7 +106,7 @@ export function SgInputPhone(props: Readonly<SgInputPhoneProps>) {
 
   return (
     <SgValueMaskContext.Provider value={{ mask: maskPhone, normalize: stripPhoneDdi, maskInput: maskPhoneInput }}>
-      <span id={formatHintId} className="sr-only">{t(i18n, "components.inputs.formatHint", { format: "(00) 00000-0000" })}</span>
+      <span id={formatHintId} className="sr-only">{t(i18n, "components.inputs.phoneFormatHint", { mobile: "(00) 00000-0000", landline: "(00) 0000-0000" })}</span>
       <SgInputText
         {...rest}
         required={required}

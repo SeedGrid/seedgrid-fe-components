@@ -2,6 +2,15 @@
 
 ## Nao publicado
 
+### Decisoes de acessibilidade do grupo h (P210.F3.T1, decisoes do dono de 2026-12-17)
+
+- **Aviso (CEP):** o `SgInputPostalCode` volta a NAO enviar o placeholder do pais (`00000-000`) ao `<input>`: a nota do grupo g (o placeholder visivel com `labelPosition` diferente de `float`) fica **revogada**; o placeholder e o de antes (o do consumidor, ou o rotulo no modo flutuante). A dica de formato `sr-only` (`<id>-format`, por `aria-describedby`) continua.
+- **Aviso (senha):** o botao mostrar/ocultar do `SgInputPassword` passa a entrar na ordem de Tab (sem `tabIndex={-1}`, sem `aria-pressed`; Enter/Espaco alternam o tipo do campo). O botao "gerar senha" nao muda.
+- `SgMultiSelect` e `SgMultiSelectChips`: o `listbox` ganha nome acessivel: `aria-labelledby` para o rotulo visivel (`<id>-label`; no Chips o `<label>` agora tem esse id) ou, sem rotulo, `aria-label` com o `placeholder`.
+- `SgDatatable` (cartoes com `selectionMode`): prop nova `ariaLabel` (string) aplicada ao `role="listbox"` da lista de cartoes; omitida, usa o titulo da tabela (`title`/`groupBoxProps.title`); sem titulo, a lista fica sem nome.
+- `SgPickList`: os dois `listbox` (origem e destino) ganham `aria-label`: `sourceHeader`/`targetHeader` do consumidor, ou as novas chaves i18n `components.picklist.sourceListLabel`/`targetListLabel` (5 idiomas).
+- `SgInputPhone`: a dica `sr-only` mostra celular e fixo (`(00) 00000-0000` e `(00) 0000-0000`) pela nova chave `components.inputs.phoneFormatHint` (5 idiomas); o `SgInputPostalCode` segue com `components.inputs.formatHint` (formato unico).
+
 ### SgAutocomplete: setas seguem a ordem exibida no modo agrupado (P210.F3.T1)
 
 - Com `grouped`, ArrowDown/ArrowUp passam a seguir a ordem em que os itens aparecem na tela (por grupo), nao a ordem do array de dados; a abertura por teclado ja usava essa ordem. Itens desabilitados continuam alcancaveis pelas setas (como antes); nas pontas a seta nao circula. Home/End seguem movendo o cursor do texto. Sem mudanca de props publicas.

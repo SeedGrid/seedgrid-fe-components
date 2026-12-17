@@ -67,6 +67,9 @@ function SgMultiSelectChipsBase(props: Readonly<SgMultiSelectChipsProps>) {
   const resolvedPlaceholder = placeholder ?? t(i18n, "components.inputs.select.placeholder");
   const isDisabled = enabled === false;
   const resolvedLabel = labelText ?? label ?? "";
+  // P210 (grupo h): nome acessivel do listbox = o rotulo do campo (mesma ideia do SgAutocomplete).
+  const listboxLabelledBy = resolvedLabel && id ? `${id}-label` : undefined;
+  const listboxAriaLabel = listboxLabelledBy ? undefined : placeholder || undefined;
 
   const ms = useSgMultiSelect({
     options,
@@ -124,6 +127,7 @@ function SgMultiSelectChipsBase(props: Readonly<SgMultiSelectChipsProps>) {
     <div style={{ width: width ?? "100%" }}>
       {resolvedLabel ? (
         <label
+          id={id ? `${id}-label` : undefined}
           htmlFor={id}
           className={[
             "mb-1 block text-sm font-medium",
@@ -313,6 +317,8 @@ function SgMultiSelectChipsBase(props: Readonly<SgMultiSelectChipsProps>) {
             toggleOption={ms.toggleOption}
             onKeyDown={ms.handleListKeyDown}
             listboxId={ms.listboxId}
+            labelledBy={listboxLabelledBy}
+            ariaLabel={listboxAriaLabel}
             optionId={ms.optionId}
             activeDescendantId={ms.activeDescendantId}
           />

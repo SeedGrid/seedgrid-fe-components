@@ -225,12 +225,12 @@ test("SgInputPassword: regra de senha ao sair do campo gera x-error (role=alert)
   });
 });
 
-test("SgInputPassword: botao mostrar/ocultar tem aria-label que troca (sem aria-pressed, de proposito: P210), fora da ordem de tab", async () => {
+test("SgInputPassword: botao mostrar/ocultar tem aria-label que troca (sem aria-pressed, de proposito: P210), na ordem de tab (grupo h, D15)", async () => {
   await withHarness("SgInputPassword", {}, async (harness, input) => {
     const button = harness.document.querySelector('button[aria-label="Show password"]');
     assert.ok(button, "botao com aria-label");
     assert.equal(attr(button, "type"), "button");
-    assert.equal(attr(button, "tabindex"), "-1", "tabindex=-1: inalcancavel por teclado");
+    assert.equal(attr(button, "tabindex"), null, "sem tabindex=-1: alcancavel por teclado (grupo h, D15)");
     assert.equal(attr(button, "aria-pressed"), null, "sem aria-pressed: o rotulo muda, e usar os dois inverteria duas vezes");
     assert.equal(input.type, "password");
     await dispatchMouse(button, "click");
@@ -331,7 +331,7 @@ test("SgMultiSelect fechado: role=combobox, aria-expanded=false, aria-haspopup=l
   });
 });
 
-test("SgMultiSelect aberto (P210.F3.T1): listbox multiselectable, opcoes com id e aria-selected, aria-controls e activedescendant; sem aria-label no listbox (ausente hoje)", async () => {
+test("SgMultiSelect aberto (P210.F3.T1): listbox multiselectable, opcoes com id e aria-selected, aria-controls e activedescendant; listbox nomeado pelo rotulo (grupo h)", async () => {
   await withHarness("SgMultiSelect", {}, async (harness, input) => {
     await act(async () => input.focus());
     await key(input, "ArrowDown");
@@ -341,8 +341,10 @@ test("SgMultiSelect aberto (P210.F3.T1): listbox multiselectable, opcoes com id 
     assert.ok(listbox.id, "listbox com id (P210.F3.T1)");
     assert.equal(attr(input, "aria-controls"), listbox.id, "aria-controls aponta para o listbox");
     assert.equal(attr(listbox, "aria-multiselectable"), "true");
-    assert.equal(attr(listbox, "aria-label"), null, "listbox sem nome acessivel (ausente hoje)");
-    assert.equal(attr(listbox, "aria-labelledby"), null);
+    // P210.F3.T1 grupo h (decisao D9): o listbox e nomeado pelo rotulo do campo (aria-labelledby -> `${id}-label`).
+    assert.equal(attr(listbox, "aria-labelledby"), "x-label");
+    assert.equal(harness.document.getElementById("x-label")?.textContent, "Rotulo");
+    assert.equal(attr(listbox, "aria-label"), null);
     const options = Array.from(harness.document.querySelectorAll('[role="option"]'));
     assert.equal(options.length, 3);
     assert.ok(options.every((o) => attr(o, "aria-selected") === "false"));

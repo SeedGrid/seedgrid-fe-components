@@ -31,10 +31,11 @@ async function withDom(element, fn) {
 }
 
 // P210.F3.T1 (grupo g) - SgInputPhone e SgInputPostalCode anunciam o formato esperado (dica so para leitor de tela ligada por
-// aria-describedby) e o SgInputPostalCode passa o placeholder do pais ao <input>.
+// aria-describedby). Grupo h (D12): o SgInputPostalCode NAO passa o placeholder do pais ao <input> (volta ao de antes); a dica
+// sr-only continua. D13: a dica do telefone cobre celular e fixo.
 const { SgInputPhone, SgInputPostalCode } = COMPONENTS;
 
-test("SgInputPostalCode: placeholder do pais no input e dica de formato por aria-describedby", async () => {
+test("SgInputPostalCode: sem placeholder do pais no input; dica sr-only de formato por aria-describedby", async () => {
   const cases = [["BR", "00000-000"], ["PT", "0000-000"], ["US", "00000"], ["AR", "A0000AAA"]];
   for (const [country, format] of cases) {
     const harness = setupDomHarness();
@@ -42,7 +43,7 @@ test("SgInputPostalCode: placeholder do pais no input e dica de formato por aria
       await harness.render(h(SgInputPostalCode, { id: "cep", label: "CEP", country }));
       await flushDom();
       const input = harness.document.querySelector("input#cep");
-      assert.equal(input.getAttribute("placeholder"), format, `placeholder ${country}`);
+      assert.equal(input.getAttribute("placeholder"), "CEP", `placeholder ${country} igual ao de antes (rotulo flutuante; sem formato)`);
       const hint = harness.document.querySelector("#cep-format");
       assert.ok(hint, "dica de formato");
       assert.ok(hint.textContent.includes(format), "dica traz o formato");
@@ -69,7 +70,9 @@ test("SgInputPostalCode: placeholder do consumidor prevalece e o describedby del
 test("SgInputPhone: dica de formato ligada ao input", async () => {
   await withDom(h(SgInputPhone, { id: "tel", label: "Telefone" }), (doc) => {
     assert.deepEqual(ids(doc.querySelector("input#tel")), ["tel-format"]);
-    assert.ok(doc.querySelector("#tel-format").textContent.includes("(00) 00000-0000"));
+    const text = doc.querySelector("#tel-format").textContent;
+    assert.ok(text.includes("(00) 00000-0000"), "celular");
+    assert.ok(text.includes("(00) 0000-0000"), "fixo");
   });
 });
 

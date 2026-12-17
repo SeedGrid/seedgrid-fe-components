@@ -26,6 +26,10 @@ export type SgMultiSelectDropdownProps = {
   onKeyDown: (event: React.KeyboardEvent) => void;
   /** id do listbox (liga o campo ao popup via aria-controls). */
   listboxId?: string;
+  /** id do rotulo visivel do campo: nomeia o listbox por aria-labelledby. */
+  labelledBy?: string;
+  /** nome acessivel do listbox quando nao ha rotulo visivel (aria-label). */
+  ariaLabel?: string;
   /** id estavel de cada opcao (alvo do aria-activedescendant). */
   optionId?: (index: number) => string;
   /** id da opcao ativa, para a busca quando ela tem o foco. */
@@ -49,6 +53,8 @@ export function SgMultiSelectDropdown(props: Readonly<SgMultiSelectDropdownProps
       style={props.dropdownStyle}
       id={props.listboxId}
       role="listbox"
+      aria-labelledby={props.labelledBy}
+      aria-label={props.labelledBy ? undefined : props.ariaLabel}
       aria-multiselectable="true"
       onKeyDown={props.onKeyDown}
     >

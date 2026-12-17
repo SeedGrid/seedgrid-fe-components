@@ -147,6 +147,11 @@ export type SgDatatableProps<T extends SgDatatableRow = SgDatatableRow> = {
    * O componente fica com aparência de desabilitado e `aria-disabled`.
    */
   enabled?: boolean;
+  /**
+   * Nome acessível (aria-label) da lista de cartões selecionáveis (`role=listbox`, só com `selectionMode` e em cartões).
+   * Omitido: usa o título da tabela (`title`/`groupBoxProps.title`); sem título, a lista fica sem nome.
+   */
+  ariaLabel?: string;
   columnManagerLabel?: string;
   columnManagerMaxHeight?: number | string;
   /** Omitido (padrão): automático - cartões quando o container fica abaixo de SG_DATATABLE_MOBILE_BREAKPOINT (600 px), tabela acima. `cards` força cartões e `scroll` força a tabela (rolagem horizontal) em qualquer largura. */
@@ -399,6 +404,7 @@ function SgDatatableBase<T extends SgDatatableRow>(
   const {
     id,
     title,
+    ariaLabel,
     value,
     columns,
     dataKey,
@@ -1473,6 +1479,7 @@ function SgDatatableBase<T extends SgDatatableRow>(
                   <ul
                     role={cardsSelectable ? "listbox" : "list"}
                     aria-multiselectable={cardsSelectable && selectionMode === "multiple" ? true : undefined}
+                    aria-label={cardsSelectable ? (ariaLabel ?? groupBoxProps.title ?? title ?? "").trim() || undefined : undefined}
                     className="space-y-2"
                     onKeyDown={cardsSelectable ? handleCardsKeyDown : undefined}
                   >
