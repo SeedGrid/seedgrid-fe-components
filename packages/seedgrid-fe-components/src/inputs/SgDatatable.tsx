@@ -1064,6 +1064,45 @@ function SgDatatableBase<T extends SgDatatableRow>(
     [selectionMode, currentSelection, dataKey, commitSelection]
   );
 
+  // P210: cartoes com selecao seguem o padrao APG listbox/option (aria-selected so existe em option),
+  // com tabindex "roving" e teclado: setas/Home/End movem o foco, Enter/Espaco alternam a selecao.
+  const cardsSelectable = Boolean(selectionMode);
+  const [cardsFocusIndex, setCardsFocusIndex] = React.useState(0);
+  const cardsTabStop = Math.min(cardsFocusIndex, Math.max(0, pagedRows.length - 1));
+  const handleCardsKeyDown = (event: React.KeyboardEvent<HTMLUListElement>) => {
+    const target = event.target as HTMLElement;
+    if (target.tagName !== "LI") return;
+    const cards = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(":scope > li[data-sg-card]"));
+    const current = cards.indexOf(target);
+    if (current < 0) return;
+    const focusAt = (index: number) => {
+      event.preventDefault();
+      cards[Math.max(0, Math.min(cards.length - 1, index))]?.focus();
+    };
+    switch (event.key) {
+      case "ArrowDown":
+        focusAt(current + 1);
+        break;
+      case "ArrowUp":
+        focusAt(current - 1);
+        break;
+      case "Home":
+        focusAt(0);
+        break;
+      case "End":
+        focusAt(cards.length - 1);
+        break;
+      case "Enter":
+      case " ": {
+        event.preventDefault();
+        const row = pagedRows[current];
+        if (row !== undefined) handleRowSelection(row);
+        break;
+      }
+      default:
+    }
+  };
+
   const resolvedColumnManagerLabel =
     columnManagerLabel ??
     resolveMessage(t(i18n, "components.datatable.columns"), "components.datatable.columns", "Columns");
@@ -1419,16 +1458,24 @@ function SgDatatableBase<T extends SgDatatableRow>(
                   </div>
                 ) : null}
 
-                {loading && !(infiniteActive && pagedRows.length > 0) ? (
-                  <p data-sg-card-state="loading" className="px-4 py-6 text-center text-sm text-[rgb(var(--sg-muted))]">
-                    {loadingLabel}
-                  </p>
-                ) : pagedRows.length === 0 ? (
-                  <p data-sg-card-state="empty" className="px-4 py-6 text-center text-sm text-[rgb(var(--sg-muted))]">
-                    {emptyLabel}
-                  </p>
-                ) : (
-                  <ul role="list" className="space-y-2">
+                <div role="status" aria-live="polite" className="contents">
+                  {loading && !(infiniteActive && pagedRows.length > 0) ? (
+                    <p data-sg-card-state="loading" className="px-4 py-6 text-center text-sm text-[rgb(var(--sg-muted))]">
+                      {loadingLabel}
+                    </p>
+                  ) : pagedRows.length === 0 ? (
+                    <p data-sg-card-state="empty" className="px-4 py-6 text-center text-sm text-[rgb(var(--sg-muted))]">
+                      {emptyLabel}
+                    </p>
+                  ) : null}
+                </div>
+                {(loading && !(infiniteActive && pagedRows.length > 0)) || pagedRows.length === 0 ? null : (
+                  <ul
+                    role={cardsSelectable ? "listbox" : "list"}
+                    aria-multiselectable={cardsSelectable && selectionMode === "multiple" ? true : undefined}
+                    className="space-y-2"
+                    onKeyDown={cardsSelectable ? handleCardsKeyDown : undefined}
+                  >
                     {pagedRows.map((rowData, rowIndex) => {
                       const absoluteRowIndex = safeFirst + rowIndex;
                       const selected = isRowSelected(rowData);
@@ -1439,7 +1486,10 @@ function SgDatatableBase<T extends SgDatatableRow>(
                         <li
                           key={String(getRowIdentity(rowData, dataKey) ?? absoluteRowIndex)}
                           data-sg-card="true"
-                          aria-selected={selected || undefined}
+                          role={cardsSelectable ? "option" : undefined}
+                          tabIndex={cardsSelectable ? (rowIndex === cardsTabStop ? 0 : -1) : undefined}
+                          aria-selected={cardsSelectable ? selected : selected || undefined}
+                          onFocus={cardsSelectable ? () => setCardsFocusIndex(rowIndex) : undefined}
                           onClick={(event) => {
                             const target = event.target as HTMLElement;
                             if (target.closest("button,a,input,select,textarea,label,[data-sg-stop-row-select='true']")) {

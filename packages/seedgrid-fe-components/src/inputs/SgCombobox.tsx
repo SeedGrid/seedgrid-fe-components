@@ -405,6 +405,52 @@ function SgComboboxBase<T = SgAutocompleteItem>(props: Readonly<SgComboboxProps<
     }));
   }, [effectiveGrouped, entries]);
 
+  // WAI-ARIA 1.2 / APG "Select-Only Combobox": ids estaveis derivados do id do componente.
+  const listboxId = `${rest.id}-listbox`;
+  const optionId = (index: number) => `${rest.id}-option-${index}`;
+  const popupVisible = open && !isDisabled && typeof document !== "undefined";
+  const activeOptionId =
+    popupVisible && !loading && activeIndex >= 0 && activeIndex < entries.length ? optionId(activeIndex) : undefined;
+  // Nome acessivel do listbox: o mesmo que nomeia o input (aria-labelledby/aria-label do consumidor,
+  // rotulo visivel `${id}-label` do SgInputText, placeholder).
+  const consumerLabelledBy = inputProps?.["aria-labelledby"];
+  const consumerAriaLabel = inputProps?.["aria-label"];
+  const visibleLabelText = rest.labelText ?? rest.label ?? "";
+  const listboxLabelledBy = consumerLabelledBy || (!consumerAriaLabel && visibleLabelText ? `${rest.id}-label` : undefined);
+  const listboxAriaLabel = listboxLabelledBy
+    ? undefined
+    : consumerAriaLabel || inputProps?.placeholder || rest.placeholder || rest.hintText || undefined;
+  // "Carregando" e "vazio" ficam fora do listbox (que so contem option/group) e sao anunciados
+  // por uma regiao aria-live persistente; o texto visual fica aria-hidden para nao ser lido duas vezes.
+  const liveMessage = popupVisible ? (loading ? loadingText : entries.length === 0 ? emptyText : "") : "";
+
+  const renderOption = (entry: ComboboxEntry<T>, index: number) => {
+    const isActive = activeIndex === index;
+    return (
+      <div
+        key={entry.item.id}
+        id={optionId(index)}
+        role="option"
+        aria-selected={isActive}
+        aria-disabled={entry.item.enabled === false ? true : undefined}
+        className={`group relative cursor-pointer px-3 py-2 text-sm ${isActive ? "bg-muted/60" : ""} ${(entry.item.enabled === false) ? "cursor-not-allowed opacity-50" : "hover:bg-muted/40"}`}
+        onMouseEnter={() => setActiveIndex(index)}
+        onMouseDown={(event) => {
+          event.preventDefault();
+          ignoreBlurRef.current = true;
+        }}
+        onClick={() => selectIndex(index)}
+      >
+        {renderItem ? renderItem(entry.item, isActive) : entry.item.label}
+        {itemTooltip ? (
+          <div className="pointer-events-none absolute left-full top-1/2 z-20 ml-2 -translate-y-1/2 rounded border border-border bg-[rgb(var(--sg-surface,var(--sg-bg)))] px-2 py-1 text-xs text-[rgb(var(--sg-text,var(--sg-fg)))] shadow-md opacity-0 transition-opacity group-hover:opacity-100">
+            {itemTooltip(entry.item)}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
   const dropdownButton = (
     <button
       type="button"
@@ -438,6 +484,11 @@ function SgComboboxBase<T = SgAutocompleteItem>(props: Readonly<SgComboboxProps<
         inputProps={{
           ...inputProps,
           ref: inputRef,
+          role: "combobox",
+          "aria-haspopup": "listbox",
+          "aria-expanded": popupVisible,
+          "aria-controls": popupVisible ? listboxId : undefined,
+          "aria-activedescendant": activeOptionId,
           value: displayedValue,
           style: renderValue && displayedValue
             ? {
@@ -514,6 +565,12 @@ function SgComboboxBase<T = SgAutocompleteItem>(props: Readonly<SgComboboxProps<
               return;
             }
 
+            if ((event.key === "Home" || event.key === "End") && open && entries.length > 0) {
+              event.preventDefault();
+              setActiveIndex(event.key === "Home" ? 0 : entries.length - 1);
+              return;
+            }
+
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               if (!open) {
@@ -533,7 +590,10 @@ function SgComboboxBase<T = SgAutocompleteItem>(props: Readonly<SgComboboxProps<
         </div>
       ) : null}
 
-      {open && !isDisabled && typeof document !== "undefined"
+      <span className="sr-only" role="status" aria-live="polite">
+        {liveMessage}
+      </span>
+      {popupVisible
         ? createPortal(
           <div
             ref={dropdownRef}
@@ -542,65 +602,34 @@ function SgComboboxBase<T = SgAutocompleteItem>(props: Readonly<SgComboboxProps<
           >
             <div className="max-h-64 overflow-auto">
               {loading ? (
-                <div className="px-3 py-2 text-sm text-muted-foreground">{loadingText}</div>
+                <div aria-hidden="true" className="px-3 py-2 text-sm text-muted-foreground">{loadingText}</div>
               ) : entries.length === 0 ? (
-                <div className="px-3 py-2 text-sm text-muted-foreground">{emptyText}</div>
-              ) : groupedEntries ? (
-                groupedEntries.map(({ group, list }) => (
-                  <div key={group || "default"} className="border-b border-border last:border-b-0">
-                    {(renderGroupHeader ? renderGroupHeader(group) : (group || null)) ? (
-                      <div className="px-3 py-1 text-xs font-semibold text-muted-foreground">
-                        {renderGroupHeader ? renderGroupHeader(group) : group}
+                <div aria-hidden="true" className="px-3 py-2 text-sm text-muted-foreground">{emptyText}</div>
+              ) : null}
+              <div id={listboxId} role="listbox" aria-labelledby={listboxLabelledBy} aria-label={listboxAriaLabel}>
+                {loading || entries.length === 0 ? null : groupedEntries ? (
+                  groupedEntries.map(({ group, list }, groupIndex) => {
+                    const header = renderGroupHeader ? renderGroupHeader(group) : (group || null);
+                    return (
+                      <div
+                        key={group || "default"}
+                        role="group"
+                        aria-labelledby={header ? `${rest.id}-group-${groupIndex}` : undefined}
+                        className="border-b border-border last:border-b-0"
+                      >
+                        {header ? (
+                          <div id={`${rest.id}-group-${groupIndex}`} className="px-3 py-1 text-xs font-semibold text-muted-foreground">
+                            {header}
+                          </div>
+                        ) : null}
+                        {list.map(({ entry, index }) => renderOption(entry, index))}
                       </div>
-                    ) : null}
-                    {list.map(({ entry, index }) => {
-                      const isActive = activeIndex === index;
-                      return (
-                        <div
-                          key={entry.item.id}
-                          className={`group relative cursor-pointer px-3 py-2 text-sm ${isActive ? "bg-muted/60" : ""} ${(entry.item.enabled === false) ? "cursor-not-allowed opacity-50" : "hover:bg-muted/40"}`}
-                          onMouseEnter={() => setActiveIndex(index)}
-                          onMouseDown={(event) => {
-                            event.preventDefault();
-                            ignoreBlurRef.current = true;
-                          }}
-                          onClick={() => selectIndex(index)}
-                        >
-                          {renderItem ? renderItem(entry.item, isActive) : entry.item.label}
-                          {itemTooltip ? (
-                            <div className="pointer-events-none absolute left-full top-1/2 z-20 ml-2 -translate-y-1/2 rounded border border-border bg-[rgb(var(--sg-surface,var(--sg-bg)))] px-2 py-1 text-xs text-[rgb(var(--sg-text,var(--sg-fg)))] shadow-md opacity-0 transition-opacity group-hover:opacity-100">
-                              {itemTooltip(entry.item)}
-                            </div>
-                          ) : null}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))
-              ) : (
-                entries.map((entry, index) => {
-                  const isActive = activeIndex === index;
-                  return (
-                    <div
-                      key={entry.item.id}
-                      className={`group relative cursor-pointer px-3 py-2 text-sm ${isActive ? "bg-muted/60" : ""} ${(entry.item.enabled === false) ? "cursor-not-allowed opacity-50" : "hover:bg-muted/40"}`}
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                        ignoreBlurRef.current = true;
-                      }}
-                      onClick={() => selectIndex(index)}
-                    >
-                      {renderItem ? renderItem(entry.item, isActive) : entry.item.label}
-                      {itemTooltip ? (
-                        <div className="pointer-events-none absolute left-full top-1/2 z-20 ml-2 -translate-y-1/2 rounded border border-border bg-[rgb(var(--sg-surface,var(--sg-bg)))] px-2 py-1 text-xs text-[rgb(var(--sg-text,var(--sg-fg)))] shadow-md opacity-0 transition-opacity group-hover:opacity-100">
-                          {itemTooltip(entry.item)}
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })
-              )}
+                    );
+                  })
+                ) : (
+                  entries.map((entry, index) => renderOption(entry, index))
+                )}
+              </div>
             </div>
             {renderFooter ? (
               <div className="border-t border-border bg-[rgb(var(--sg-surface,var(--sg-bg)))] px-3 py-2">

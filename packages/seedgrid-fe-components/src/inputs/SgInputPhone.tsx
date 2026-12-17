@@ -80,8 +80,14 @@ export function SgInputPhone(props: Readonly<SgInputPhoneProps>) {
     [i18n, required, requiredMessage, lengthMessage, invalidMessage, validation, props]
   );
 
+  // P210: a mascara nao anuncia o formato esperado; uma dica so para leitor de tela, ligada por aria-describedby
+  // (combinada com a do consumidor, nunca sobrescrita).
+  const formatHintId = `${props.id}-format`;
+  const describedBy = Array.from(new Set([...(inputProps?.["aria-describedby"] ?? "").split(/\s+/).filter(Boolean), formatHintId])).join(" ");
+
   const mergedInputProps: React.InputHTMLAttributes<HTMLInputElement> = {
     ...inputProps,
+    "aria-describedby": describedBy,
     inputMode: inputProps?.inputMode ?? "numeric",
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       setHasInteracted(true);
@@ -100,6 +106,7 @@ export function SgInputPhone(props: Readonly<SgInputPhoneProps>) {
 
   return (
     <SgValueMaskContext.Provider value={{ mask: maskPhone, normalize: stripPhoneDdi, maskInput: maskPhoneInput }}>
+      <span id={formatHintId} className="sr-only">{t(i18n, "components.inputs.formatHint", { format: "(00) 00000-0000" })}</span>
       <SgInputText
         {...rest}
         required={required}

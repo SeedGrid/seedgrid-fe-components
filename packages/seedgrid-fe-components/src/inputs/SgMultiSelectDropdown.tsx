@@ -24,6 +24,12 @@ export type SgMultiSelectDropdownProps = {
   maxSelected?: number;
   toggleOption: (option: SgMultiSelectOption) => void;
   onKeyDown: (event: React.KeyboardEvent) => void;
+  /** id do listbox (liga o campo ao popup via aria-controls). */
+  listboxId?: string;
+  /** id estavel de cada opcao (alvo do aria-activedescendant). */
+  optionId?: (index: number) => string;
+  /** id da opcao ativa, para a busca quando ela tem o foco. */
+  activeDescendantId?: string;
 };
 
 /**
@@ -41,6 +47,7 @@ export function SgMultiSelectDropdown(props: Readonly<SgMultiSelectDropdownProps
       ref={props.dropdownRef}
       className="z-[1100] overflow-hidden rounded-md border border-border bg-[rgb(var(--sg-surface,var(--sg-bg)))] text-[rgb(var(--sg-text,var(--sg-fg)))] shadow-lg"
       style={props.dropdownStyle}
+      id={props.listboxId}
       role="listbox"
       aria-multiselectable="true"
       onKeyDown={props.onKeyDown}
@@ -50,6 +57,8 @@ export function SgMultiSelectDropdown(props: Readonly<SgMultiSelectDropdownProps
           <input
             ref={props.searchRef}
             type="text"
+            aria-controls={props.listboxId}
+            aria-activedescendant={props.activeDescendantId}
             value={props.query}
             placeholder={props.searchPlaceholder ?? t(i18n, "components.actions.search")}
             className="h-8 w-full rounded border border-border bg-[var(--sg-input-bg,hsl(var(--background)))] px-2 text-sm text-[var(--sg-input-fg,hsl(var(--foreground)))] focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary)/0.25)]"
@@ -78,8 +87,10 @@ export function SgMultiSelectDropdown(props: Readonly<SgMultiSelectDropdownProps
             return (
               <div
                 key={String(option.value)}
+                id={props.optionId?.(index)}
                 role="option"
                 aria-selected={checked}
+                aria-disabled={optionDisabled ? true : undefined}
                 className={[
                   "flex cursor-pointer items-center gap-2 px-3 py-2 text-sm",
                   isActive ? "bg-muted/60" : "",

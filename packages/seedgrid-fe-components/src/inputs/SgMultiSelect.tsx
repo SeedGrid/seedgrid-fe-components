@@ -146,6 +146,7 @@ function SgMultiSelectBase(props: Readonly<SgMultiSelectProps>) {
           role: "combobox",
           "aria-expanded": ms.open,
           "aria-haspopup": "listbox",
+          ...ms.comboboxAria,
           onMouseDown: (event) => {
             if (isDisabled) return;
             event.preventDefault();
@@ -183,7 +184,7 @@ function SgMultiSelectBase(props: Readonly<SgMultiSelectProps>) {
               return;
             }
 
-            if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               if (!ms.open) {
                 ms.openDropdown();
@@ -216,6 +217,9 @@ function SgMultiSelectBase(props: Readonly<SgMultiSelectProps>) {
           maxSelected={maxSelected}
           toggleOption={ms.toggleOption}
           onKeyDown={ms.handleListKeyDown}
+          listboxId={ms.listboxId}
+          optionId={ms.optionId}
+          activeDescendantId={ms.activeDescendantId}
         />
       ) : null}
     </div>

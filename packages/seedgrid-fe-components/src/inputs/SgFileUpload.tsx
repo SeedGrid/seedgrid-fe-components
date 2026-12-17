@@ -364,6 +364,7 @@ function SgFileUploadBase(props: SgFileUploadProps) {
           role="button"
           tabIndex={locked ? -1 : 0}
           aria-disabled={locked || undefined}
+          aria-busy={loading || undefined}
           aria-label={text || dropText}
           data-sg={`${keyPrefix}-open-${id}`}
           data-dragging={dragging || undefined}
@@ -396,6 +397,10 @@ function SgFileUploadBase(props: SgFileUploadProps) {
           )}
         </div>
       ) : null}
+      {/* P210: regiao viva sempre presente (so ela muda), porque o aria-label da zona esconde o texto visivel "carregando". */}
+      <span role="status" aria-live="polite" className="sr-only" data-sg={`${keyPrefix}-status-${id}`}>
+        {loading ? t(i18n, "components.inputs.fileupload.loading") : ""}
+      </span>
       {!multi && current.length > 0 && !locked && !loading ? (
         <button
           type="button"

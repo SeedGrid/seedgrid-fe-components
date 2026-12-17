@@ -284,6 +284,9 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
   const hasInteractedRef = React.useRef(false);
   const focusWithinRef = React.useRef(false);
   const [internalError, setInternalError] = React.useState<string | null>(null);
+  // Anuncio polite NAO verboso: "codigo completo" ao completar; "faltam N" so na primeira interacao e ao
+  // sair do campo incompleto. Nada a cada tecla, nada no carregamento.
+  const [liveState, setLiveState] = React.useState<{ kind: "remaining"; count: number } | { kind: "complete" } | null>(null);
 
   const {
     ref: inputRef,
@@ -365,7 +368,15 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
       const nextRawValue = slotValuesToRaw(nextSlotValues);
       const nextMaskedValue = slotValuesToMasked(tokens, nextSlotValues);
 
+      const firstInteraction = !hasInteractedRef.current;
       hasInteractedRef.current = true;
+      {
+        const nextFilled = nextSlotValues.filter((part) => part.length === 1).length;
+        const nextRemaining = nextSlotValues.length - nextFilled;
+        if (nextSlotValues.length > 0 && nextRemaining === 0) setLiveState({ kind: "complete" });
+        else if (firstInteraction && nextFilled > 0) setLiveState({ kind: "remaining", count: nextRemaining });
+        else setLiveState(null);
+      }
       slotValuesRef.current = nextSlotValues;
       setSlotValues(nextSlotValues);
 
@@ -471,6 +482,10 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
       if (nextTarget && event.currentTarget.contains(nextTarget)) return;
 
       focusWithinRef.current = false;
+      if (hasInteractedRef.current) {
+        const missing = slotValuesRef.current.filter((part) => part.length !== 1).length;
+        if (missing > 0) setLiveState({ kind: "remaining", count: missing });
+      }
       const nextRawValue = slotValuesToRaw(slotValuesRef.current);
       const nextMaskedValue = slotValuesToMasked(tokens, slotValuesRef.current);
 
@@ -626,6 +641,14 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
 
   const labelText = label ?? "";
   const firstSlotId = `${id}-slot-0`;
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy = [hintText ? hintId : "", resolvedError ? errorId : ""].filter(Boolean).join(" ") || undefined;
+  const liveMessage = !liveState
+    ? ""
+    : liveState.kind === "remaining"
+      ? t(i18n, "components.inputs.otp.remaining", { count: liveState.count })
+      : t(i18n, "components.inputs.otp.complete");
 
   return (
     <div className={className} style={{ width: toCssSize(width) }}>
@@ -647,6 +670,7 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
         role="group"
         aria-label={labelText || t(i18n, "components.inputs.otp.group")}
         aria-invalid={hasError || undefined}
+        aria-describedby={describedBy}
       >
         {tokens.map((token, tokenIndex) => {
           if (token.type === "separator") {
@@ -714,8 +738,9 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
         })}
       </div>
 
-      {hintText ? <p className="mt-2 text-sm text-muted-foreground">{hintText}</p> : null}
-      {resolvedError ? <p data-sg-error className="mt-1 text-xs text-red-600">{resolvedError}</p> : null}
+      {hintText ? <p id={hintId} className="mt-2 text-sm text-muted-foreground">{hintText}</p> : null}
+      {resolvedError ? <p id={errorId} role="alert" data-sg-error className="mt-1 text-xs text-red-600">{resolvedError}</p> : null}
+      <span role="status" aria-live="polite" className="sr-only">{liveMessage}</span>
 
       <input
         id={`${id}-value`}

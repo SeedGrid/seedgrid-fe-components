@@ -148,6 +148,8 @@ function SgMultiSelectChipsBase(props: Readonly<SgMultiSelectChipsProps>) {
           role="combobox"
           aria-expanded={ms.open}
           aria-haspopup="listbox"
+          aria-controls={ms.comboboxAria["aria-controls"]}
+          aria-activedescendant={ms.comboboxAria["aria-activedescendant"]}
           tabIndex={isDisabled ? -1 : 0}
           className={triggerClass}
           style={{ borderRadius: resolvedBorderRadius }}
@@ -187,7 +189,7 @@ function SgMultiSelectChipsBase(props: Readonly<SgMultiSelectChipsProps>) {
               ms.closeDropdown();
               return;
             }
-            if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter" || event.key === " ") {
               event.preventDefault();
               if (!ms.open) {
                 ms.openDropdown();
@@ -310,6 +312,9 @@ function SgMultiSelectChipsBase(props: Readonly<SgMultiSelectChipsProps>) {
             maxSelected={maxSelected}
             toggleOption={ms.toggleOption}
             onKeyDown={ms.handleListKeyDown}
+            listboxId={ms.listboxId}
+            optionId={ms.optionId}
+            activeDescendantId={ms.activeDescendantId}
           />
         ) : null}
       </div>

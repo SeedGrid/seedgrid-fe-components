@@ -46,6 +46,8 @@ export function useSgMultiSelect(params: UseSgMultiSelectParams) {
   const dropdownRef = React.useRef<HTMLDivElement | null>(null);
   const searchRef = React.useRef<HTMLInputElement | null>(null);
   const ignoreBlurRef = React.useRef(false);
+  const listboxId = `${React.useId()}-listbox`;
+  const optionId = React.useCallback((index: number) => `${listboxId}-opt-${index}`, [listboxId]);
 
   const [open, setOpen] = React.useState(false);
   const [internalValue, setInternalValue] = React.useState<SgMultiSelectOptionValue[]>([]);
@@ -200,6 +202,14 @@ export function useSgMultiSelect(params: UseSgMultiSelectParams) {
     }
   }, [activeIndex, open, visibleOptions.length]);
 
+  const activeDescendantId = open && activeIndex >= 0 && activeIndex < visibleOptions.length ? optionId(activeIndex) : undefined;
+
+  /** Atributos ARIA do campo que mantém o foco (combobox, ou a busca quando `searchable`). */
+  const comboboxAria = {
+    "aria-controls": open ? listboxId : undefined,
+    "aria-activedescendant": !searchable ? activeDescendantId : undefined
+  } as const;
+
   const handleListKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {
       if (isDisabled) return;
@@ -246,6 +256,11 @@ export function useSgMultiSelect(params: UseSgMultiSelectParams) {
     dropdownRef,
     searchRef,
     ignoreBlurRef,
+    // aria
+    listboxId,
+    optionId,
+    activeDescendantId,
+    comboboxAria,
     // state
     open,
     activeIndex,

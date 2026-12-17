@@ -240,6 +240,8 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
   return (
     <div className={cn("w-full", className)} style={style}>
       <div
+        role="toolbar"
+        aria-label={t(i18n, "components.textEditor.toolbarAriaLabel")}
         className="flex flex-wrap items-center gap-2 rounded-t-lg border border-b-0 bg-background p-2"
         style={toolbarStyle}
       >
@@ -310,6 +312,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
 
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.bold")}
+          toggle
           icon={<span className="font-bold leading-none" aria-hidden="true">B</span>}
           active={active("bold")}
           enabled={!(!canRun(editor, (ed) => ed.can().chain().focus().toggleBold().run()) || !enabled)}
@@ -317,6 +320,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
         />
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.italic")}
+          toggle
           icon={<span className="italic leading-none" aria-hidden="true">I</span>}
           active={active("italic")}
           enabled={!(!canRun(editor, (ed) => ed.can().chain().focus().toggleItalic().run()) || !enabled)}
@@ -324,6 +328,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
         />
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.underline")}
+          toggle
           icon={<span className="underline leading-none" aria-hidden="true">U</span>}
           active={active("underline")}
           enabled={!(!canRun(editor, (ed) => ed.can().chain().focus().toggleUnderline().run()) || !enabled)}
@@ -331,6 +336,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
         />
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.strike")}
+          toggle
           icon={<span className="line-through leading-none" aria-hidden="true">S</span>}
           active={active("strike")}
           enabled={!(!canRun(editor, (ed) => ed.can().chain().focus().toggleStrike().run()) || !enabled)}
@@ -359,6 +365,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
 
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.subscript")}
+          toggle
           text="x2"
           active={active("subscript")}
           enabled={!(!editor || !enabled)}
@@ -366,6 +373,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
         />
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.superscript")}
+          toggle
           text="x^"
           active={active("superscript")}
           enabled={!(!editor || !enabled)}
@@ -376,6 +384,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
 
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.bullets")}
+          toggle
           icon={<List size={14} aria-hidden="true" />}
           active={active("bulletList")}
           enabled={!(!editor || !enabled)}
@@ -383,6 +392,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
         />
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.numbered")}
+          toggle
           icon={<ListOrdered size={14} aria-hidden="true" />}
           active={active("orderedList")}
           enabled={!(!editor || !enabled)}
@@ -407,6 +417,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
 
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.alignLeft")}
+          toggle
           icon={<AlignLeft size={14} aria-hidden="true" />}
           active={active("paragraph", { textAlign: "left" }) || active("heading", { textAlign: "left" })}
           enabled={!(!editor || !enabled)}
@@ -414,6 +425,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
         />
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.alignCenter")}
+          toggle
           icon={<AlignCenter size={14} aria-hidden="true" />}
           active={active("paragraph", { textAlign: "center" }) || active("heading", { textAlign: "center" })}
           enabled={!(!editor || !enabled)}
@@ -421,6 +433,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
         />
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.alignRight")}
+          toggle
           icon={<AlignRight size={14} aria-hidden="true" />}
           active={active("paragraph", { textAlign: "right" }) || active("heading", { textAlign: "right" })}
           enabled={!(!editor || !enabled)}
@@ -428,6 +441,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
         />
         <ToolbarButton
           label={t(i18n, "components.textEditor.toolbar.justify")}
+          toggle
           icon={<AlignJustify size={14} aria-hidden="true" />}
           active={active("paragraph", { textAlign: "justify" }) || active("heading", { textAlign: "justify" })}
           enabled={!(!editor || !enabled)}
@@ -553,15 +567,18 @@ function ToolbarButton(props: {
   text?: string;
   icon?: React.ReactNode;
   active?: boolean;
+  /** Botao de alternancia (negrito, lista...): expoe o estado em aria-pressed. Botao de acao nao. */
+  toggle?: boolean;
   enabled?: boolean;
   onClick: () => void;
 }) {
-  const { label, text, icon, active, enabled = true, onClick } = props;
+  const { label, text, icon, active, toggle = false, enabled = true, onClick } = props;
   return (
     <button
       type="button"
       title={label}
       aria-label={label}
+      aria-pressed={toggle ? !!active : undefined}
       disabled={!enabled}
       onClick={onClick}
       className={cn(

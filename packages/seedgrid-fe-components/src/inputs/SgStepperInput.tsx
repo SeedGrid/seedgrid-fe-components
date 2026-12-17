@@ -100,6 +100,11 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
   const safeMax = Math.max(safeMin, rawMax);
   const safeStep = Number.isFinite(step) && step > 0 ? step : 1;
   const isControlled = value !== undefined;
+  const errorId = `${id}-error`;
+  const consumerDescribedBy = inputProps?.["aria-describedby"];
+  const ariaDescribedBy = error
+    ? Array.from(new Set([...(consumerDescribedBy ?? "").split(/\s+/).filter(Boolean), errorId])).join(" ")
+    : consumerDescribedBy;
 
   const [internalValue, setInternalValue] = React.useState<number>(() =>
     clamp(defaultValue ?? safeMin, safeMin, safeMax)
@@ -148,7 +153,6 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
           disabled={!enabled}
           readOnly={readOnly}
           aria-label={ariaLabel}
-          aria-invalid={error ? true : undefined}
           onChange={(event) => {
             const inputNext = Number(event.currentTarget.value);
             if (!Number.isFinite(inputNext)) return;
@@ -165,6 +169,8 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
             inputClassName
           )}
           {...inputProps}
+          aria-describedby={ariaDescribedBy}
+          aria-invalid={error ? true : inputProps?.["aria-invalid"]}
         />
 
         <div className="flex w-7 flex-col border-l border-border">
@@ -195,7 +201,7 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
           </button>
         </div>
       </div>
-      {error ? <p className="mt-1 text-xs text-red-600">{error}</p> : null}
+      {error ? <p id={errorId} role="alert" data-sg-error className="mt-1 text-xs text-red-600">{error}</p> : null}
     </div>
   );
 }

@@ -69,6 +69,8 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
   const [facing, setFacing] = React.useState<CameraFacing>(initialFacing);
   const [status, setStatus] = React.useState<Status>("starting");
   const [attempt, setAttempt] = React.useState(0);
+  // Quantas fotos ja foram tiradas desde que a camera abriu (0 = nenhuma): alimenta o anuncio "Foto tirada".
+  const [captureCount, setCaptureCount] = React.useState(0);
   const [box, setBox] = React.useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [zoomValue, setZoomValue] = React.useState(CAMERA_MIN_ZOOM);
   const zoom = zoomable ? zoomValue : CAMERA_MIN_ZOOM;
@@ -123,6 +125,7 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
     let cancelled = false;
     let stream: MediaStream | null = null;
     setStatus("starting");
+    setCaptureCount(0);
     setZoomValue(CAMERA_MIN_ZOOM);
     const fail = (name: string) => {
       if (cancelled) return;
@@ -176,7 +179,9 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
     if (!context) return;
     context.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
     canvas.toBlob((blob) => {
-      if (blob) onCapture?.(blob);
+      if (!blob) return;
+      setCaptureCount((n) => n + 1);
+      onCapture?.(blob);
     }, "image/jpeg", 0.92);
   };
 
@@ -211,6 +216,14 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
   const g = guideBox(guide, box.w, box.h);
   const failed = status === "permission" || status === "noCamera" || status === "failed";
   const waiting = enabled && live === false;
+  // Regiao de status (aria-live polite): "iniciando" -> "pronta" -> "foto tirada". Erro vai no role="alert" abaixo.
+  const liveMessage = !enabled || waiting || failed
+    ? ""
+    : status === "starting"
+      ? t(i18n, "components.inputs.camera.starting")
+      : captureCount > 0
+        ? t(i18n, "components.inputs.camera.captured")
+        : t(i18n, "components.inputs.camera.ready");
 
   return (
     <div className={["w-full", className].filter(Boolean).join(" ")}>
@@ -280,6 +293,9 @@ export function SgCameraCapture(props: SgCameraCaptureProps) {
             </button>
           </div>
         ) : null}
+      </div>
+      <div role="status" aria-live="polite" className="sr-only">
+        <span key={captureCount}>{liveMessage}</span>
       </div>
       {zoomable ? (
         <div className="mt-2 flex items-center gap-2">
