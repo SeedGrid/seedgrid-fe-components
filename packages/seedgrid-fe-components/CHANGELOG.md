@@ -11,6 +11,11 @@
 - `SgPickList`: os dois `listbox` (origem e destino) ganham `aria-label`: `sourceHeader`/`targetHeader` do consumidor, ou as novas chaves i18n `components.picklist.sourceListLabel`/`targetListLabel` (5 idiomas).
 - `SgInputPhone`: a dica `sr-only` mostra celular e fixo (`(00) 00000-0000` e `(00) 0000-0000`) pela nova chave `components.inputs.phoneFormatHint` (5 idiomas); o `SgInputPostalCode` segue com `components.inputs.formatHint` (formato unico).
 
+### SgCombobox: item desabilitado no mapeamento padrao (P210.F3.T1, grupo j)
+
+- O `mapItem` padrao repassava `disabled` ao item, mas o componente le `enabled`; por isso um item `{ disabled: true }` ficava selecionavel. Agora o mapeamento padrao aceita `disabled: true` ou `enabled: false` (e repassa `enabled`): o item fica `aria-disabled`, alcancavel pelas setas e nao selecionavel por clique nem Enter (contrato do grupo c). `SgPeriodSelector`/`SgYearPartSelector` nao tem mapeamento proprio.
+- **Mudanca de comportamento:** quem passava `disabled: true` (ou `enabled: false`) sem `mapItem` via o item selecionavel; agora ele fica desabilitado. Sem prop nova. Teste novo: `tests/combobox-disabled-item-dom.test.mjs`.
+
 ### SgAutocomplete: setas seguem a ordem exibida no modo agrupado (P210.F3.T1)
 
 - Com `grouped`, ArrowDown/ArrowUp passam a seguir a ordem em que os itens aparecem na tela (por grupo), nao a ordem do array de dados; a abertura por teclado ja usava essa ordem. Itens desabilitados continuam alcancaveis pelas setas (como antes); nas pontas a seta nao circula. Home/End seguem movendo o cursor do texto. Sem mudanca de props publicas.
