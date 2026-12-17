@@ -115,3 +115,45 @@ test("SgInputText: onFocus de inputProps e props.onEnter e onBlur de inputProps 
     harness.restore();
   }
 });
+
+// P243.F1.T5 - cenario do seedgrid-report: source assincrona, mapItem {key,label}, showDropDownButton,
+// minLengthForSearch=0, allowCustomValue, onSelect e onChange. Ao reverter a chamada de
+// resolvedInputProps.onFocus (SgInputText.tsx, handleFocus) o campo nao abre ao focar e este teste fica vermelho.
+test("cenario do report: source assincrona + mapItem {key,label} + openOnFocus abre ao focar e seleciona", async () => {
+  const harness = setupDomHarness();
+  try {
+    const changes = [];
+    const selected = [];
+    const RAW = [{ key: "r1", label: "Relatorio Um" }, { key: "r2", label: "Relatorio Dois" }];
+    function Report() {
+      const [value, setValue] = React.useState("");
+      return React.createElement(SgAutocomplete, {
+        id: "pais",
+        label: "Relatorio",
+        value,
+        onChange: (v) => { changes.push(v); setValue(v); },
+        source: async () => RAW,
+        mapItem: (raw) => ({ id: raw.key, label: raw.label }),
+        showDropDownButton: true,
+        minLengthForSearch: 0,
+        delay: 0,
+        cacheEnabled: false,
+        allowCustomValue: true,
+        openOnFocus: true,
+        onSelect: (item) => selected.push(item.id)
+      });
+    }
+    await harness.render(React.createElement(Report));
+    await flushDom();
+    const input = await focusInput(harness);
+    assert.equal(input.getAttribute("aria-expanded"), "true", "abre ao focar");
+    assert.deepEqual(options(harness).map((o) => o.textContent.trim()), ["Relatorio Um", "Relatorio Dois"]);
+    await act(async () => options(harness)[1].click());
+    await flushDom();
+    assert.deepEqual(selected, ["r2"]);
+    assert.equal(changes.at(-1), "Relatorio Dois");
+    assert.equal(input.value, "Relatorio Dois");
+  } finally {
+    harness.restore();
+  }
+});
