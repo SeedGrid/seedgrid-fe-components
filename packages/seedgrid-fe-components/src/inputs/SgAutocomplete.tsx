@@ -100,6 +100,14 @@ export function SgAutocomplete<T = SgAutocompleteItem>(props: SgAutocompleteProp
   );
 }
 
+// P243.F2.T2: o campo e sempre controlado (value: inputValue), entao o defaultValue de inputProps
+// vira o texto inicial; `value` explicito vence.
+function initialDefaultText(defaultValue: unknown): string {
+  if (typeof defaultValue === "string") return defaultValue;
+  if (typeof defaultValue === "number") return String(defaultValue);
+  return "";
+}
+
 function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const {
     value,
@@ -137,11 +145,12 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     ...rest
   } = props;
 
+  const { defaultValue: _ignoredDefaultValue, ...inputPropsNoDefault } = inputProps ?? {};
   const i18n = useComponentsI18n();
   const placeholderEmpty = placeholderEmptyProp ?? t(i18n, "components.autocomplete.empty");
   const loadingText = loadingTextProp ?? t(i18n, "components.autocomplete.loading");
   const effectiveGrouped = grouped ?? groupped ?? false;
-  const [inputValue, setInputValue] = React.useState(value ?? "");
+  const [inputValue, setInputValue] = React.useState(value ?? initialDefaultText(inputProps?.defaultValue));
   const [internalError, setInternalError] = React.useState<string | null>(null);
   const [items, setItems] = React.useState<SgAutocompleteItem[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -707,7 +716,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
         borderRadius={borderRadius}
         iconButtons={mergedIconButtons}
         inputProps={{
-          ...inputProps,
+          ...inputPropsNoDefault,
           ref: inputRef,
           autoComplete: "off",
           autoCorrect: "off",
