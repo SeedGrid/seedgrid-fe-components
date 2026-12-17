@@ -63,7 +63,11 @@ function defaultMapItem<T>(raw: T): SgAutocompleteItem {
       label: String(label ?? ""),
       ...(typeof asRecord.value === "string" ? { value: asRecord.value } : {}),
       ...(typeof asRecord.group === "string" ? { group: asRecord.group } : {}),
-      ...(typeof asRecord.disabled === "boolean" ? { disabled: asRecord.disabled } : {}),
+      ...(asRecord.disabled === true
+        ? { enabled: false }
+        : typeof asRecord.enabled === "boolean"
+          ? { enabled: asRecord.enabled }
+          : {}),
       ...(asRecord.data !== undefined ? { data: asRecord.data } : {})
     };
   }

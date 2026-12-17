@@ -2,6 +2,11 @@
 
 ## Nao publicado
 
+### SgCombobox: item desabilitado no mapeamento padrao (P210.F3.T1, grupo j)
+
+- O `mapItem` padrao repassava `disabled` ao item, mas o componente le `enabled`; por isso um item `{ disabled: true }` ficava selecionavel. Agora o mapeamento padrao aceita `disabled: true` ou `enabled: false` (e repassa `enabled`): o item fica `aria-disabled`, alcancavel pelas setas e nao selecionavel por clique nem Enter (contrato do grupo c). `SgPeriodSelector`/`SgYearPartSelector` nao tem mapeamento proprio.
+- **Mudanca de comportamento:** quem passava `disabled: true` (ou `enabled: false`) sem `mapItem` via o item selecionavel; agora ele fica desabilitado. Sem prop nova. Teste novo: `tests/combobox-disabled-item-dom.test.mjs`.
+
 ### SgAutocomplete: setas seguem a ordem exibida no modo agrupado (P210.F3.T1)
 
 - Com `grouped`, ArrowDown/ArrowUp passam a seguir a ordem em que os itens aparecem na tela (por grupo), nao a ordem do array de dados; a abertura por teclado ja usava essa ordem. Itens desabilitados continuam alcancaveis pelas setas (como antes); nas pontas a seta nao circula. Home/End seguem movendo o cursor do texto. Sem mudanca de props publicas.
