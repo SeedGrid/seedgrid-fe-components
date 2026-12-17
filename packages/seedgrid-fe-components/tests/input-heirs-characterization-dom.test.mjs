@@ -324,23 +324,23 @@ test("SgMultiSelect fechado: role=combobox, aria-expanded=false, aria-haspopup=l
   });
 });
 
-test("SgMultiSelect aberto: listbox multiselectable e opcoes com aria-selected; sem id/aria-label/aria-controls/activedescendant (ausentes hoje)", async () => {
+test("SgMultiSelect aberto (P210.F3.T1): listbox multiselectable, opcoes com id e aria-selected, aria-controls e activedescendant; sem aria-label no listbox (ausente hoje)", async () => {
   await withHarness("SgMultiSelect", {}, async (harness, input) => {
     await act(async () => input.focus());
     await key(input, "ArrowDown");
     assert.equal(attr(input, "aria-expanded"), "true");
-    assert.equal(attr(input, "aria-controls"), null, "ausente hoje: aria-controls nao aponta para o listbox");
-    assert.equal(attr(input, "aria-activedescendant"), null, "ausente hoje");
     const listbox = harness.document.querySelector('[role="listbox"]');
     assert.ok(listbox);
+    assert.ok(listbox.id, "listbox com id (P210.F3.T1)");
+    assert.equal(attr(input, "aria-controls"), listbox.id, "aria-controls aponta para o listbox");
     assert.equal(attr(listbox, "aria-multiselectable"), "true");
-    assert.equal(listbox.id, "", "listbox sem id (ausente hoje)");
     assert.equal(attr(listbox, "aria-label"), null, "listbox sem nome acessivel (ausente hoje)");
     assert.equal(attr(listbox, "aria-labelledby"), null);
     const options = Array.from(harness.document.querySelectorAll('[role="option"]'));
     assert.equal(options.length, 3);
     assert.ok(options.every((o) => attr(o, "aria-selected") === "false"));
-    assert.ok(options.every((o) => o.id === ""), "opcoes sem id (ausente hoje)");
+    assert.ok(options.every((o) => o.id !== ""), "opcoes com id (P210.F3.T1)");
+    assert.equal(attr(input, "aria-activedescendant"), options[0].id, "primeira opcao ativa ao abrir");
     assert.ok(options.every((o) => attr(o, "aria-disabled") === null));
   });
 });

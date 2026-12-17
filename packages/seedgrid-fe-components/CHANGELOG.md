@@ -2,6 +2,13 @@
 
 ## Nao publicado
 
+### SgMultiSelect, SgMultiSelectChips, SgCameraCapture e SgInputOTP: acessibilidade (P210.F3.T1)
+
+- `SgMultiSelect` e `SgMultiSelectChips`: o campo (`role="combobox"`) ganha `aria-controls` (so aberto, apontando para o listbox no portal) e `aria-activedescendant` (opcao destacada pelas setas; com `searchable`, a caixa de busca e quem carrega os dois); as opcoes ganham `id` e `aria-disabled` quando desabilitadas ou ao atingir `maxSelected`. A seta para cima passou a funcionar a partir do campo (antes so com o foco na lista).
+- `SgCameraCapture`: regiao `role="status"` (`aria-live="polite"`, so para leitor de tela) anuncia "iniciando", "pronta" e "foto tirada"; textos novos `components.inputs.camera.ready` e `.captured` nos 5 idiomas. Erro continua no `role="alert"`.
+- `SgInputOTP`: o grupo ganha `aria-describedby` apontando para a dica (`<id>-hint`) e o erro (`<id>-error`, agora com `role="alert"`); regiao `aria-live="polite"` nao verbosa: anuncia "codigo completo" ao completar e "faltam N" apenas na primeira interacao e ao sair do campo incompleto (nada a cada tecla nem no carregamento); textos `components.inputs.otp.remaining` e `.complete` nos 5 idiomas.
+- Sem mudanca de props publicas. Testes novos: `tests/multiselect-aria-dom.test.mjs`, `tests/otp-aria-dom.test.mjs`, `tests/camera-aria-dom.test.mjs`. **Aviso:** o teste de caracterizacao `SgMultiSelect aberto` em `tests/input-heirs-characterization-dom.test.mjs` afirmava a ausencia de `id`/`aria-controls`/`aria-activedescendant` e foi atualizado.
+
 ### SgInputText: respeita o onFocus recebido em inputProps; openOnFocus do SgAutocomplete passa a funcionar (P210.F3.T2)
 
 - Correcao: o `SgInputText` sobrescrevia o `inputProps.onFocus` (o `onFocus` nativo do `<input>`; o `onFocus={handleFocus}` vinha depois do spread), entao o `openOnFocus` do `SgAutocomplete` e do `SgCombobox` nunca abria a lista ao focar. Agora o `handleFocus` chama o `inputProps.onFocus` do chamador e segue com a sincronia do estado preenchido e o `onEnter`. As props publicas `onEnter`/`onExit` nao mudam; `inputProps.onBlur` e `inputProps.onChange` ja eram chamados dentro dos handlers e nao tinham o problema.
