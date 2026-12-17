@@ -67,9 +67,9 @@ type SgInputNumberBaseProps = Omit<SgInputNumberProps, "name" | "control" | "reg
   onExternalChange?: (value: number | null) => void;
 };
 
-function ErrorText(props: { message?: string }) {
+function ErrorText(props: { id?: string; message?: string }) {
   if (!props.message) return null;
-  return <p data-sg-error className="text-xs text-red-600">{props.message}</p>;
+  return <p id={props.id} role="alert" data-sg-error className="text-xs text-red-600">{props.message}</p>;
 }
 
 function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>) {
@@ -390,6 +390,12 @@ function SgInputNumberBase(props: SgInputNumberBaseProps) {
   const baseClass =
     `peer h-11 w-full rounded-md text-sm text-[var(--sg-input-fg,hsl(var(--foreground)))] caret-[var(--sg-input-fg,hsl(var(--foreground)))] disabled:text-[var(--sg-input-disabled-fg,hsl(var(--muted-foreground)))] disabled:bg-[var(--sg-input-disabled-bg,hsl(var(--muted)))] focus:outline-none text-right ${placeholderClass}`;
   const hasError = Boolean(props.error ?? internalError);
+  // P210: id estavel `${id}-error` ligado ao input por aria-describedby (combinado com o do consumidor, nunca sobrescrito).
+  const errorId = `${props.id}-error`;
+  const consumerDescribedBy = (restInputProps as React.InputHTMLAttributes<HTMLInputElement>)["aria-describedby"];
+  const ariaDescribedBy = hasError
+    ? Array.from(new Set([...(consumerDescribedBy ?? "").split(/\s+/).filter(Boolean), errorId])).join(" ")
+    : consumerDescribedBy;
   const elevationClass = props.elevation === "none"
     ? ""
     : props.elevation === "md"
@@ -491,6 +497,8 @@ function SgInputNumberBase(props: SgInputNumberBaseProps) {
           readOnly={props.readOnly}
           disabled={props.enabled === false}
           {...restInputProps}
+          aria-invalid={hasError ? true : restInputProps["aria-invalid"]}
+          aria-describedby={ariaDescribedBy}
           ref={mergeRefs(inputRef, (inputProps as { ref?: React.Ref<HTMLInputElement> })?.ref)}
           onKeyDown={handleKeyDown}
           onKeyUp={(event) => {
@@ -560,7 +568,7 @@ function SgInputNumberBase(props: SgInputNumberBaseProps) {
         ) : null}
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
-        <ErrorText message={props.error ?? internalError ?? undefined} />
+        <ErrorText id={errorId} message={props.error ?? internalError ?? undefined} />
       </div>
     </>
   );

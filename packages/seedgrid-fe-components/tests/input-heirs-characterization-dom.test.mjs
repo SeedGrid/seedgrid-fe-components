@@ -105,19 +105,21 @@ test("sem erro: nenhum herdeiro tem aria-invalid, aria-describedby ou role=alert
   for (const [name] of HEIRS) {
     await withHarness(name, {}, async (harness, input) => {
       assert.equal(attr(input, "aria-invalid"), null, `${name}: sem aria-invalid`);
-      assert.equal(attr(input, "aria-describedby"), null, `${name}: sem aria-describedby`);
+      // P210 (grupo g): Phone e PostalCode ligam a dica de formato (x-format) por aria-describedby, mesmo sem erro.
+      const expectedDescribedBy = name === "SgInputPhone" || name === "SgInputPostalCode" ? "x-format" : null;
+      assert.equal(attr(input, "aria-describedby"), expectedDescribedBy, `${name}: aria-describedby so com a dica de formato (ou nenhum)`);
       assert.equal(harness.document.querySelector('[role="alert"]'), null, `${name}: sem role=alert`);
       assert.equal(harness.document.getElementById("x-error"), null, `${name}: sem x-error`);
     });
   }
 });
 
-test("papel do elemento focavel: so SgMultiSelect e SgAutocomplete declaram role=combobox; os demais ficam sem role", async () => {
+test("papel do elemento focavel: so SgCombobox, SgMultiSelect e SgAutocomplete declaram role=combobox; os demais ficam sem role", async () => {
   const expected = {
     SgInputPassword: null,
     SgInputDate: null,
     SgInputDateTime: null,
-    SgCombobox: null, // diferente do P210/Autocomplete: ausente hoje, apesar de abrir popup de opcoes
+    SgCombobox: "combobox", // P210.F3.T1 (grupo c): select-only combobox
     SgMultiSelect: "combobox",
     SgInputCPF: null,
     SgInputCNPJ: null,
@@ -160,7 +162,8 @@ test("erro externo: os 13 herdeiros ligam o input ao <p id=x-error role=alert> (
       assert.equal(error.tagName, "P");
       assert.equal(attr(error, "role"), "alert", `${name}: role=alert`);
       assert.match(error.textContent, /Erro externo/);
-      assert.deepEqual((attr(input, "aria-describedby") ?? "").split(/\s+/), ["x-error"], `${name}: describedby so com x-error`);
+      const expectedIds = name === "SgInputPhone" || name === "SgInputPostalCode" ? ["x-format", "x-error"] : ["x-error"];
+      assert.deepEqual((attr(input, "aria-describedby") ?? "").split(/\s+/), expectedIds, `${name}: describedby so com x-error (e a dica de formato no Phone/PostalCode)`);
     });
   }
 });
@@ -203,32 +206,32 @@ test("required vazio ao sair do campo: Date, DateTime, Combobox e MultiSelect ge
   }
 });
 
-test("SgInputPassword: regra de senha ao sair do campo gera x-error (role=alert); lista de requisitos nao tem id nem aria-live (ausente hoje)", async () => {
+test("SgInputPassword: regra de senha ao sair do campo gera x-error (role=alert); lista de requisitos com id, ligada ao input, e resumo em role=status (P210)", async () => {
   await withHarness("SgInputPassword", {}, async (harness, input) => {
     await dispatchInput(input, "abc");
     input.dispatchEvent(new harness.window.FocusEvent("focusout", { bubbles: true }));
     await flushDom();
     assert.equal(attr(input, "aria-invalid"), "true");
-    assert.equal(attr(input, "aria-describedby"), "x-error", "describedby so do erro, sem a lista de requisitos");
+    assert.equal(attr(input, "aria-describedby"), "x-requirements x-error", "describedby: lista de requisitos e erro (P210)");
     const error = harness.document.getElementById("x-error");
     assert.equal(attr(error, "role"), "alert");
     assert.ok(error.textContent.length > 0);
     const list = harness.document.querySelector("ul");
     assert.ok(list, "lista de requisitos nao atendidos aparece");
-    assert.equal(list.id, "", "lista de requisitos sem id (ausente hoje)");
-    assert.equal(attr(list, "aria-live"), null, "sem aria-live (ausente hoje)");
-    assert.equal(attr(list, "role"), null);
-    assert.equal(harness.document.querySelector('[role="progressbar"], [role="meter"]'), null, "barra de forca sem role (ausente hoje)");
+    assert.equal(list.id, "x-requirements", "lista de requisitos com id estavel (P210)");
+    assert.equal(attr(list, "aria-live"), null, "a lista nao e live: o anuncio e o resumo do role=status");
+    assert.ok(harness.document.querySelector('[role="status"][aria-live="polite"]'), "resumo em role=status (P210)");
+    assert.ok(harness.document.querySelector('[role="meter"]'), "barra de forca com role=meter (P210)");
   });
 });
 
-test("SgInputPassword: botao mostrar/ocultar tem aria-label, sem aria-pressed (ausente hoje), fora da ordem de tab", async () => {
+test("SgInputPassword: botao mostrar/ocultar tem aria-label que troca (sem aria-pressed, de proposito: P210), fora da ordem de tab", async () => {
   await withHarness("SgInputPassword", {}, async (harness, input) => {
     const button = harness.document.querySelector('button[aria-label="Show password"]');
     assert.ok(button, "botao com aria-label");
     assert.equal(attr(button, "type"), "button");
     assert.equal(attr(button, "tabindex"), "-1", "tabindex=-1: inalcancavel por teclado");
-    assert.equal(attr(button, "aria-pressed"), null, "sem aria-pressed (ausente hoje)");
+    assert.equal(attr(button, "aria-pressed"), null, "sem aria-pressed: o rotulo muda, e usar os dois inverteria duas vezes");
     assert.equal(input.type, "password");
     await dispatchMouse(button, "click");
     await flushDom();
@@ -241,10 +244,13 @@ test("SgInputPassword: botao mostrar/ocultar tem aria-label, sem aria-pressed (a
 
 // --- Combobox -----------------------------------------------------------------------------------------------------------
 
-test("SgCombobox fechado: sem role, aria-expanded, aria-haspopup, aria-controls e aria-activedescendant (ausentes hoje)", async () => {
+test("SgCombobox fechado: role=combobox, aria-haspopup=listbox, aria-expanded=false; sem aria-controls/activedescendant/autocomplete (P210.F3.T1 c)", async () => {
   await withHarness("SgCombobox", {}, async (harness, input) => {
-    for (const a of ["role", "aria-expanded", "aria-haspopup", "aria-controls", "aria-activedescendant", "aria-autocomplete"]) {
-      assert.equal(attr(input, a), null, `${a} ausente hoje`);
+    assert.equal(attr(input, "role"), "combobox");
+    assert.equal(attr(input, "aria-haspopup"), "listbox");
+    assert.equal(attr(input, "aria-expanded"), "false");
+    for (const a of ["aria-controls", "aria-activedescendant", "aria-autocomplete"]) {
+      assert.equal(attr(input, a), null, `${a} ausente`);
     }
     assert.equal(attr(input, "readonly"), "");
     assert.equal(harness.document.querySelector('[role="listbox"]'), null);
@@ -255,7 +261,7 @@ test("SgCombobox fechado: sem role, aria-expanded, aria-haspopup, aria-controls 
   });
 });
 
-test("SgCombobox aberto: popup e opcoes sem role/id/aria-selected (ausentes hoje); setas/Enter/Esc funcionam", async () => {
+test("SgCombobox aberto: listbox/option com id e aria-selected (P210.F3.T1 c); setas/Enter/Esc funcionam", async () => {
   const changes = [];
   await withHarness(
     "SgCombobox",
@@ -265,13 +271,14 @@ test("SgCombobox aberto: popup e opcoes sem role/id/aria-selected (ausentes hoje
       const event = await key(input, "ArrowDown");
       assert.equal(event.defaultPrevented, true, "seta abre a lista");
       assert.ok(harness.document.body.textContent.includes("Dois"), "lista aberta no body (portal)");
-      assert.equal(harness.document.querySelector('[role="listbox"], [role="option"]'), null, "sem listbox/option (ausente hoje)");
-      assert.equal(attr(input, "aria-expanded"), null, "aria-expanded continua ausente com a lista aberta");
-      assert.equal(attr(input, "aria-controls"), null);
-      assert.equal(attr(input, "aria-activedescendant"), null, "destaque so visual, sem activedescendant");
-      const optionNode = Array.from(harness.document.body.querySelectorAll("div")).find((d) => d.textContent === "Dois" && d.children.length === 0);
-      assert.ok(optionNode, "linha da opcao existe");
-      for (const a of ["id", "role", "aria-selected", "aria-disabled"]) assert.equal(attr(optionNode, a), null, `opcao sem ${a}`);
+      assert.ok(harness.document.querySelector('[role="listbox"]'), "listbox presente");
+      assert.equal(attr(input, "aria-expanded"), "true");
+      assert.equal(attr(input, "aria-controls"), "x-listbox");
+      assert.equal(attr(input, "aria-activedescendant"), "x-option-0");
+      const optionNode = harness.document.getElementById("x-option-1");
+      assert.equal(attr(optionNode, "role"), "option");
+      assert.equal(attr(optionNode, "aria-selected"), "false");
+      assert.equal(attr(optionNode, "aria-disabled"), null);
 
       await key(input, "ArrowDown");
       await key(input, "ArrowUp");

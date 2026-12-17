@@ -251,8 +251,14 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
     ]
   );
 
+  // P210: o placeholder do pais existia na config e nao chegava ao <input>; alem dele, uma dica so para leitor de tela,
+  // ligada por aria-describedby (combinada com a do consumidor, nunca sobrescrita).
+  const formatHintId = `${props.id}-format`;
+  const describedBy = Array.from(new Set([...(inputProps?.["aria-describedby"] ?? "").split(/\s+/).filter(Boolean), formatHintId])).join(" ");
+
   const mergedInputProps: React.InputHTMLAttributes<HTMLInputElement> = {
     ...inputProps,
+    "aria-describedby": describedBy,
     inputMode: inputProps?.inputMode ?? config.inputMode,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       setHasInteracted(true);
@@ -270,8 +276,10 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
 
   return (
     <SgValueMaskContext.Provider value={{ mask: config.mask }}>
+      <span id={formatHintId} className="sr-only">{t(i18n, "components.inputs.formatHint", { format: config.placeholder })}</span>
       <SgInputText
         {...rest}
+        placeholder={rest.placeholder ?? config.placeholder}
         maxLength={rest.maxLength ?? config.maxLength}
         error={resolveFieldError(error, internalError ?? undefined)}
         textInputType={props.textInputType ?? (config.inputMode === "numeric" ? "numeric" : undefined)}

@@ -419,6 +419,7 @@ function SgOrderListBase(
     <ul
       id={id}
       role="listbox"
+      aria-label={(groupBoxProps.title ?? title ?? "").trim() || undefined}
       aria-multiselectable={selectionMode === "multiple" ? true : undefined}
       aria-disabled={!enabled || undefined}
       aria-readonly={readOnly || undefined}
@@ -429,7 +430,7 @@ function SgOrderListBase(
       )}
     >
       {currentItems.length === 0 ? (
-        <li className="list-none px-3 py-4 text-sm text-[rgb(var(--sg-muted))]">
+        <li role="none" className="list-none px-3 py-4 text-sm text-[rgb(var(--sg-muted))]">
           {emptyLabel}
         </li>
       ) : (
@@ -440,7 +441,7 @@ function SgOrderListBase(
           const isDragging = draggingIndex === index;
 
           return (
-            <li key={`${item.value}-${index}`} className="list-none">
+            <li key={`${item.value}-${index}`} role="none" className="list-none">
               <button
                 type="button"
                 role="option"
@@ -493,7 +494,7 @@ function SgOrderListBase(
         })
       )}
       {allowDrag && currentItems.length > 0 ? (
-        <li className="list-none">
+        <li role="none" className="list-none">
           <div
             onDragOver={(event) => handleDragOver(event, currentItems.length)}
             onDrop={(event) => handleDrop(event, currentItems.length)}

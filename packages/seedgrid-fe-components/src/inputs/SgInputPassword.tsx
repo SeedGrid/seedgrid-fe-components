@@ -179,6 +179,39 @@ export function SgInputPassword(props: Readonly<SgInputPasswordProps>) {
     return "bg-green-500";
   };
 
+  // Acessibilidade (P210): a barra e os requisitos mudam a cada tecla; o leitor de tela recebe so um
+  // resumo curto (nivel de forca + quantos requisitos faltam) numa regiao role=status. O texto so muda
+  // quando o nivel ou o conjunto de requisitos pendentes muda, entao digitar sem mudar nada nao anuncia.
+  const activeChecksCount = [
+    minSize,
+    upperRequired,
+    lowerRequired,
+    numberRequired,
+    specialCharacterRequired,
+    prohibitsRepeatedCharactersInSequence,
+    prohibitsSequentialAscCharacters,
+    prohibitsSequentialDescCharacters
+  ].filter((v) => v !== false).length;
+  const strengthValue = Math.max(0, Math.min(activeChecksCount, strengthScore));
+  const strengthRatio = activeChecksCount > 0 ? strengthValue / activeChecksCount : 0;
+  const strengthLevelKey =
+    strengthRatio >= 1 ? "strong" : strengthRatio >= 0.7 ? "good" : strengthRatio >= 0.4 ? "fair" : "weak";
+  const strengthText = hasText ? t(i18n, `components.password.strength.${strengthLevelKey}`) : "";
+  const pendingCount = hasText ? unmetRequirements.length : 0;
+  const strengthSummary = !hasText
+    ? ""
+    : [
+        showStrengthBar
+          ? `${t(i18n, "components.password.strength.label")}: ${strengthText}.`
+          : "",
+        pendingCount > 0
+          ? t(i18n, "components.password.pendingCount", { count: pendingCount })
+          : t(i18n, "components.password.allMet")
+      ]
+        .filter(Boolean)
+        .join(" ");
+  const requirementsId = `${rest.id}-requirements`;
+
   const generatePassword = React.useCallback(() => {
     const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const lower = "abcdefghijklmnopqrstuvwxyz";
@@ -290,12 +323,24 @@ export function SgInputPassword(props: Readonly<SgInputPasswordProps>) {
     ]
   );
 
+  const visibleRequirements = Array.from(
+    new Set(
+      unmetRequirements.filter((req) => req !== resolvedCommonPasswordMessage && req !== internalError)
+    )
+  );
+  const hasRequirementsList = visibleRequirements.length > 0;
+
   const mergedInputProps: (React.InputHTMLAttributes<HTMLInputElement> & {
     "data-sg-password"?: string;
     ref?: React.Ref<HTMLInputElement>;
   }) = {
     ...inputProps,
     "data-sg-password": "true",
+    "aria-describedby": hasRequirementsList
+      ? Array.from(
+          new Set([...(inputProps?.["aria-describedby"] ?? "").split(/\s+/).filter(Boolean), requirementsId])
+        ).join(" ")
+      : inputProps?.["aria-describedby"],
     onChange: (event) => {
       setHasInteracted(true);
       runValidation(event.currentTarget.value);
@@ -447,11 +492,23 @@ export function SgInputPassword(props: Readonly<SgInputPasswordProps>) {
           ]}
         />
         <div className="mt-2">
+          <span className="sr-only" role="status" aria-live="polite" aria-atomic="true" data-sg-password-status>
+            {strengthSummary}
+          </span>
           {showStrengthBar ? (
-            <div className="mb-2 flex h-1 w-full gap-1">
+            <div
+              role="meter"
+              aria-label={t(i18n, "components.password.strength.label")}
+              aria-valuemin={0}
+              aria-valuemax={Math.max(1, activeChecksCount)}
+              aria-valuenow={strengthValue}
+              aria-valuetext={hasText ? strengthText : t(i18n, "components.password.strength.empty")}
+              className="mb-2 flex h-1 w-full gap-1"
+            >
               {Array.from({ length: 5 }).map((_, index) => (
                 <span
                   key={index}
+                  aria-hidden="true"
                   className={`h-full flex-1 rounded-full transition-all duration-300 ease-out ${
                     index < Math.min(5, strengthScore)
                       ? getStrengthColor(strengthScore)
@@ -461,23 +518,13 @@ export function SgInputPassword(props: Readonly<SgInputPasswordProps>) {
               ))}
             </div>
           ) : null}
-          {(() => {
-            const unique = Array.from(
-              new Set(
-                unmetRequirements.filter(
-                  (req) =>
-                    req !== resolvedCommonPasswordMessage && req !== internalError
-                )
-              )
-            );
-            return unique.length > 0 ? (
-              <ul className="space-y-1 text-xs text-destructive">
-                {unique.map((req) => (
-                  <li key={req}>{req}</li>
-                ))}
-              </ul>
-            ) : null;
-          })()}
+          {hasRequirementsList ? (
+            <ul id={requirementsId} className="space-y-1 text-xs text-destructive">
+              {visibleRequirements.map((req) => (
+                <li key={req}>{req}</li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </div>
     </>

@@ -9,6 +9,47 @@
 - `SgInputOTP`: o grupo ganha `aria-describedby` apontando para a dica (`<id>-hint`) e o erro (`<id>-error`, agora com `role="alert"`); regiao `aria-live="polite"` nao verbosa: anuncia "codigo completo" ao completar e "faltam N" apenas na primeira interacao e ao sair do campo incompleto (nada a cada tecla nem no carregamento); textos `components.inputs.otp.remaining` e `.complete` nos 5 idiomas.
 - Sem mudanca de props publicas. Testes novos: `tests/multiselect-aria-dom.test.mjs`, `tests/otp-aria-dom.test.mjs`, `tests/camera-aria-dom.test.mjs`. **Aviso:** o teste de caracterizacao `SgMultiSelect aberto` em `tests/input-heirs-characterization-dom.test.mjs` afirmava a ausencia de `id`/`aria-controls`/`aria-activedescendant` e foi atualizado.
 
+### SgDatatable (cartoes) e SgRating: teclado e anuncio para leitor de tela (P210.F3.T1)
+
+- `SgDatatable` no modo cartoes: com `selectionMode`, a lista passa a `role="listbox"` (`aria-multiselectable` na selecao multipla) e cada cartao a `role="option"` com `aria-selected` explicito (true/false) e `tabIndex` roving; setas/Home/End movem o foco e Enter/Espaco alternam a selecao (so quando o foco esta no proprio cartao, nao nos botoes internos). Sem `selectionMode` continua `list`/`listitem`. "Carregando" e "vazio" ficam numa regiao `role="status"` (`aria-live="polite"`) sempre montada. O modo tabela nao muda.
+- **Aviso para quem testa:** testes de consumidor que buscam `getByRole('listitem')` nos cartoes com selecao devem trocar para `getByRole('option')`.
+- `SgRating`: as estrelas viram um `role="slider"` (um unico foco; `aria-valuemin/max/now`, `aria-valuetext` "N de M", `aria-labelledby` no rotulo, `aria-readonly`, `aria-disabled`, `aria-required`, `aria-invalid`); setas mudam o valor (passo 1, ou 0,5 com `allowHalf`), Home zera e End vai ao maximo. Nova chave i18n `components.rating.valueText` (5 idiomas). Sem mudanca de props publicas nem de visual.
+- Testes novos: `tests/datatable-cards-aria-dom.test.mjs`, `tests/rating-aria-dom.test.mjs`.
+
+### Acessibilidade dos demais campos e dialogos (P210.F3.T1, grupo g)
+
+- `SgInputNumber`: erro de validacao ligado ao `<input>` (`aria-invalid`, `aria-describedby` combinado com o do consumidor; texto de erro com `id` `<id>-error` e `role="alert"`). `SgInputDate` e `SgInputDateTime` ja herdavam do `SgInputText`.
+- `SgInputPhone` e `SgInputPostalCode`: dica de formato so para leitor de tela (`<id>-format`, `sr-only`) ligada por `aria-describedby`; nova chave i18n `components.inputs.formatHint` (5 idiomas). O `SgInputPostalCode` passa a enviar o placeholder do pais (ex.: `00000-000`) ao `<input>` (**mudanca visual** com `labelPosition` diferente de `float`; o `placeholder` do consumidor prevalece).
+- `SgFileUpload` (e `SgImageUpload`, que o compoe): "carregando" vira regiao `role="status"` com `aria-live="polite"` sempre presente e a zona ganha `aria-busy`.
+- `SgDialog`/`SgConfirmationDialog`: com `title` ReactNode (nao string) o dialogo e nomeado por `aria-labelledby` apontando para o titulo renderizado, em vez do texto generico; `title` string e `ariaLabel` seguem em `aria-label`.
+- `SgSlider`: texto de erro com `id` e `role="alert"` ligado ao `<input>` por `aria-describedby`.
+- `SgCheckboxGroup`: removidos `aria-readonly`/`aria-required` do `role="group"` (nao suportados); `SgCheckboxGroup`/`SgRadioGroup`: erro com `id` `<id|name>-error`, `role="alert"` e `aria-describedby` no grupo (`aria-invalid` tambem no `radiogroup`).
+- `SgPickList`/`SgOrderList`: `<li>` dentro do `listbox` com `role="none"`; o `listbox` do `SgOrderList` ganha `aria-label` com o titulo.
+- Sem mudanca de props publicas. Testes novos: `tests/number-date-aria-dom.test.mjs`, `phone-postalcode-aria-dom`, `upload-busy-aria-dom`, `dialog-title-aria-dom`, `slider-groups-lists-aria-dom`.
+
+### SgTextEditor e SgInputPassword: barra de ferramentas e anuncio de forca acessiveis (P210.F3.T1)
+
+- `SgTextEditor`: a barra ganha `role="toolbar"` com `aria-label` (chave i18n nova `components.textEditor.toolbarAriaLabel`, nos 5 idiomas). Os botoes de alternancia (negrito, italico, sublinhado, tachado, subscrito, sobrescrito, marcadores, numeracao e os 4 alinhamentos) escrevem `aria-pressed` conforme o estado ativo; botoes de acao (link, imagem, recuo, limpar) nao. Sem mudanca de props nem de visual.
+- `SgInputPassword`: nova regiao `role="status"`/`aria-live="polite"` (`sr-only`, sempre no DOM) com um resumo curto ("Forca da senha: media. Requisitos pendentes: 2."); o texto so muda quando o nivel de forca ou o conjunto de requisitos pendentes muda, entao digitar sem mudar nada nao anuncia. A barra de forca ganha `role="meter"` com `aria-valuenow`/`aria-valuemax`/`aria-valuetext`; a lista de requisitos ganha `id` `<id>-requirements` e entra no `aria-describedby` do campo (junto do erro herdado do `SgInputText`). Chaves i18n novas `components.password.strength.*`, `pendingCount` e `allMet` (5 idiomas).
+- O botao mostrar/ocultar continua trocando o rotulo (nao recebe `aria-pressed`: rotulo que muda e `aria-pressed` juntos seriam lidos invertidos duas vezes).
+- **Aviso para quem testa:** o `aria-describedby` do campo de senha passa a conter `<id>-requirements` quando ha requisitos pendentes, e a barra de forca passa a ser `role="meter"`. Testes que comparam o `aria-describedby` exato devem ser ajustados. Testes novos: `tests/text-editor-aria-dom.test.mjs`, `tests/input-password-aria-dom.test.mjs` (a caracterizacao de `SgInputPassword` em `tests/input-heirs-characterization-dom.test.mjs` foi atualizada).
+
+### SgCombobox: combobox select-only com listbox acessivel (P210.F3.T1, grupo c)
+
+- O `<input>` (somente leitura) passa a ser `role="combobox"` com `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` (so com a lista aberta, apontando para `<id>-listbox`, que existe no DOM mesmo em portal) e `aria-activedescendant` (a opcao destacada). Padrao APG "Select-Only Combobox".
+- O popup ganha `role="listbox"` com nome acessivel igual ao do campo; cada item e `role="option"` com id `<id>-option-<indice>`, `aria-selected` (a opcao destacada) e `aria-disabled` quando `enabled === false`; no modo `grouped`, cada grupo e `role="group"` rotulado pelo cabecalho (`<id>-group-<n>`).
+- "Carregando" e "vazio" sao anunciados numa regiao `role="status"`/`aria-live="polite"`; o texto visual fica fora do listbox e com `aria-hidden`.
+- Teclado: Home/End com a lista aberta destacam a primeira/ultima opcao (antes eram ignorados); setas, Enter, Espaco, Esc, Tab e a busca por prefixo nao mudam. `openOnFocus` continua funcionando.
+- `SgPeriodSelector` e `SgYearPartSelector` herdam tudo (usam o `SgCombobox`). O erro acessivel (`aria-invalid`/`aria-describedby`/`role="alert"`) ja vinha do `SgInputText`.
+- **Aviso para quem testa:** o campo do `SgCombobox` (e dos dois seletores) passa a ter `role="combobox"`; testes com `getByRole('textbox')` devem trocar para `getByRole('combobox')`. O teste de caracterizacao `input-heirs-characterization-dom.test.mjs` foi atualizado (antes afirmava a ausencia desses atributos).
+- Sem mudanca de visual nem de props publicas. Teste novo: `tests/combobox-aria-dom.test.mjs`.
+
+### SgInputTextArea, SgInputCurrency e SgStepperInput: erro de validacao acessivel (P210.F3.T1, grupo b)
+
+- Com erro (prop `error` ou validacao interna), o campo ganha `aria-invalid="true"` e `aria-describedby` apontando para o texto de erro, que passa a ter `id="<id>-error"` estavel e `role="alert"` (mesmo padrao do `SgInputText`). O `aria-describedby` do consumidor (`textareaProps`/`inputProps`) e combinado, nunca sobrescrito; sem erro, nada e emitido alem do que o consumidor passou. Sem mudanca de props publicas.
+- Aviso: o `aria-describedby` e o `aria-invalid` do componente agora vencem os do `textareaProps`/`inputProps` apenas quando ha erro; sem erro, o valor do consumidor e preservado.
+- Testes novos: `tests/inputs-b-error-aria-dom.test.mjs`.
+
 ### SgInputText: respeita o onFocus recebido em inputProps; openOnFocus do SgAutocomplete passa a funcionar (P210.F3.T2)
 
 - Correcao: o `SgInputText` sobrescrevia o `inputProps.onFocus` (o `onFocus` nativo do `<input>`; o `onFocus={handleFocus}` vinha depois do spread), entao o `openOnFocus` do `SgAutocomplete` e do `SgCombobox` nunca abria a lista ao focar. Agora o `handleFocus` chama o `inputProps.onFocus` do chamador e segue com a sincronia do estado preenchido e o `onEnter`. As props publicas `onEnter`/`onExit` nao mudam; `inputProps.onBlur` e `inputProps.onChange` ja eram chamados dentro dos handlers e nao tinham o problema.
