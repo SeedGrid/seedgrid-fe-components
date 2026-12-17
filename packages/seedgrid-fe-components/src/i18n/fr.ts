@@ -138,6 +138,7 @@ const fr: Record<string, string> = {
   "components.actions.confirm": "Confirmer",
   "components.rating.required": "Veuillez fournir une note",
   "components.rating.cancel": "Annuler la note",
+  "components.rating.valueText": "{value} sur {max}",
   "components.radiogroup.cancel": "Aucune option",
   "components.checkboxgroup.checkAll": "Tout sélectionner",
   "components.orderlist.moveTop": "Déplacer en haut",

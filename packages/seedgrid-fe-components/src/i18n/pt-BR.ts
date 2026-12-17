@@ -138,6 +138,7 @@ const ptBR: Record<string, string> = {
   "components.actions.confirm": "Confirmar",
   "components.rating.required": "Por favor, forneça uma avaliação",
   "components.rating.cancel": "Cancelar avaliação",
+  "components.rating.valueText": "{value} de {max}",
   "components.radiogroup.cancel": "Nenhuma opção",
   "components.checkboxgroup.checkAll": "Selecionar todos",
   "components.orderlist.moveTop": "Mover para o topo",

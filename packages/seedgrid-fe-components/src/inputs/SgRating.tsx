@@ -140,9 +140,7 @@ function SgRatingBase(props: SgRatingBaseProps) {
     setInternalValue(value);
   }, [value]);
 
-  const handleStarClick = (starIndex: number, isHalf: boolean) => {
-    if (!enabled || readOnly) return;
-    const newValue = allowHalf && isHalf ? starIndex + 0.5 : starIndex + 1;
+  const commitValue = (newValue: number) => {
     setInternalValue(newValue);
     onChange?.(newValue);
 
@@ -153,6 +151,37 @@ function SgRatingBase(props: SgRatingBaseProps) {
     } else {
       setInternalError(null);
     }
+  };
+
+  const handleStarClick = (starIndex: number, isHalf: boolean) => {
+    if (!enabled || readOnly) return;
+    commitValue(allowHalf && isHalf ? starIndex + 0.5 : starIndex + 1);
+  };
+
+  const handleSliderKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!enabled || readOnly) return;
+    const step = allowHalf ? 0.5 : 1;
+    let next: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowUp":
+        next = Math.min(stars, internalValue + step);
+        break;
+      case "ArrowLeft":
+      case "ArrowDown":
+        next = Math.max(0, internalValue - step);
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = stars;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    if (next !== internalValue) commitValue(next);
   };
 
   const handleStarHover = (starIndex: number, isHalf: boolean) => {
@@ -180,6 +209,8 @@ function SgRatingBase(props: SgRatingBaseProps) {
     }
   };
 
+  const reactId = React.useId();
+  const labelId = `${id ?? reactId}-label`;
   const displayValue = hoverValue ?? internalValue;
   const starSize = STAR_SIZES[size];
   const isInteractive = enabled && !readOnly;
@@ -196,7 +227,7 @@ function SgRatingBase(props: SgRatingBaseProps) {
   return (
     <div className={`sg-rating ${className}`} style={style}>
       {label && (
-        <label htmlFor={id} className="mb-2 block text-sm font-medium">
+        <label id={labelId} htmlFor={id} className="mb-2 block text-sm font-medium">
           {label}
           {required && <span className="ml-1 text-red-600">*</span>}
         </label>
@@ -226,6 +257,22 @@ function SgRatingBase(props: SgRatingBaseProps) {
           </button>
         )}
 
+        <div
+          id={id}
+          role="slider"
+          tabIndex={isInteractive ? 0 : undefined}
+          aria-labelledby={label ? labelId : undefined}
+          aria-valuemin={0}
+          aria-valuemax={stars}
+          aria-valuenow={internalValue}
+          aria-valuetext={t(i18n, "components.rating.valueText", { value: internalValue, max: stars })}
+          aria-readonly={readOnly || undefined}
+          aria-disabled={!enabled || undefined}
+          aria-required={required || undefined}
+          aria-invalid={error ?? internalError ? true : undefined}
+          onKeyDown={handleSliderKeyDown}
+          className="flex items-center gap-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
         {Array.from({ length: stars }).map((_, index) => {
           const fillPercentage = getStarFillPercentage(index);
           const tooltipValue = showTooltip ? (hoverValue ?? internalValue) : null;
@@ -315,6 +362,7 @@ function SgRatingBase(props: SgRatingBaseProps) {
             </div>
           );
         })}
+        </div>
       </div>
 
       <ErrorText message={error ?? internalError ?? undefined} />

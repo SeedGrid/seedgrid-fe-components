@@ -2,6 +2,13 @@
 
 ## Nao publicado
 
+### SgDatatable (cartoes) e SgRating: teclado e anuncio para leitor de tela (P210.F3.T1)
+
+- `SgDatatable` no modo cartoes: com `selectionMode`, a lista passa a `role="listbox"` (`aria-multiselectable` na selecao multipla) e cada cartao a `role="option"` com `aria-selected` explicito (true/false) e `tabIndex` roving; setas/Home/End movem o foco e Enter/Espaco alternam a selecao (so quando o foco esta no proprio cartao, nao nos botoes internos). Sem `selectionMode` continua `list`/`listitem`. "Carregando" e "vazio" ficam numa regiao `role="status"` (`aria-live="polite"`) sempre montada. O modo tabela nao muda.
+- **Aviso para quem testa:** testes de consumidor que buscam `getByRole('listitem')` nos cartoes com selecao devem trocar para `getByRole('option')`.
+- `SgRating`: as estrelas viram um `role="slider"` (um unico foco; `aria-valuemin/max/now`, `aria-valuetext` "N de M", `aria-labelledby` no rotulo, `aria-readonly`, `aria-disabled`, `aria-required`, `aria-invalid`); setas mudam o valor (passo 1, ou 0,5 com `allowHalf`), Home zera e End vai ao maximo. Nova chave i18n `components.rating.valueText` (5 idiomas). Sem mudanca de props publicas nem de visual.
+- Testes novos: `tests/datatable-cards-aria-dom.test.mjs`, `tests/rating-aria-dom.test.mjs`.
+
 ### SgInputText: respeita o onFocus recebido em inputProps; openOnFocus do SgAutocomplete passa a funcionar (P210.F3.T2)
 
 - Correcao: o `SgInputText` sobrescrevia o `inputProps.onFocus` (o `onFocus` nativo do `<input>`; o `onFocus={handleFocus}` vinha depois do spread), entao o `openOnFocus` do `SgAutocomplete` e do `SgCombobox` nunca abria a lista ao focar. Agora o `handleFocus` chama o `inputProps.onFocus` do chamador e segue com a sincronia do estado preenchido e o `onEnter`. As props publicas `onEnter`/`onExit` nao mudam; `inputProps.onBlur` e `inputProps.onChange` ja eram chamados dentro dos handlers e nao tinham o problema.
