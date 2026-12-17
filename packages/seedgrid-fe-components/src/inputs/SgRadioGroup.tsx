@@ -62,6 +62,10 @@ export function SgRadioGroup(props: SgRadioGroupProps) {
     groupBoxProps = {}
   } = props;
 
+  // P210: erro ligado ao grupo por aria-describedby (id estavel `${id ?? name}-error`; sem id nem name, nao liga).
+  const errorId = (props.id ?? name) ? `${props.id ?? name}-error` : undefined;
+  const describedBy = error && errorId ? errorId : undefined;
+
   const resolvedGroupBoxTitle = (() => {
     const baseTitle = groupBoxProps.title ?? title ?? "";
     if (!required || !baseTitle.trim()) return baseTitle;
@@ -207,13 +211,15 @@ export function SgRadioGroup(props: SgRadioGroupProps) {
           aria-disabled={!enabled || undefined}
           aria-readonly={readOnly || undefined}
           aria-required={required || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
         >
           {source.map((option, index) => renderRadioOption(option, index))}
         </div>
       </SgGroupBox>
 
       {error && (
-        <div className="mt-1 text-sm text-red-500">
+        <div id={errorId} role="alert" className="mt-1 text-sm text-red-500">
           {error}
         </div>
       )}
@@ -264,13 +270,15 @@ export function SgRadioGroup(props: SgRadioGroupProps) {
             aria-disabled={!enabled || undefined}
             aria-readonly={readOnly || undefined}
             aria-required={required || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
           >
             {source.map((option, index) => renderRadioOption(option, index, registration))}
           </div>
         </SgGroupBox>
 
         {error && (
-          <div className="mt-1 text-sm text-red-500">
+          <div id={errorId} role="alert" className="mt-1 text-sm text-red-500">
             {error}
           </div>
         )}

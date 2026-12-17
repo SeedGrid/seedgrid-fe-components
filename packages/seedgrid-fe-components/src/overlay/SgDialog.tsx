@@ -336,6 +336,7 @@ function resolveCustomSurfacePalette(
 
 export function SgDialog(props: Readonly<SgDialogProps>) {
   const i18n = useComponentsI18n();
+  const titleId = React.useId();
   const {
     open: openProp,
     onOpenChange,
@@ -499,8 +500,12 @@ export function SgDialog(props: Readonly<SgDialogProps>) {
   if (!mounted) return null;
   if (!present) return null;
 
-  const a11yLabel =
-    ariaLabel ?? (typeof title === "string" ? title : undefined) ?? t(i18n, "components.dialog.ariaLabel");
+  // P210: title ReactNode (nao string) nomeia o dialogo por aria-labelledby apontando para o titulo renderizado;
+  // so cai no texto generico quando nao ha titulo.
+  const labelledByTitle = ariaLabel === undefined && typeof title !== "string" && Boolean(title);
+  const a11yLabel = labelledByTitle
+    ? undefined
+    : ariaLabel ?? (typeof title === "string" ? title : undefined) ?? t(i18n, "components.dialog.ariaLabel");
 
   const overlayBase = "fixed inset-0 bg-black/60 backdrop-blur-[1px] transition-opacity";
   const overlayState = entered ? "opacity-100" : "opacity-0";
@@ -539,6 +544,7 @@ export function SgDialog(props: Readonly<SgDialogProps>) {
       role="dialog"
       aria-modal="true"
       aria-label={a11yLabel}
+      aria-labelledby={labelledByTitle ? titleId : undefined}
     >
       <div
         ref={overlayRef}
@@ -571,7 +577,7 @@ export function SgDialog(props: Readonly<SgDialogProps>) {
               {leading ? <div className="shrink-0 pt-0.5">{leading}</div> : null}
 
               <div className="min-w-0 flex-1">
-                {title ? <div className="text-base font-semibold leading-6">{title}</div> : null}
+                {title ? <div id={labelledByTitle ? titleId : undefined} className="text-base font-semibold leading-6">{title}</div> : null}
                 {subtitle ? <div className="mt-1 text-sm text-[var(--sg-dialog-muted-foreground)]">{subtitle}</div> : null}
               </div>
 

@@ -110,6 +110,13 @@ function SgSliderBase(props: Readonly<SgSliderBaseProps>) {
     safeMax
   );
 
+  // P210: erro ligado ao input por aria-describedby (id estavel `${id}-error`), combinado com o do consumidor.
+  const errorId = `${id}-error`;
+  const consumerDescribedBy = inputProps?.["aria-describedby"];
+  const ariaDescribedBy = error
+    ? Array.from(new Set([...(consumerDescribedBy ?? "").split(/\s+/).filter(Boolean), errorId])).join(" ")
+    : consumerDescribedBy;
+
   return (
     <div style={{ width: toCssSize(width) }}>
       <input
@@ -134,8 +141,9 @@ function SgSliderBase(props: Readonly<SgSliderBaseProps>) {
         }}
         className={cn("h-5 w-full cursor-pointer", !enabled ? "cursor-not-allowed opacity-60" : "", className)}
         {...inputProps}
+        aria-describedby={ariaDescribedBy}
       />
-      {error ? <p className="mt-1 text-xs text-red-600">{error}</p> : null}
+      {error ? <p id={errorId} role="alert" className="mt-1 text-xs text-red-600">{error}</p> : null}
     </div>
   );
 }

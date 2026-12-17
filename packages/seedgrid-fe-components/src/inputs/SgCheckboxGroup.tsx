@@ -88,6 +88,11 @@ function SgCheckboxGroupBase(
 
   const resolvedCheckAllLabel = checkAllLabel ?? t(i18n, "components.checkboxgroup.checkAll") ?? "Selecionar todos";
 
+  // P210: erro ligado ao grupo por aria-describedby (id estavel `${id ?? name}-error`; sem id nem name, nao liga).
+  // aria-readonly e aria-required nao sao suportados em role="group" (WAI-ARIA 1.2): removidos.
+  const errorId = (id ?? name) ? `${id ?? name}-error` : undefined;
+  const describedBy = error && errorId ? errorId : undefined;
+
   const resolvedGroupBoxTitle = (() => {
     const baseTitle = groupBoxProps.title ?? title ?? "";
     if (!required || !baseTitle.trim()) return baseTitle;
@@ -287,8 +292,7 @@ function SgCheckboxGroupBase(
         `}
         role="group"
         aria-disabled={!enabled || undefined}
-        aria-readonly={readOnly || undefined}
-        aria-required={required || undefined}
+        aria-describedby={describedBy}
       >
         {source.map((option, index) => renderOption(option, index))}
       </div>
@@ -337,8 +341,7 @@ function SgCheckboxGroupBase(
             `}
             role="group"
             aria-disabled={!enabled || undefined}
-            aria-readonly={readOnly || undefined}
-            aria-required={required || undefined}
+            aria-describedby={describedBy}
           >
             {source.map((option, index) => {
               const isSelected = currentValue.includes(option.value);
@@ -378,7 +381,7 @@ function SgCheckboxGroupBase(
         </SgGroupBox>
 
         {error && (
-          <div className="mt-1 text-sm text-red-500">
+          <div id={errorId} role="alert" className="mt-1 text-sm text-red-500">
             {error}
           </div>
         )}
@@ -397,7 +400,7 @@ function SgCheckboxGroupBase(
       </SgGroupBox>
 
       {error && (
-        <div className="mt-1 text-sm text-red-500">
+        <div id={errorId} role="alert" className="mt-1 text-sm text-red-500">
           {error}
         </div>
       )}

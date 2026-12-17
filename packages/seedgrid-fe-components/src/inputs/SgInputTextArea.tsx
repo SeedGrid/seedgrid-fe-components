@@ -53,9 +53,9 @@ export type SgInputTextAreaProps = {
 
 type SgInputTextAreaBaseProps = Omit<SgInputTextAreaProps, "name" | "control" | "register" | "rules">;
 
-function ErrorText(props: Readonly<{ message?: string }>) {
+function ErrorText(props: Readonly<{ id?: string; message?: string }>) {
   if (!props.message) return null;
-  return <p className="text-xs text-red-600">{props.message}</p>;
+  return <p id={props.id} role="alert" data-sg-error className="text-xs text-red-600">{props.message}</p>;
 }
 
 function mergeTextareaRefs(
@@ -257,6 +257,11 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
   const baseClass =
     `peer w-full rounded-md text-sm text-[var(--sg-input-fg,hsl(var(--foreground)))] caret-[var(--sg-input-fg,hsl(var(--foreground)))] disabled:text-[var(--sg-input-disabled-fg,hsl(var(--muted-foreground)))] disabled:bg-[var(--sg-input-disabled-bg,hsl(var(--muted)))] focus:outline-none ${placeholderClass}`;
   const hasError = Boolean(props.error ?? internalError);
+  const errorId = `${props.id}-error`;
+  const consumerDescribedBy = textareaProps["aria-describedby"];
+  const ariaDescribedBy = hasError
+    ? Array.from(new Set([...(consumerDescribedBy ?? "").split(/\s+/).filter(Boolean), errorId])).join(" ")
+    : consumerDescribedBy;
   const elevationClass = props.elevation === "none"
     ? ""
     : props.elevation === "md"
@@ -336,6 +341,8 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
           readOnly={props.enabled === false ? true : textareaProps.readOnly}
           disabled={props.enabled === false}
           {...textareaProps}
+          aria-describedby={ariaDescribedBy}
+          aria-invalid={hasError ? true : textareaProps["aria-invalid"]}
           ref={setRefs}
           onChange={handleChange}
           onBlur={handleBlur}
@@ -371,7 +378,7 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
         ) : null}
       </div>
       <div className="mt-0 flex items-center justify-between gap-2">
-        <ErrorText message={props.error ?? internalError ?? undefined} />
+        <ErrorText id={errorId} message={props.error ?? internalError ?? undefined} />
         {props.showCharCounter ? (
           <span className="text-[11px] text-foreground/50">
             {valueLength}{props.maxLength ? `/${props.maxLength}` : ""}
