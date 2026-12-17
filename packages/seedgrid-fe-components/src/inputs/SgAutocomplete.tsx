@@ -411,12 +411,20 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       openList();
       return;
     }
-    if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex((prev) => Math.min(prev + 1, items.length - 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex((prev) => Math.max(prev - 1, 0));
+      // Ordem exibida: no modo agrupado os itens aparecem por grupo, entao a seta segue a tela
+      // (nao a ordem do array). Desabilitados continuam alcancaveis (aria-disabled; Enter nao
+      // seleciona), como antes; nas pontas a seta nao circula.
+      const displayed = groupedItems ? groupedItems.flatMap(({ list }) => list) : items;
+      const order = displayed.map((item) => items.indexOf(item));
+      if (order.length === 0) return;
+      const down = event.key === "ArrowDown";
+      setActiveIndex((prev) => {
+        const pos = order.indexOf(prev);
+        if (pos < 0) return order[0] ?? prev;
+        return order[Math.max(0, Math.min(order.length - 1, pos + (down ? 1 : -1)))] ?? prev;
+      });
     } else if (event.key === "Enter") {
       event.preventDefault();
       const item = items[activeIndex];

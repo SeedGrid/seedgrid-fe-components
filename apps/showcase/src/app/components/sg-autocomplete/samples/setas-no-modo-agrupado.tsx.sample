@@ -1,0 +1,37 @@
+import React from "react";
+import { SgAutocomplete, type SgAutocompleteItem } from "@seedgrid/fe-components";
+
+// Dados fora de ordem de grupo: Afghanistan (A), Brazil (B), Albania (A), Bolivia (B).
+const COUNTRIES = [
+  { id: 1, description: "Afghanistan", group: "A" },
+  { id: 2, description: "Brazil", group: "B" },
+  { id: 3, description: "Albania", group: "A" },
+  { id: 4, description: "Bolivia", group: "B" }
+];
+
+const source = async (query: string) => {
+  const q = query.toLowerCase();
+  return COUNTRIES.filter((c) => c.description.toLowerCase().includes(q));
+};
+
+const mapItem = (raw: (typeof COUNTRIES)[number]): SgAutocompleteItem => ({
+  id: raw.id,
+  label: raw.description,
+  group: raw.group,
+  data: raw
+});
+
+export default function Example() {
+  // Na lista aberta, ArrowDown em Afghanistan vai para Albania (mesmo grupo), nao para Brazil.
+  return (
+    <SgAutocomplete
+      id="country"
+      label="Country"
+      source={source}
+      mapItem={mapItem}
+      grouped
+      showDropDownButton
+      minLengthForSearch={0}
+    />
+  );
+}

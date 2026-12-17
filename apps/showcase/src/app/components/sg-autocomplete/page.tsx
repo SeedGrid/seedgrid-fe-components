@@ -14,6 +14,25 @@ import ShowcaseStickyHeader from "../ShowcaseStickyHeader";
 import { useShowcaseAnchors } from "../useShowcaseAnchors";
 import { t, useShowcaseI18n } from "../../../i18n";
 
+const MIXED_GROUP_COUNTRIES = [
+  { id: 1, description: "Afghanistan", group: "A" },
+  { id: 2, description: "Brazil", group: "B" },
+  { id: 3, description: "Albania", group: "A" },
+  { id: 4, description: "Bolivia", group: "B" }
+];
+
+const mixedGroupSource = async (query: string) => {
+  const q = query.toLowerCase();
+  return MIXED_GROUP_COUNTRIES.filter((c) => c.description.toLowerCase().includes(q));
+};
+
+const mixedGroupMapItem = (raw: (typeof MIXED_GROUP_COUNTRIES)[number]): SgAutocompleteItem => ({
+  id: raw.id,
+  label: raw.description,
+  group: raw.group,
+  data: raw
+});
+
 function Section(props: { title: string; description?: string; children: React.ReactNode; example?: boolean }) {
   return (
     <section
@@ -323,6 +342,24 @@ export default function SgAutocompletePage() {
           />
         </div>
         <CodeBlock sampleFile="apps/showcase/src/app/components/sg-autocomplete/samples/agrupado.tsx.sample" />
+      </Section>
+
+      <Section
+        title={t(i18n, "showcase.component.autocomplete.sections.groupedArrows.title")}
+        description={t(i18n, "showcase.component.autocomplete.sections.groupedArrows.description")}
+      >
+        <div className="w-80">
+          <SgAutocomplete
+            id="ac-grouped-arrows"
+            label={t(i18n, "showcase.component.autocomplete.labels.country")}
+            source={mixedGroupSource}
+            mapItem={mixedGroupMapItem}
+            grouped
+            showDropDownButton
+            minLengthForSearch={0}
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-autocomplete/samples/setas-no-modo-agrupado.tsx.sample" />
       </Section>
 
       <Section

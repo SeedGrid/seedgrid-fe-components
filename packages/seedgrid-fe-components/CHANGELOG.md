@@ -2,6 +2,12 @@
 
 ## Nao publicado
 
+### SgAutocomplete: setas seguem a ordem exibida no modo agrupado (P210.F3.T1)
+
+- Com `grouped`, ArrowDown/ArrowUp passam a seguir a ordem em que os itens aparecem na tela (por grupo), nao a ordem do array de dados; a abertura por teclado ja usava essa ordem. Itens desabilitados continuam alcancaveis pelas setas (como antes); nas pontas a seta nao circula. Home/End seguem movendo o cursor do texto. Sem mudanca de props publicas.
+- **Mudanca de comportamento:** quem tinha dados fora da ordem dos grupos via a seta pular entre grupos; agora ela segue a tela. O Flutter precisa do espelho do exemplo novo "Setas no modo agrupado" do showcase.
+- Testes novos: `tests/autocomplete-group-arrows-dom.test.mjs`.
+
 ### SgInputText: respeita o onFocus recebido em inputProps; openOnFocus do SgAutocomplete passa a funcionar (P210.F3.T2)
 
 - Correcao: o `SgInputText` sobrescrevia o `inputProps.onFocus` (o `onFocus` nativo do `<input>`; o `onFocus={handleFocus}` vinha depois do spread), entao o `openOnFocus` do `SgAutocomplete` e do `SgCombobox` nunca abria a lista ao focar. Agora o `handleFocus` chama o `inputProps.onFocus` do chamador e segue com a sincronia do estado preenchido e o `onEnter`. As props publicas `onEnter`/`onExit` nao mudam; `inputProps.onBlur` e `inputProps.onChange` ja eram chamados dentro dos handlers e nao tinham o problema.

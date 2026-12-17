@@ -99,6 +99,8 @@
   "showcase.component.autocomplete.sections.footer.title": "Pie",
   "showcase.component.autocomplete.sections.grouped.description": "Agrupa por la primera letra.",
   "showcase.component.autocomplete.sections.grouped.title": "Agrupado",
+  "showcase.component.autocomplete.sections.groupedArrows.description": "Las flechas siguen el orden mostrado en pantalla, no el orden de los datos: desde Afghanistan, ArrowDown va a Albania (mismo grupo), no a Brazil.",
+  "showcase.component.autocomplete.sections.groupedArrows.title": "Flechas en modo agrupado",
   "showcase.component.autocomplete.sections.minLength.description": "Solo busca a partir de 3 caracteres.",
   "showcase.component.autocomplete.sections.minLength.title": "Longitud mínima",
   "showcase.component.autocomplete.subtitle": "Autocomplete con búsqueda, agrupamiento, renderizado personalizado y cache.",

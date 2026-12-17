@@ -99,6 +99,8 @@
   "showcase.component.autocomplete.sections.footer.title": "Rodapé",
   "showcase.component.autocomplete.sections.grouped.description": "Agrupa pela primeira letra.",
   "showcase.component.autocomplete.sections.grouped.title": "Agrupado",
+  "showcase.component.autocomplete.sections.groupedArrows.description": "As setas seguem a ordem apresentada no ecrã, não a ordem dos dados: a partir de Afghanistan, ArrowDown vai para Albania (mesmo grupo), não para Brazil.",
+  "showcase.component.autocomplete.sections.groupedArrows.title": "Setas no modo agrupado",
   "showcase.component.autocomplete.sections.minLength.description": "Só busca a partir de 3 caracteres.",
   "showcase.component.autocomplete.sections.minLength.title": "Comprimento mínimo",
   "showcase.component.autocomplete.subtitle": "Autocomplete com busca, agrupamento, renderização customizada e cache.",

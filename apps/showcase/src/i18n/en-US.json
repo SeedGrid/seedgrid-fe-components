@@ -100,6 +100,8 @@
   "showcase.component.autocomplete.sections.footer.title": "Footer",
   "showcase.component.autocomplete.sections.grouped.description": "Groups by first letter.",
   "showcase.component.autocomplete.sections.grouped.title": "Grouped",
+  "showcase.component.autocomplete.sections.groupedArrows.description": "The arrows follow the order shown on screen, not the order of the data: from Afghanistan, ArrowDown goes to Albania (same group), not Brazil.",
+  "showcase.component.autocomplete.sections.groupedArrows.title": "Arrow keys in grouped mode",
   "showcase.component.autocomplete.sections.minLength.description": "Only searches from 3 characters.",
   "showcase.component.autocomplete.sections.minLength.title": "Min Length",
   "showcase.component.autocomplete.sections.playground.title": "Playground",
