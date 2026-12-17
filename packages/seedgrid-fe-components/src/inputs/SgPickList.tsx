@@ -461,13 +461,13 @@ function SgPickListBase(props: SgPickListProps, imperativeRef?: React.ForwardedR
       }}
     >
       {items.length === 0 ? (
-        <li className="list-none px-3 py-4 text-sm text-[rgb(var(--sg-muted))]">{emptyLabel}</li>
+        <li role="none" className="list-none px-3 py-4 text-sm text-[rgb(var(--sg-muted))]">{emptyLabel}</li>
       ) : (
         items.map(({ item, index }) => {
           const selectedItem = selected.has(item.value);
           const itemDisabled = !enabled || Boolean((item.enabled === false));
           return (
-            <li key={`${item.value}-${index}`} className="list-none">
+            <li key={`${item.value}-${index}`} role="none" className="list-none">
               <button
                 type="button"
                 role="option"

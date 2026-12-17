@@ -43,6 +43,7 @@ const ptBR: Record<string, string> = {
   "components.inputs.postalCode.PY.length": "Código postal deve ter 6 dígitos.",
   "components.inputs.postalCode.PY.invalid": "Código postal inválido.",
   "components.inputs.phone.invalid": "Telefone inválido.",
+  "components.inputs.formatHint": "Formato: {format}",
   "components.inputs.email.invalid": "Email inválido.",
   "components.inputs.otp.slot": "Código único {slot}",
   "components.inputs.otp.group": "Código único",

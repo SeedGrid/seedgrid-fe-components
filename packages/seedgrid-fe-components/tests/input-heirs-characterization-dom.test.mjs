@@ -105,7 +105,9 @@ test("sem erro: nenhum herdeiro tem aria-invalid, aria-describedby ou role=alert
   for (const [name] of HEIRS) {
     await withHarness(name, {}, async (harness, input) => {
       assert.equal(attr(input, "aria-invalid"), null, `${name}: sem aria-invalid`);
-      assert.equal(attr(input, "aria-describedby"), null, `${name}: sem aria-describedby`);
+      // P210 (grupo g): Phone e PostalCode ligam a dica de formato (x-format) por aria-describedby, mesmo sem erro.
+      const expectedDescribedBy = name === "SgInputPhone" || name === "SgInputPostalCode" ? "x-format" : null;
+      assert.equal(attr(input, "aria-describedby"), expectedDescribedBy, `${name}: aria-describedby so com a dica de formato (ou nenhum)`);
       assert.equal(harness.document.querySelector('[role="alert"]'), null, `${name}: sem role=alert`);
       assert.equal(harness.document.getElementById("x-error"), null, `${name}: sem x-error`);
     });
@@ -160,7 +162,8 @@ test("erro externo: os 13 herdeiros ligam o input ao <p id=x-error role=alert> (
       assert.equal(error.tagName, "P");
       assert.equal(attr(error, "role"), "alert", `${name}: role=alert`);
       assert.match(error.textContent, /Erro externo/);
-      assert.deepEqual((attr(input, "aria-describedby") ?? "").split(/\s+/), ["x-error"], `${name}: describedby so com x-error`);
+      const expectedIds = name === "SgInputPhone" || name === "SgInputPostalCode" ? ["x-format", "x-error"] : ["x-error"];
+      assert.deepEqual((attr(input, "aria-describedby") ?? "").split(/\s+/), expectedIds, `${name}: describedby so com x-error (e a dica de formato no Phone/PostalCode)`);
     });
   }
 });

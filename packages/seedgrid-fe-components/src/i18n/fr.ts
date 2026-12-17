@@ -43,6 +43,7 @@ const fr: Record<string, string> = {
   "components.inputs.postalCode.PY.length": "Le code postal doit contenir 6 chiffres.",
   "components.inputs.postalCode.PY.invalid": "Code postal invalide.",
   "components.inputs.phone.invalid": "Numéro de téléphone invalide.",
+  "components.inputs.formatHint": "Format : {format}",
   "components.inputs.email.invalid": "Email invalide.",
   "components.inputs.otp.slot": "Code à usage unique {slot}",
   "components.inputs.otp.group": "Code à usage unique",

@@ -2,6 +2,17 @@
 
 ## Nao publicado
 
+### Acessibilidade dos demais campos e dialogos (P210.F3.T1, grupo g)
+
+- `SgInputNumber`: erro de validacao ligado ao `<input>` (`aria-invalid`, `aria-describedby` combinado com o do consumidor; texto de erro com `id` `<id>-error` e `role="alert"`). `SgInputDate` e `SgInputDateTime` ja herdavam do `SgInputText`.
+- `SgInputPhone` e `SgInputPostalCode`: dica de formato so para leitor de tela (`<id>-format`, `sr-only`) ligada por `aria-describedby`; nova chave i18n `components.inputs.formatHint` (5 idiomas). O `SgInputPostalCode` passa a enviar o placeholder do pais (ex.: `00000-000`) ao `<input>` (**mudanca visual** com `labelPosition` diferente de `float`; o `placeholder` do consumidor prevalece).
+- `SgFileUpload` (e `SgImageUpload`, que o compoe): "carregando" vira regiao `role="status"` com `aria-live="polite"` sempre presente e a zona ganha `aria-busy`.
+- `SgDialog`/`SgConfirmationDialog`: com `title` ReactNode (nao string) o dialogo e nomeado por `aria-labelledby` apontando para o titulo renderizado, em vez do texto generico; `title` string e `ariaLabel` seguem em `aria-label`.
+- `SgSlider`: texto de erro com `id` e `role="alert"` ligado ao `<input>` por `aria-describedby`.
+- `SgCheckboxGroup`: removidos `aria-readonly`/`aria-required` do `role="group"` (nao suportados); `SgCheckboxGroup`/`SgRadioGroup`: erro com `id` `<id|name>-error`, `role="alert"` e `aria-describedby` no grupo (`aria-invalid` tambem no `radiogroup`).
+- `SgPickList`/`SgOrderList`: `<li>` dentro do `listbox` com `role="none"`; o `listbox` do `SgOrderList` ganha `aria-label` com o titulo.
+- Sem mudanca de props publicas. Testes novos: `tests/number-date-aria-dom.test.mjs`, `phone-postalcode-aria-dom`, `upload-busy-aria-dom`, `dialog-title-aria-dom`, `slider-groups-lists-aria-dom`.
+
 ### SgInputText: respeita o onFocus recebido em inputProps; openOnFocus do SgAutocomplete passa a funcionar (P210.F3.T2)
 
 - Correcao: o `SgInputText` sobrescrevia o `inputProps.onFocus` (o `onFocus` nativo do `<input>`; o `onFocus={handleFocus}` vinha depois do spread), entao o `openOnFocus` do `SgAutocomplete` e do `SgCombobox` nunca abria a lista ao focar. Agora o `handleFocus` chama o `inputProps.onFocus` do chamador e segue com a sincronia do estado preenchido e o `onEnter`. As props publicas `onEnter`/`onExit` nao mudam; `inputProps.onBlur` e `inputProps.onChange` ja eram chamados dentro dos handlers e nao tinham o problema.
