@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 import React from "react";
-import { setupDomHarness, flushDom, dispatchInput } from "./dom-harness.mjs";
+import { setupDomHarness, flushDom, dispatchInput, dispatchFocus, dispatchBlur } from "./dom-harness.mjs";
 
 // P243.F1.T2 - hipotese R3: campo vazio com defaultValue. Causa (a confirmar pela saida): o SgAutocompleteBase
 // sempre repassa inputProps.value = inputValue ("" quando nao ha value) ao SgInputText
@@ -70,6 +70,71 @@ test("SgAutocomplete defaultValue + onChange: editar o campo funciona", async ()
     assert.equal(errors.filter((e) => /both a value and defaultValue|both value and defaultValue/i.test(e)).length, 0);
   } finally {
     console.error = originalError;
+    harness.restore();
+  }
+});
+
+test("SgAutocomplete: value que muda depois do mount vence o defaultValue", async () => {
+  const harness = setupDomHarness();
+  try {
+    const api = {};
+    function Host() {
+      const [v, setV] = React.useState(undefined);
+      api.setV = setV;
+      return React.createElement(SgAutocomplete, { ...base, value: v, onChange: () => {}, inputProps: { defaultValue: "Inicial" } });
+    }
+    await harness.render(React.createElement(Host));
+    await flushDom();
+    assert.equal(harness.document.querySelector("input#campo").value, "Inicial");
+    const { act } = require("react");
+    await act(async () => { api.setV("Depois"); });
+    await flushDom();
+    assert.equal(harness.document.querySelector("input#campo").value, "Depois");
+  } finally {
+    harness.restore();
+  }
+});
+
+test("SgAutocomplete com RHF: reset() limpa o campo e o defaultValue nao volta", async () => {
+  const { useForm } = require("react-hook-form");
+  const harness = setupDomHarness();
+  try {
+    const api = {};
+    function Form() {
+      const { control, reset } = useForm({ defaultValues: { campo: "DoForm" } });
+      api.reset = reset;
+      return React.createElement(SgAutocomplete, { ...base, name: "campo", control, allowCustomValue: true, inputProps: { defaultValue: "Inicial" } });
+    }
+    await harness.render(React.createElement(Form));
+    await flushDom();
+    const input = harness.document.querySelector("input#campo");
+    assert.equal(input.value, "DoForm");
+    await dispatchInput(input, "Digitado");
+    await flushDom();
+    assert.equal(harness.document.querySelector("input#campo").value, "Digitado");
+    await dispatchBlur(harness.document.querySelector("input#campo")); // reset vem de um botao: o campo ja perdeu o foco
+    const { act } = require("react");
+    await act(async () => { api.reset({ campo: "" }); });
+    await flushDom();
+    assert.equal(harness.document.querySelector("input#campo").value, "");
+  } finally {
+    harness.restore();
+  }
+});
+
+test("SgAutocomplete defaultValue, sem edicao, !allowCustomValue: primeiro blur nao limpa o texto", { todo: "DEFEITO P243.F2.T2: lastSelected='' faz o handleBlur limpar o defaultValue; aguarda decisao do dono" }, async () => {
+  const harness = setupDomHarness();
+  try {
+    const seen = [];
+    await harness.render(React.createElement(SgAutocomplete, { ...base, onChange: (v) => seen.push(v), inputProps: { defaultValue: "Inicial" } }));
+    await flushDom();
+    const input = harness.document.querySelector("input#campo");
+    await dispatchFocus(input);
+    await dispatchBlur(input);
+    await flushDom();
+    assert.equal(harness.document.querySelector("input#campo").value, "Inicial");
+    assert.deepEqual(seen, []);
+  } finally {
     harness.restore();
   }
 });
