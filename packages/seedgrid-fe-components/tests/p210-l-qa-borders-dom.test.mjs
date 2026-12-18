@@ -136,7 +136,6 @@ for (const { name, Comp, id, bad, valid, pasted } of CASES) {
       await harness.render(h(Comp, { id, label: "Campo", value: valid, onChange: () => {} }));
       await flushDom();
       assert.ok(harness.document.querySelectorAll("[role=alert]").length <= 1);
-      console.log(`# obs ${name}: controlado invalido+blur => erro=${first}; apos value valido => erro=${q(harness.document) !== null}`);
     } finally { harness.restore(); }
   });
 }

@@ -71,6 +71,8 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
         props.onValidation?.(message);
       };
       const raw = onlyAlnumUpper(value);
+      // P210.L: valor mudou com consulta em andamento: a resposta antiga sera descartada.
+      if (inFlightRef.current && inFlightRef.current.digits !== onlyDigits(raw)) inFlightRef.current = null;
       if (!raw && !required) {
         publish(null);
         return;
@@ -112,13 +114,16 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
           // P210.L: blur antes da resposta nao dispara 2a consulta; so promove o resultado a "exibir".
           if (inFlightRef.current?.digits === digits) {
             inFlightRef.current.display = inFlightRef.current.display || display;
+            if (display) setInternalError(null);
             return;
           }
           const flight = { digits, display };
+          if (display) setInternalError(null);
           inFlightRef.current = flight;
           try {
             const checker = publicaCnpjFetch ?? defaultPublicaCnpjFetch;
             const data = await checker(digits);
+            if (inFlightRef.current !== flight) return;
             lastValidatedCnpjRef.current = digits;
             lastPublicaFoundRef.current = Boolean(data);
             onPublicaCnpjResult?.(data);
@@ -129,6 +134,7 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
               return;
             }
           } catch (err) {
+            if (inFlightRef.current !== flight) return;
             onPublicaCnpjError?.(err);
           } finally {
             if (inFlightRef.current === flight) inFlightRef.current = null;
@@ -174,6 +180,7 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
         maxLength={rest.maxLength ?? 18}
         error={resolveFieldError(error, internalError ?? undefined)}
         onClear={() => {
+          inFlightRef.current = null;
           setInternalError(null);
           props.onValidation?.(null);
           lastValidatedCnpjRef.current = null;

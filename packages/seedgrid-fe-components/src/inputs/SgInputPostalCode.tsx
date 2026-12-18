@@ -180,6 +180,8 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
         props.onValidation?.(message);
       };
       const raw = extractRaw(value, country);
+      // P210.L: valor mudou com consulta em andamento: a resposta antiga sera descartada.
+      if (inFlightRef.current && inFlightRef.current.raw !== raw) inFlightRef.current = null;
       if (!raw && !required) {
         publish(null);
         return;
@@ -219,13 +221,16 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
         // P210.L: blur antes da resposta nao dispara 2a consulta; so promove o resultado a "exibir".
         if (inFlightRef.current?.raw === raw) {
           inFlightRef.current.display = inFlightRef.current.display || display;
+          if (display) setInternalError(null);
           return;
         }
         const flight = { raw, display };
+        if (display) setInternalError(null);
         inFlightRef.current = flight;
         try {
           const checker = viaCepFetch ?? defaultViaCepFetch;
           const data = await checker(raw);
+          if (inFlightRef.current !== flight) return;
           lastValidatedRef.current = raw;
           lastViaCepErroRef.current = Boolean(data?.erro);
           onViaCepResult?.(data);
@@ -236,6 +241,7 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
             return;
           }
         } catch (err) {
+          if (inFlightRef.current !== flight) return;
           onViaCepError?.(err);
         } finally {
           if (inFlightRef.current === flight) inFlightRef.current = null;
@@ -293,6 +299,7 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
         error={resolveFieldError(error, internalError ?? undefined)}
         textInputType={props.textInputType ?? (config.inputMode === "numeric" ? "numeric" : undefined)}
         onClear={() => {
+          inFlightRef.current = null;
           setInternalError(null);
           props.onValidation?.(null);
           onClear?.();

@@ -102,3 +102,27 @@ for (const { name, Comp, id } of EXTERN) {
     } finally { harness.restore(); }
   });
 }
+
+// Erro antigo exibido + valor valido com consulta pendente: o erro antigo some na hora (nao fica mentindo ate a resposta).
+for (const { name, Comp, id, value, fetchProp, flag } of ASYNC_CASES) {
+  test(`${name}: com erro antigo exibido, valor valido com consulta pendente limpa o erro antigo`, async () => {
+    const harness = setupDomHarness();
+    try {
+      await harness.render(h(Comp, { id, label: "Campo", [fetchProp]: () => new Promise(() => {}), ...flag }));
+      await flushDom();
+      const input = harness.document.querySelector(`input#${id}`);
+      await dispatchFocus(input);
+      await dispatchInput(input, "1");
+      await dispatchBlur(input);
+      await flushDom();
+      assert.ok(harness.document.querySelector(`#${id}-error`) !== null, "erro antigo exibido");
+      await dispatchFocus(input);
+      await dispatchInput(input, value);
+      await flushDom();
+      assert.ok(harness.document.querySelector(`#${id}-error`) === null, "erro antigo some com a consulta pendente");
+      await dispatchInput(input, value);
+      await flushDom();
+      assert.ok(harness.document.querySelector(`#${id}-error`) === null, "redigitar o mesmo valor tambem");
+    } finally { harness.restore(); }
+  });
+}
