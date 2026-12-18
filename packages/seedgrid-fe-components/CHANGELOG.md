@@ -14,6 +14,14 @@
 - **Divergencia de paridade com o Flutter:** o `seedgrid_components` valida e exibe o erro a cada tecla; o React agora exibe o erro novo so no blur. Nao alterado no Flutter nem em `DIVERGENCES.md` (a documentar).
 - **Nao provado:** a fala real do NVDA nestes campos (so o DOM: alerta inserido no blur, uma vez) e navegadores reais alem do Chrome headless; o precedente do erro externo (`error`) difere entre os campos (`resolveFieldError` vs `error ?? internalError`) e nao foi alterado.
 - Testes novos: `tests/p210-l-announce-dom.test.mjs`, `tests/p210-l-qa-borders-dom.test.mjs`, `tests/p210-l-async-extern-dom.test.mjs`.
+### SgInputOTP: autoFocus (P210.N)
+
+- Defeito: o OTP nao tinha prop de autofoco (so o `inputProps.autoFocus` nao documentado, que focava sempre o slot 0, mesmo com digitos); ao abrir a tela era preciso clicar. Prop nova `autoFocus` (padrao `false`): ao montar foca o primeiro slot vazio (ultimo se ja completo; nao foca se desabilitado/somente leitura). Showcase `otp-basic` usa `autoFocus`.
+- **Mudanca de comportamento:** quem usava `inputProps.autoFocus` com valor preenchido agora cai no primeiro slot vazio (antes: slot 0); a logica e a mesma da prop de topo.
+- Consumidor alterado: o scaffold `seedgrid-fe-security` (tela 2FA, `auth/2fa/verify`) passa a usar `autoFocus`. As telas de signup e self-enter nao foram alteradas.
+- **Limitacao:** valor controlado que chega depois da montagem nao reposiciona o foco (o foco e decidido uma vez, na montagem).
+- Deriva de manifesto: o build tambem gera `SgDatatable.ariaLabel` (ja existente em c8d69ee) em `generated-props.json`; nao entra neste commit.
+- Testes: `tests/otp-aria-dom.test.mjs` e `tests/otp-autofocus-p210-n-borders-dom.test.mjs` (bordas: valor inicial, desabilitado/readOnly, inputProps, remontagem).
 
 ### Achados do NVDA (Guidepup) de 2026-12-17 (P210.K)
 

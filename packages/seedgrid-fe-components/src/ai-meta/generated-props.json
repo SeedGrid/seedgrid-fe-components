@@ -5820,6 +5820,12 @@
   ],
   "SgInputOTP": [
     {
+      "name": "autoFocus",
+      "type": "boolean",
+      "required": false,
+      "description": "Foca o primeiro slot vazio ao montar (padrao false; evita roubar foco de leitor de tela)."
+    },
+    {
       "name": "className",
       "type": "string",
       "required": false

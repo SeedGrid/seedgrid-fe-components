@@ -1802,6 +1802,7 @@
   "showcase.component.inputOtp.props.rows.required": "Validación de campo obligatorio.",
   "showcase.component.inputOtp.props.rows.callbacks": "Callbacks para valor enmascarado, valor bruto y finalización.",
   "showcase.component.inputOtp.props.rows.enabledReadOnly": "Estados habilitado y de solo lectura.",
+  "showcase.component.inputOtp.props.rows.autoFocus": "Enfoca el primer slot vacío al montar (predeterminado: false).",
   "showcase.component.inputOtp.props.rows.classNames": "Nombres de clase CSS personalizados para partes del componente.",
   "showcase.component.inputOtp.props.rows.rhf": "Props de integración con React Hook Form.",
   "showcase.component.inputOtp.props.rows.refApi": "API imperativa: focus, clear, getRawValue, getMaskedValue.",
