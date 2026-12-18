@@ -125,7 +125,7 @@ test("autoFocus: ao montar o foco vai para o slot 0; sem autoFocus o foco nao mu
   try {
     await harness.render(React.createElement(SgInputOTP, { id: "otp", label: "Codigo", autoFocus: true }));
     await flushDom();
-    assert.equal(harness.document.activeElement, slots(harness)[0], "slot 0 focado");
+    assert.ok(slots(harness).indexOf(harness.document.activeElement) === 0, "slot 0 focado");
   } finally {
     harness.restore();
   }
@@ -133,7 +133,7 @@ test("autoFocus: ao montar o foco vai para o slot 0; sem autoFocus o foco nao mu
   try {
     await h2.render(React.createElement(SgInputOTP, { id: "otp", label: "Codigo" }));
     await flushDom();
-    assert.notEqual(h2.document.activeElement, slots(h2)[0], "padrao nao foca");
+    assert.ok(slots(h2).indexOf(h2.document.activeElement) === -1, "padrao nao foca nenhum slot");
   } finally {
     h2.restore();
   }
@@ -144,7 +144,7 @@ test("autoFocus com digitos: foca o primeiro slot vazio; desabilitado nao foca",
   try {
     await harness.render(React.createElement(SgInputOTP, { id: "otp", label: "Codigo", autoFocus: true, defaultValue: "12" }));
     await flushDom();
-    assert.equal(harness.document.activeElement, slots(harness)[2]);
+    assert.ok(slots(harness).indexOf(harness.document.activeElement) === 2, "foca o primeiro slot vazio (indice 2)");
   } finally {
     harness.restore();
   }
@@ -152,7 +152,7 @@ test("autoFocus com digitos: foca o primeiro slot vazio; desabilitado nao foca",
   try {
     await h2.render(React.createElement(SgInputOTP, { id: "otp", label: "Codigo", autoFocus: true, enabled: false }));
     await flushDom();
-    assert.notEqual(h2.document.activeElement, slots(h2)[0]);
+    assert.ok(slots(h2).indexOf(h2.document.activeElement) === -1, "desabilitado nao foca nenhum slot");
   } finally {
     h2.restore();
   }

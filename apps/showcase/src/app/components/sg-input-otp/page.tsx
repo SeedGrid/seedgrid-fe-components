@@ -229,7 +229,7 @@ export default function SgInputOTPPage() {
     { prop: "value / defaultValue", type: "string", defaultValue: "-", description: t(i18n, "showcase.component.inputOtp.props.rows.valueDefault") },
     { prop: "required / requiredMessage", type: "boolean / string", defaultValue: "false / auto", description: t(i18n, "showcase.component.inputOtp.props.rows.required") },
     { prop: "onChange / onRawChange / onComplete", type: "callbacks", defaultValue: "-", description: t(i18n, "showcase.component.inputOtp.props.rows.callbacks") },
-    { prop: "autoFocus", type: "boolean", defaultValue: "false", description: "Foca o primeiro slot vazio ao montar." },
+    { prop: "autoFocus", type: "boolean", defaultValue: "false", description: t(i18n, "showcase.component.inputOtp.props.rows.autoFocus") },
     { prop: "enabled / readOnly", type: "boolean", defaultValue: "true / false", description: t(i18n, "showcase.component.inputOtp.props.rows.enabledReadOnly") },
     { prop: "className / groupClassName / slotClassName / separatorClassName", type: "string", defaultValue: "-", description: t(i18n, "showcase.component.inputOtp.props.rows.classNames") },
     { prop: "register / control / name", type: "react-hook-form", defaultValue: "-", description: t(i18n, "showcase.component.inputOtp.props.rows.rhf") },

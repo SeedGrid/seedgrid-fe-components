@@ -4,7 +4,12 @@
 
 ### SgInputOTP: autoFocus (P210.N)
 
-- Defeito: o OTP nao tinha prop de autofoco (so o `inputProps.autoFocus` nao documentado, que focava sempre o slot 0, mesmo com digitos); ao abrir a tela era preciso clicar. Prop nova `autoFocus` (padrao `false`): ao montar foca o primeiro slot vazio (ultimo se ja completo; nao foca se desabilitado/somente leitura). `inputProps.autoFocus` continua valendo e usa a mesma logica. Showcase `otp-basic` e a tela 2FA do scaffold de seguranca passam a usar `autoFocus`.
+- Defeito: o OTP nao tinha prop de autofoco (so o `inputProps.autoFocus` nao documentado, que focava sempre o slot 0, mesmo com digitos); ao abrir a tela era preciso clicar. Prop nova `autoFocus` (padrao `false`): ao montar foca o primeiro slot vazio (ultimo se ja completo; nao foca se desabilitado/somente leitura). Showcase `otp-basic` usa `autoFocus`.
+- **Mudanca de comportamento:** quem usava `inputProps.autoFocus` com valor preenchido agora cai no primeiro slot vazio (antes: slot 0); a logica e a mesma da prop de topo.
+- Consumidor alterado: o scaffold `seedgrid-fe-security` (tela 2FA, `auth/2fa/verify`) passa a usar `autoFocus`. As telas de signup e self-enter nao foram alteradas.
+- **Limitacao:** valor controlado que chega depois da montagem nao reposiciona o foco (o foco e decidido uma vez, na montagem).
+- Deriva de manifesto: o build tambem gera `SgDatatable.ariaLabel` (ja existente em c8d69ee) em `generated-props.json`; nao entra neste commit.
+- Testes: `tests/otp-aria-dom.test.mjs` e `tests/otp-autofocus-p210-n-borders-dom.test.mjs` (bordas: valor inicial, desabilitado/readOnly, inputProps, remontagem).
 
 ### Achados do NVDA (Guidepup) de 2026-12-17 (P210.K)
 
