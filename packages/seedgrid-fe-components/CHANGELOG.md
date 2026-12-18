@@ -2,6 +2,10 @@
 
 ## Nao publicado
 
+### SgInputOTP: autoFocus (P210.N)
+
+- Defeito: o OTP nao tinha prop de autofoco (so o `inputProps.autoFocus` nao documentado, que focava sempre o slot 0, mesmo com digitos); ao abrir a tela era preciso clicar. Prop nova `autoFocus` (padrao `false`): ao montar foca o primeiro slot vazio (ultimo se ja completo; nao foca se desabilitado/somente leitura). `inputProps.autoFocus` continua valendo e usa a mesma logica. Showcase `otp-basic` e a tela 2FA do scaffold de seguranca passam a usar `autoFocus`.
+
 ### Achados do NVDA (Guidepup) de 2026-12-17 (P210.K)
 
 - `SgInputCPF`: o erro NOVO (incompleto/invalido) so aparece ao sair do campo (blur), nao a cada tecla; o `role="alert"` inserido durante a digitacao era engolido pelo eco do caractere e o NVDA nao falava "CPF invalido" ao tabular. **Mudanca de comportamento VISIVEL:** testes e2e que leem o erro durante a digitacao quebram (agora e preciso sair do campo); `validateOnBlur={false}` devolve o comportamento antigo (erro a cada tecla). Erro ja exibido continua atualizando/limpando na hora e `onValidation` segue a cada tecla. **Limitacao:** Enter/submit sem sair do campo nao mostra o erro do CPF (o componente nao conhece o form; valide no submit, ou use `validateOnBlur={false}`). Os demais campos mascarados (CNPJ, CPF/CNPJ, telefone, CEP...) mantem o comportamento anterior. Testes novos: `tests/p210-k-announce-dom.test.mjs`.

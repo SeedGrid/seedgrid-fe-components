@@ -233,6 +233,7 @@ export default function TwoFactorVerifyPage() {
             >
               <SgInputOTP
                 id="security-two-factor-code"
+                autoFocus
                 control={otpControl}
                 name="code"
                 rules={otpRules}
