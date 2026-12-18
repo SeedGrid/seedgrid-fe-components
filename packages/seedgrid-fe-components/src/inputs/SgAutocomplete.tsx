@@ -436,10 +436,10 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       // Ordem exibida: no modo agrupado os itens aparecem por grupo, entao a seta segue a tela
-      // (nao a ordem do array). Desabilitados continuam alcancaveis (aria-disabled; Enter nao
-      // seleciona), como antes; nas pontas a seta nao circula.
+      // (nao a ordem do array). Desabilitados ficam na lista (aria-disabled) mas a seta os pula
+      // (P243.D8); nas pontas a seta nao circula.
       const displayed = groupedItems ? groupedItems.flatMap(({ list }) => list) : items;
-      const order = displayed.map((item) => items.indexOf(item));
+      const order = displayed.filter((item) => item.enabled !== false).map((item) => items.indexOf(item));
       if (order.length === 0) return;
       const down = event.key === "ArrowDown";
       setActiveIndex((prev) => {
@@ -510,7 +510,9 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const optionId = (index: number) => `${rest.id}-option-${index}`;
   const popupVisible = open && !(enabled === false || readOnly) && typeof document !== "undefined";
   const activeOptionId =
-    popupVisible && !loading && activeIndex >= 0 && activeIndex < items.length ? optionId(activeIndex) : undefined;
+    popupVisible && !loading && activeIndex >= 0 && activeIndex < items.length && items[activeIndex]?.enabled !== false
+      ? optionId(activeIndex)
+      : undefined;
   // Nome acessivel do listbox: o mesmo que nomeia o input, na mesma precedencia (aria-labelledby
   // do consumidor, aria-label do consumidor, rotulo visivel `${id}-label` do SgInputText, placeholder).
   const consumerLabelledBy = inputProps?.["aria-labelledby"];
@@ -567,7 +569,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
           </div>
           {list.map((item, index) => {
             const flatIndex = items.indexOf(item);
-            const isActive = flatIndex === activeIndex;
+            const isActive = flatIndex === activeIndex && item.enabled !== false;
             return (
               <div
                 key={item.id}
@@ -577,7 +579,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
                 aria-disabled={item.enabled === false ? true : undefined}
                 data-sg-index={flatIndex}
                 className={`group relative cursor-pointer px-3 py-2 text-sm ${isActive ? "bg-muted/60" : ""} ${(item.enabled === false) ? "opacity-50 cursor-not-allowed" : "hover:bg-muted/40"}`}
-                onMouseEnter={() => setActiveIndex(flatIndex)}
+                onMouseEnter={() => { if (item.enabled !== false) setActiveIndex(flatIndex); }}
                 onMouseDown={(event) => {
                   event.preventDefault();
                   ignoreBlurRef.current = true;
@@ -597,7 +599,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       ));
     }
     return items.map((item, index) => {
-      const isActive = index === activeIndex;
+      const isActive = index === activeIndex && item.enabled !== false;
       return (
         <div
           key={item.id}
@@ -607,7 +609,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
           aria-disabled={item.enabled === false ? true : undefined}
           data-sg-index={index}
           className={`group relative cursor-pointer px-3 py-2 text-sm ${isActive ? "bg-muted/60" : ""} ${(item.enabled === false) ? "opacity-50 cursor-not-allowed" : "hover:bg-muted/40"}`}
-          onMouseEnter={() => setActiveIndex(index)}
+          onMouseEnter={() => { if (item.enabled !== false) setActiveIndex(index); }}
           onMouseDown={(event) => {
             event.preventDefault();
             ignoreBlurRef.current = true;
@@ -630,7 +632,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   React.useEffect(() => {
     if (!open || !browseModeRef.current || !selectedItem) return;
     const index = items.findIndex((item) => item.id === selectedItem.id);
-    if (index >= 0) setActiveIndex(index);
+    if (index >= 0 && items[index]?.enabled !== false) setActiveIndex(index);
   }, [items, open, selectedItem]);
 
   // Destaque pedido pelo teclado ao abrir (ver pendingHighlightRef). Fica depois do efeito
