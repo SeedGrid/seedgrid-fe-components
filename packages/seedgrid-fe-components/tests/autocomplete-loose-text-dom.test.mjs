@@ -96,3 +96,50 @@ test("objeto so com label: id <- label (texto ja aparece; o id faltante nao e ob
   const { texts } = await openAndRead([{ label: "So label" }, { label: "Outro" }]);
   assert.deepEqual(texts, ["So label", "Outro"]);
 });
+
+// P243.F2.T5 - objeto que ja e item (id + label string) passa inalterado (icon/description preservados).
+test("objeto {id,label,icon} chega ao renderItem com icon", async () => {
+  const seen = [];
+  const harness = setupDomHarness();
+  try {
+    await harness.render(React.createElement(Auto, {
+      source: () => [{ id: 1, label: "Um", icon: "I1" }, { id: 2, label: "Dois", icon: "I2" }],
+      renderItem: (item) => { seen.push(item.icon); return `${item.label}-${item.icon}`; }
+    }));
+    await flushDom();
+    const input = harness.document.querySelector("input#campo");
+    await act(async () => input.focus());
+    await flushDom();
+    await flushDom();
+    const texts = Array.from(harness.document.querySelectorAll('[role="option"]')).map((o) => o.textContent.trim());
+    assert.deepEqual(texts, ["Um-I1", "Dois-I2"]);
+    assert.ok(seen.includes("I1") && seen.includes("I2"));
+  } finally {
+    harness.restore();
+  }
+});
+
+test("objeto {id,label,description} chega ao onSelect e ao renderValue com description", async () => {
+  const selected = [];
+  const rendered = [];
+  const harness = setupDomHarness();
+  try {
+    await harness.render(React.createElement(Auto, {
+      source: () => [{ id: "a", label: "Alfa", description: "Desc A" }],
+      onSelect: (item) => selected.push(item.description),
+      renderValue: (item) => { rendered.push(item?.description); return item ? `v:${item.description}` : null; }
+    }));
+    await flushDom();
+    const input = harness.document.querySelector("input#campo");
+    await act(async () => input.focus());
+    await flushDom();
+    await flushDom();
+    const opt = harness.document.querySelector('[role="option"]');
+    await act(async () => { opt.dispatchEvent(new harness.window.MouseEvent("mousedown", { bubbles: true })); opt.click(); });
+    await flushDom();
+    assert.deepEqual(selected, ["Desc A"]);
+    assert.ok(rendered.includes("Desc A"), `renderValue viu: ${JSON.stringify(rendered)}`);
+  } finally {
+    harness.restore();
+  }
+});

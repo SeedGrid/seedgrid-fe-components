@@ -226,6 +226,16 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const toItem = React.useCallback(
     (raw: T): SgAutocompleteItem => {
       if (mapItem) return mapItem(raw);
+      // Objeto que ja e um item (id string/number + label string): preserva como veio (icon, description etc.).
+      if (raw && typeof raw === "object") {
+        const candidate = raw as { id?: unknown; label?: unknown };
+        if (
+          (typeof candidate.id === "string" || typeof candidate.id === "number") &&
+          typeof candidate.label === "string"
+        ) {
+          return raw as unknown as SgAutocompleteItem;
+        }
+      }
       return defaultMapItem(raw);
     },
     [mapItem]
