@@ -1,0 +1,18 @@
+import { SgAutocomplete } from "@seedgrid/fe-components";
+
+export default function Example() {
+  return (
+    <div className="w-80">
+      <SgAutocomplete
+        id="ac-default-value"
+        label="Cidade"
+        inputProps={{ defaultValue: "Curitiba" }}
+        source={(query: string) =>
+          ["Curitiba", "Cuiabá", "Campinas", "Cascavel"].filter((item) =>
+            item.toLowerCase().includes(query.toLowerCase())
+          )
+        }
+      />
+    </div>
+  );
+}
