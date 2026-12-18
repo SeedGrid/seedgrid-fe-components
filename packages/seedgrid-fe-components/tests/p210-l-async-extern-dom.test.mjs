@@ -120,9 +120,7 @@ for (const { name, Comp, id, value, fetchProp, flag } of ASYNC_CASES) {
       await dispatchInput(input, value);
       await flushDom();
       assert.ok(harness.document.querySelector(`#${id}-error`) === null, "erro antigo some com a consulta pendente");
-      await dispatchInput(input, value);
-      await flushDom();
-      assert.ok(harness.document.querySelector(`#${id}-error`) === null, "redigitar o mesmo valor tambem");
+      // (redigitar o mesmo valor foi removido: dispatchInput com valor identico nao dispara onChange no jsdom, o assert seria vacuoso)
     } finally { harness.restore(); }
   });
 }
