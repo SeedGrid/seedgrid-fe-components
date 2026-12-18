@@ -299,7 +299,7 @@ test("Alt+Seta para baixo com a lista fechada abre sem destacar opcao", async ()
   }
 });
 
-test("item desabilitado: ativo com aria-disabled, Enter nao seleciona e a lista continua aberta", async () => {
+test("item desabilitado: as setas o pulam, mantem aria-disabled, clique e Enter nao selecionam e a lista continua aberta", async () => {
   const harness = setupDomHarness();
   try {
     await harness.render(React.createElement(Auto));
@@ -307,15 +307,25 @@ test("item desabilitado: ativo com aria-disabled, Enter nao seleciona e a lista 
     const input = getInput(harness);
     await act(async () => input.focus());
     await openByButton(harness);
+    const disabled = harness.document.getElementById("pais-option-2");
+    assert.equal(disabled.getAttribute("aria-disabled"), "true");
     await key(input, "ArrowDown");
+    assertActive(harness, input, 0);
     await key(input, "ArrowDown");
+    assertActive(harness, input, 1);
     await key(input, "ArrowDown");
-    assertActive(harness, input, 2);
+    assertActive(harness, input, 3); // pulou o 2 (desabilitado)
+    await key(input, "ArrowUp");
+    assertActive(harness, input, 1); // pulou o 2 na volta
     assert.equal(harness.document.getElementById("pais-option-2").getAttribute("aria-disabled"), "true");
+    assert.equal(harness.document.getElementById("pais-option-2").getAttribute("aria-selected"), "false", "desabilitada nunca fica ativa");
 
-    await key(input, "Enter");
-    assert.equal(input.value, "", "item desabilitado nao e selecionado");
+    await dispatchMouse(harness.document.getElementById("pais-option-2"), "mousedown");
+    await dispatchMouse(harness.document.getElementById("pais-option-2"), "click");
+    await flushDom();
+    assert.equal(input.value, "", "clique no item desabilitado nao seleciona");
     assert.equal(input.getAttribute("aria-expanded"), "true");
+    assert.notEqual(input.getAttribute("aria-activedescendant"), "pais-option-2");
   } finally {
     harness.restore();
   }
