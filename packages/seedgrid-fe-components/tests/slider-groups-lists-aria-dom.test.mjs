@@ -86,24 +86,29 @@ test("SgRadioGroup: radiogroup mantem readonly/required e liga o erro (aria-inva
   }
 });
 
-test("SgOrderList: li sem papel de listitem dentro do listbox e listbox com nome acessivel", async () => {
+// P210.M: os itens agora sao <li role="option"> filhos diretos do listbox (padrao APG, um Tab stop por lista);
+// antes eram <li role="none"> com <button role="option">. Os <li> que sobram (mensagem vazia, area de soltar) seguem role="none".
+test("SgOrderList: filhos do listbox sao option (ou none) e o listbox tem nome acessivel", async () => {
   await withDom(h(SgOrderList, { id: "ol", title: "Ordem", source: options }), (doc) => {
     const list = doc.querySelector('[role="listbox"]');
     assert.equal(list.getAttribute("aria-label"), "Ordem");
     const lis = list.querySelectorAll(":scope > li");
     assert.ok(lis.length > 0);
-    for (const li of lis) assert.equal(li.getAttribute("role"), "none");
+    for (const li of lis) assert.ok(["option", "none"].includes(li.getAttribute("role")));
+    assert.equal(list.querySelectorAll(':scope > li[role="option"]').length, options.length);
+    assert.equal(list.querySelectorAll("button").length, 0);
   });
 });
 
-test("SgPickList: li sem papel de listitem dentro dos dois listbox", async () => {
+test("SgPickList: filhos dos dois listbox sao option (ou none)", async () => {
   await withDom(h(SgPickList, { id: "pl", title: "Escolha", source: options, target: [] }), (doc) => {
     const lists = doc.querySelectorAll('[role="listbox"]');
     assert.equal(lists.length, 2);
     for (const l of lists) {
       const lis = l.querySelectorAll(":scope > li");
       assert.ok(lis.length > 0);
-      for (const li of lis) assert.equal(li.getAttribute("role"), "none");
+      for (const li of lis) assert.ok(["option", "none"].includes(li.getAttribute("role")));
     }
+    assert.equal(lists[0].querySelectorAll(':scope > li[role="option"]').length, options.length);
   });
 });

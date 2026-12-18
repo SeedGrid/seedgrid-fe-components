@@ -2,6 +2,18 @@
 
 ## Nao publicado
 
+### SgOrderList e SgPickList: listbox APG com roving tabindex (P210.M)
+
+- `SgOrderList` e `SgPickList`: listbox no padrao APG. Os itens deixam de ser `<li role="none"><button role="option">` e passam a ser `<li role="option">` direto no `ul role="listbox"`, com **roving tabindex**: UM Tab stop por listbox (o item ativo: o ultimo focado, senao o primeiro selecionado, senao o primeiro habilitado). Hook novo interno: `src/inputs/useRovingListbox.ts`.
+- **MUDANCA DE INTERACAO (quebra quem dependia do comportamento antigo):**
+  - No `selectionMode="single"` a selecao acompanha o foco: `onSelectionChange` (e `onChange`/valor de form, se ligados a selecao) **dispara a cada seta**, nao so a cada clique/Espaco. No `multiple` as setas so movem o foco.
+  - Seletores e2e quebram: `button[role=option]`, `getByRole('button')` para itens e `[disabled]` nos itens deixam de existir; use `[role=option]` / `getByRole('option')` e `[aria-disabled=true]`. Item desabilitado usa `aria-disabled` e fica fora da navegacao por setas.
+  - Quem Tabulava item a item perde esse acesso: agora Tab entra/sai da lista e as setas percorrem os itens (Home/End vao ao primeiro/ultimo; sem circular).
+  - Assimetria: Shift+Cima/Baixo estende a selecao so no `SgOrderList`; o `SgPickList` nao tem Shift+seta (Espaco/Enter alternam).
+  - Mantidos: clique, duplo clique do PickList, arrastar, `aria-multiselectable`, nomes dos listbox, botoes de mover/transferir; no OrderList, Ctrl+Cima/Baixo/Home/End reordenam e o foco segue o item movido (inclusive com `value` controlado atualizado em outro tick). Foco apos transferir item no PickList cai no body (ja era assim; pendente).
+  - **Divergencia com o Flutter (registrar, nao alterado aqui):** o `seedgrid_components` nao tem roving nem setas com selecao acompanhando o foco; o `front-componentes-flutter` deve decidir se espelha.
+- Testes: `slider-groups-lists-aria-dom.test.mjs` tinha dois testes que exigiam `li role="none"` nos itens; foram reescritos (agora `option`; `none` so na mensagem de vazio e na area de soltar) porque a estrutura mudou de proposito. Testes novos: `p210-m-listbox-roving-dom`, `p210-m-qa-extra-dom`.
+
 ### SgInputOTP: autoFocus (P210.N)
 
 - Defeito: o OTP nao tinha prop de autofoco (so o `inputProps.autoFocus` nao documentado, que focava sempre o slot 0, mesmo com digitos); ao abrir a tela era preciso clicar. Prop nova `autoFocus` (padrao `false`): ao montar foca o primeiro slot vazio (ultimo se ja completo; nao foca se desabilitado/somente leitura). Showcase `otp-basic` usa `autoFocus`.
