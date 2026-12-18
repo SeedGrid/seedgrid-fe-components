@@ -122,7 +122,7 @@ test("SgAutocomplete com RHF: reset() limpa o campo e o defaultValue nao volta",
   }
 });
 
-test("SgAutocomplete defaultValue, sem edicao, !allowCustomValue: primeiro blur nao limpa o texto", { todo: "DEFEITO P243.F2.T2: lastSelected='' faz o handleBlur limpar o defaultValue; aguarda decisao do dono" }, async () => {
+test("SgAutocomplete defaultValue, sem edicao, !allowCustomValue: primeiro blur nao limpa o texto", async () => {
   const harness = setupDomHarness();
   try {
     const seen = [];

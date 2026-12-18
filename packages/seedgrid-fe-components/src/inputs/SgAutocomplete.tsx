@@ -161,7 +161,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const ignoreBlurRef = React.useRef(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
-  const [lastSelected, setLastSelected] = React.useState<string>("");
+  const [lastSelected, setLastSelected] = React.useState<string>(value ?? initialDefaultText(inputProps?.defaultValue));
   const [selectedItem, setSelectedItem] = React.useState<SgAutocompleteItem | null>(null);
   const [dropdownStyle, setDropdownStyle] = React.useState<React.CSSProperties>({});
   const cacheRef = React.useRef<Map<string, { ts: number; items: SgAutocompleteItem[] }>>(new Map());
