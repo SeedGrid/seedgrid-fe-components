@@ -127,10 +127,22 @@ test("Home/End mantem o comportamento do P210 (sem destaque) e nunca apontam par
 
 test("hover em desabilitada nao a ativa", async () => {
   await withHarness({}, async (h) => {
-    await dispatchMouse(options(h)[1], "mouseover");
+    // React deriva onMouseEnter de mouseover com relatedTarget fora da arvore gerenciada.
+    const outside = h.document.body;
+    await dispatchMouse(options(h)[1], "mouseover", { relatedTarget: outside });
     await flushDom();
     assert.equal(active(h), null);
     assert.equal(options(h)[1].getAttribute("aria-selected"), "false");
+    assert.ok(!options(h)[1].className.includes("bg-muted/60"), "desabilitada sem destaque");
+    // Com uma habilitada ja ativa, hover na desabilitada deve manter o destaque nela. (isActive e o
+    // activedescendant ja filtram desabilitada, entao so este cenario revela a guarda do onMouseEnter.)
+    await dispatchMouse(options(h)[2], "mouseover", { relatedTarget: outside });
+    await flushDom();
+    assert.equal(active(h), "ac-option-2", "controle: hover em habilitada ativa");
+    await dispatchMouse(options(h)[1], "mouseover", { relatedTarget: outside });
+    await flushDom();
+    assert.equal(active(h), "ac-option-2", "hover na desabilitada nao tirou o destaque da habilitada");
+    assert.equal(options(h)[2].getAttribute("aria-selected"), "true");
   });
 });
 

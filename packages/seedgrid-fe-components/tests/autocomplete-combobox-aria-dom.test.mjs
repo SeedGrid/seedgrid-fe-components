@@ -299,7 +299,7 @@ test("Alt+Seta para baixo com a lista fechada abre sem destacar opcao", async ()
   }
 });
 
-test("item desabilitado: as setas o pulam, mantem aria-disabled, clique e Enter nao selecionam e a lista continua aberta", async () => {
+test("item desabilitado: as setas o pulam, mantem aria-disabled, clique nao seleciona e a lista continua aberta", async () => {
   const harness = setupDomHarness();
   try {
     await harness.render(React.createElement(Auto));

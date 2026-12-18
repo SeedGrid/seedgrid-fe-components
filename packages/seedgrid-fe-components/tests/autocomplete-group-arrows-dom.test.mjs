@@ -9,8 +9,8 @@ import { setupDomHarness, flushDom, dispatchMouse, dispatchKeyboard } from "./do
 // (agrupada por titulo), nao a ordem do array de dados. Itens desabilitados continuam
 // PULADOS pelas setas (D8 do P243, reverte o contrato do P210: aria-disabled, nunca ativos,
 // Enter/clique nao os selecionam).
-// Casos 1 a 3 (agrupado) falham no codigo antigo; o caso 4 (sem grupo) e GUARDA DE REGRESSAO
-// e passa tambem no codigo antigo.
+// Casos 1 a 3 (agrupado) falham no codigo antigo; o caso 4 (sem grupo) guarda a ordem do array
+// com o novo contrato (pula desabilitada): tambem reprova no codigo de dbfd491, que nao pulava.
 const require = createRequire(import.meta.url);
 const Module = require("node:module");
 const originalLoad = Module._load;
@@ -118,7 +118,7 @@ test("agrupado: Home/End seguem movendo o cursor do texto (tiram o destaque)", a
   }
 });
 
-test("sem grupo (GUARDA DE REGRESSAO, passa tambem no codigo antigo): segue a ordem do array e pula o desabilitado", async () => {
+test("sem grupo (guarda da ordem do array, novo contrato; reprova no codigo de dbfd491 que nao pulava): segue a ordem do array e pula o desabilitado", async () => {
   await withOpen({}, async (h) => {
     const seen = [];
     for (let i = 0; i < 4; i++) {
