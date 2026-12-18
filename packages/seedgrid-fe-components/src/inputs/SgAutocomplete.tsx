@@ -82,6 +82,7 @@ export function SgAutocomplete<T = SgAutocompleteItem>(props: SgAutocompleteProp
           <SgAutocompleteBase
             {...rest}
             error={resolveFieldError(rest.error, fieldState.error?.message)}
+            // Com control/Controller e form sem valor, field.value ?? "" vence o defaultValue do inputProps (desenho: o formulario manda).
             value={field.value ?? ""}
             onChange={(value) => field.onChange(value)}
           />
@@ -150,7 +151,8 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const placeholderEmpty = placeholderEmptyProp ?? t(i18n, "components.autocomplete.empty");
   const loadingText = loadingTextProp ?? t(i18n, "components.autocomplete.loading");
   const effectiveGrouped = grouped ?? groupped ?? false;
-  const [inputValue, setInputValue] = React.useState(value ?? initialDefaultText(inputProps?.defaultValue));
+  const initialText = value ?? initialDefaultText(inputProps?.defaultValue);
+  const [inputValue, setInputValue] = React.useState(initialText);
   const [internalError, setInternalError] = React.useState<string | null>(null);
   const [items, setItems] = React.useState<SgAutocompleteItem[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -161,7 +163,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const ignoreBlurRef = React.useRef(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
-  const [lastSelected, setLastSelected] = React.useState<string>(value ?? initialDefaultText(inputProps?.defaultValue));
+  const [lastSelected, setLastSelected] = React.useState<string>(initialText);
   const [selectedItem, setSelectedItem] = React.useState<SgAutocompleteItem | null>(null);
   const [dropdownStyle, setDropdownStyle] = React.useState<React.CSSProperties>({});
   const cacheRef = React.useRef<Map<string, { ts: number; items: SgAutocompleteItem[] }>>(new Map());

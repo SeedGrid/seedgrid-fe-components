@@ -168,3 +168,21 @@ test("SgAutocomplete required com defaultValue: blur sem edicao nao mostra erro,
   assert.equal(r.value, "Inicial");
   assert.deepEqual(seen, []);
 });
+
+test("SgAutocomplete defaultValue, sem allowCustomValue: editar e dar blur reverte para o defaultValue", async () => {
+  const harness = setupDomHarness();
+  try {
+    await harness.render(React.createElement(SgAutocomplete, { ...base, onChange: () => {}, inputProps: { defaultValue: "Inicial" } }));
+    await flushDom();
+    const input = harness.document.querySelector("input#campo");
+    await dispatchFocus(input);
+    await dispatchInput(input, "Outro");
+    await flushDom();
+    assert.equal(harness.document.querySelector("input#campo").value, "Outro");
+    await dispatchBlur(harness.document.querySelector("input#campo"));
+    await flushDom();
+    assert.equal(harness.document.querySelector("input#campo").value, "Inicial");
+  } finally {
+    harness.restore();
+  }
+});
