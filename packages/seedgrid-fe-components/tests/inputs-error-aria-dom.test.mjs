@@ -150,7 +150,10 @@ test("SgInputEmail herda o erro acessivel do SgInputText", async () => {
   try {
     await harness.render(React.createElement(SgInputEmail, { id: "email", label: "E-mail", invalidMessage: "E-mail invalido" }));
     await flushDom();
-    await dispatchInput(harness.document.querySelector("input#email"), "abc");
+    const email = harness.document.querySelector("input#email");
+    await dispatchInput(email, "abc");
+    // P210.L: o erro novo do e-mail aparece ao sair do campo (blur), nao a cada tecla.
+    await dispatchBlur(email);
     await flushDom();
     assertAccessibleError(harness.document, "email", /E-mail invalido/);
   } finally {

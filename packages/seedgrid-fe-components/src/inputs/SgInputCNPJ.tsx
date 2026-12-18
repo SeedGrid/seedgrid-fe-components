@@ -49,6 +49,7 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
     validateOnBlur,
     error,
     validation,
+    onValidation: _onValidation,
     validateWithPublicaCnpj,
     publicaCnpjErrorMessage,
     publicaCnpjFetch,
@@ -61,37 +62,38 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
   const lastPublicaFoundRef = React.useRef<boolean | null>(null);
 
   const runValidation = React.useCallback(
-    async (value: string) => {
+    async (value: string, display: boolean = true) => {
+      // P210.L: erro NOVO so aparece ao sair do campo (display=false durante a digitacao); o leitor de tela
+      // fala o role=alert inserido no blur, nao o inserido a cada tecla (engolido pelo eco do caractere).
+      const publish = (message: string | null) => {
+        if (message === null || display) setInternalError(message);
+        props.onValidation?.(message);
+      };
       const raw = onlyAlnumUpper(value);
       if (!raw && !required) {
-        setInternalError(null);
-        props.onValidation?.(null);
+        publish(null);
         return;
       }
       if (!raw && required) {
         const message = requiredMessage ?? t(i18n, "components.inputs.required");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (validation) {
         const message = validation(value);
         if (message) {
-          setInternalError(message);
-          props.onValidation?.(message);
+          publish(message);
           return;
         }
       }
       if (raw.length !== 14) {
         const message = lengthMessage ?? t(i18n, "components.inputs.cnpj.length");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (!isValidCnpj(value)) {
         const message = invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (validateWithPublicaCnpj && !/[A-Z]/.test(raw)) {
@@ -100,11 +102,9 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
           if (lastValidatedCnpjRef.current === digits) {
             const message = publicaCnpjErrorMessage ?? invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
             if (lastPublicaFoundRef.current === false) {
-              setInternalError(message);
-              props.onValidation?.(message);
+              publish(message);
             } else {
-              setInternalError(null);
-              props.onValidation?.(null);
+              publish(null);
             }
             return;
           }
@@ -116,8 +116,7 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
             onPublicaCnpjResult?.(data);
             if (!data) {
               const message = publicaCnpjErrorMessage ?? invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
-              setInternalError(message);
-              props.onValidation?.(message);
+              publish(message);
               return;
             }
           } catch (err) {
@@ -125,8 +124,7 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
           }
         }
       }
-      setInternalError(null);
-      props.onValidation?.(null);
+      publish(null);
     },
     [
       i18n,
@@ -144,18 +142,19 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
     ]
   );
 
+  const shouldValidateOnBlur = validateOnBlur ?? true;
+
   const inputProps = {
     ...rest.inputProps,
     inputMode: rest.inputProps?.inputMode ?? "text",
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       event.target.value = maskCnpj(event.target.value);
-      runValidation(event.currentTarget.value);
+      runValidation(event.currentTarget.value, !shouldValidateOnBlur || internalError !== null);
       rest.inputProps?.onChange?.(event);
     }
   };
 
   const onBlur = inputProps.onBlur;
-  const shouldValidateOnBlur = validateOnBlur ?? true;
 
   return (
     <SgValueMaskContext.Provider value={{ mask: maskCnpj }}>

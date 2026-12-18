@@ -40,6 +40,7 @@ export function SgInputPhone(props: Readonly<SgInputPhoneProps>) {
     validation,
     onClear,
     inputProps,
+    onValidation: _onValidation,
     ...rest
   } = props;
   const [internalError, setInternalError] = React.useState<string | null>(null);
@@ -47,35 +48,36 @@ export function SgInputPhone(props: Readonly<SgInputPhoneProps>) {
   const previousValue = React.useRef("");
 
   const runValidation = React.useCallback(
-    (value: string) => {
+    (value: string, display: boolean = true) => {
+      // P210.L: erro NOVO so aparece ao sair do campo (display=false durante a digitacao); o leitor de tela
+      // fala o role=alert inserido no blur, nao o inserido a cada tecla (engolido pelo eco do caractere).
+      const publish = (message: string | null) => {
+        if (message === null || display) setInternalError(message);
+        props.onValidation?.(message);
+      };
       const digits = onlyDigits(value);
       if (!digits && !required) {
-        setInternalError(null);
-        props.onValidation?.(null);
+        publish(null);
         return;
       }
       if (!digits && required) {
         const message = requiredMessage ?? t(i18n, "components.inputs.required");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (validation) {
         const message = validation(value);
         if (message) {
-          setInternalError(message);
-          props.onValidation?.(message);
+          publish(message);
           return;
         }
       }
       if (digits.length !== 10 && digits.length !== 11) {
         const message = lengthMessage ?? invalidMessage ?? t(i18n, "components.inputs.phone.invalid");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
-      setInternalError(null);
-      props.onValidation?.(null);
+      publish(null);
     },
     [i18n, required, requiredMessage, lengthMessage, invalidMessage, validation, props]
   );
@@ -93,7 +95,7 @@ export function SgInputPhone(props: Readonly<SgInputPhoneProps>) {
       setHasInteracted(true);
       event.target.value = maskPhoneInput(event.target.value, previousValue.current);
       previousValue.current = event.target.value;
-      runValidation(event.currentTarget.value);
+      runValidation(event.currentTarget.value, !(validateOnBlur ?? true) || internalError !== null);
       inputProps?.onChange?.(event);
     },
     onBlur: (event) => {

@@ -2,6 +2,11 @@
 
 ## Nao publicado
 
+### Variante candidata P210.L (mesmo padrao do CPF; sera testada com NVDA, pode ser descartada)
+
+- `SgInputCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail`: o erro NOVO so aparece ao sair do campo (blur); erro ja exibido continua atualizando/limpando por tecla; `validateOnBlur={false}` devolve o comportamento antigo. **Mudanca de comportamento VISIVEL** (testes e2e que leem o erro durante a digitacao precisam sair do campo). Enter/submit sem sair do campo nao mostra o erro (valide no submit ou use `validateOnBlur={false}`).
+- `onValidation` deixa de ser repassado ao `SgInputText` em CNPJ, telefone e CEP (o consumidor recebia `null` e depois a mensagem); no `SgInputEmail` ja era consumido. `SgInputCPFCNPJ` nao foi alterado. Testes novos: `tests/p210-l-announce-dom.test.mjs`.
+
 ### Achados do NVDA (Guidepup) de 2026-12-17 (P210.K)
 
 - `SgInputCPF`: o erro NOVO (incompleto/invalido) so aparece ao sair do campo (blur), nao a cada tecla; o `role="alert"` inserido durante a digitacao era engolido pelo eco do caractere e o NVDA nao falava "CPF invalido" ao tabular. **Mudanca de comportamento VISIVEL:** testes e2e que leem o erro durante a digitacao quebram (agora e preciso sair do campo); `validateOnBlur={false}` devolve o comportamento antigo (erro a cada tecla). Erro ja exibido continua atualizando/limpando na hora e `onValidation` segue a cada tecla. **Limitacao:** Enter/submit sem sair do campo nao mostra o erro do CPF (o componente nao conhece o form; valide no submit, ou use `validateOnBlur={false}`). Os demais campos mascarados (CNPJ, CPF/CNPJ, telefone, CEP...) mantem o comportamento anterior. Testes novos: `tests/p210-k-announce-dom.test.mjs`.

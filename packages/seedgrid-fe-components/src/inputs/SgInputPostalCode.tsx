@@ -155,6 +155,7 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
     validation,
     onClear,
     inputProps,
+    onValidation: _onValidation,
     validateWithViaCep,
     viaCepErrorMessage,
     viaCepFetch,
@@ -170,24 +171,27 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
   const lastViaCepErroRef = React.useRef<boolean | null>(null);
 
   const runValidation = React.useCallback(
-    async (value: string) => {
+    async (value: string, display: boolean = true) => {
+      // P210.L: erro NOVO so aparece ao sair do campo (display=false durante a digitacao); o leitor de tela
+      // fala o role=alert inserido no blur, nao o inserido a cada tecla (engolido pelo eco do caractere).
+      const publish = (message: string | null) => {
+        if (message === null || display) setInternalError(message);
+        props.onValidation?.(message);
+      };
       const raw = extractRaw(value, country);
       if (!raw && !required) {
-        setInternalError(null);
-        props.onValidation?.(null);
+        publish(null);
         return;
       }
       if (!raw && required) {
         const message = requiredMessage ?? t(i18n, "components.inputs.required");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (validation) {
         const message = validation(value);
         if (message) {
-          setInternalError(message);
-          props.onValidation?.(message);
+          publish(message);
           return;
         }
       }
@@ -198,19 +202,16 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
           : config.rawLength;
       if (raw.length !== expectedLength) {
         const message = lengthMessage ?? t(i18n, config.lengthKey);
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (country === "BR" && validateWithViaCep) {
         if (lastValidatedRef.current === raw) {
           const message = viaCepErrorMessage ?? invalidMessage ?? t(i18n, config.invalidKey);
           if (lastViaCepErroRef.current) {
-            setInternalError(message);
-            props.onValidation?.(message);
+            publish(message);
           } else {
-            setInternalError(null);
-            props.onValidation?.(null);
+            publish(null);
           }
           return;
         }
@@ -222,16 +223,14 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
           onViaCepResult?.(data);
           if (data?.erro) {
             const message = viaCepErrorMessage ?? invalidMessage ?? t(i18n, config.invalidKey);
-            setInternalError(message);
-            props.onValidation?.(message);
+            publish(message);
             return;
           }
         } catch (err) {
           onViaCepError?.(err);
         }
       }
-      setInternalError(null);
-      props.onValidation?.(null);
+      publish(null);
     },
     [
       config,
@@ -263,7 +262,7 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       setHasInteracted(true);
       event.target.value = config.mask(event.target.value);
-      runValidation(event.currentTarget.value);
+      runValidation(event.currentTarget.value, !(validateOnBlur ?? true) || internalError !== null);
       inputProps?.onChange?.(event);
     },
     onBlur: (event) => {
