@@ -15,3 +15,7 @@ ds-bundle/
 .design-sync/node_modules
 packages/seedgrid-fe-components/.ds-assets/
 packages/seedgrid-fe-components/src/generated/
+
+# Playwright (P243.F3.T1)
+packages/seedgrid-fe-components/playwright-report/
+packages/seedgrid-fe-components/test-results/
