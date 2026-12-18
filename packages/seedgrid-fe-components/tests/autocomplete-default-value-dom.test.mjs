@@ -138,3 +138,33 @@ test("SgAutocomplete defaultValue, sem edicao, !allowCustomValue: primeiro blur 
     harness.restore();
   }
 });
+
+// P243.F2.T2 - QA: required (blur sem edicao) com e sem defaultValue, sem RHF.
+async function blurWithoutEdit(inputProps, onChange) {
+  const harness = setupDomHarness();
+  try {
+    await harness.render(React.createElement(SgAutocomplete, { ...base, required: true, requiredMessage: "Obrigatorio!", onChange, inputProps }));
+    await flushDom();
+    const input = harness.document.querySelector("input#campo");
+    await dispatchFocus(input);
+    await dispatchBlur(input);
+    await flushDom();
+    return { text: harness.document.body.textContent ?? "", value: harness.document.querySelector("input#campo").value };
+  } finally {
+    harness.restore();
+  }
+}
+
+test("SgAutocomplete required sem defaultValue: blur sem edicao mostra o erro de obrigatorio", async () => {
+  const r = await blurWithoutEdit(undefined, () => {});
+  assert.match(r.text, /Obrigatorio!/);
+  assert.equal(r.value, "");
+});
+
+test("SgAutocomplete required com defaultValue: blur sem edicao nao mostra erro, mantem o texto e nao dispara onChange com vazio", async () => {
+  const seen = [];
+  const r = await blurWithoutEdit({ defaultValue: "Inicial" }, (v) => seen.push(v));
+  assert.doesNotMatch(r.text, /Obrigatorio!/);
+  assert.equal(r.value, "Inicial");
+  assert.deepEqual(seen, []);
+});
