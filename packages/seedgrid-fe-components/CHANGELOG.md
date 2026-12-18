@@ -18,6 +18,18 @@
   - `package.json`/versao: nao alterados; ficam a criterio do publicador.
 - Testes: `slider-groups-lists-aria-dom.test.mjs` tinha dois testes que exigiam `li role="none"` nos itens; foram reescritos (agora `option`; `none` so na mensagem de vazio e na area de soltar) porque a estrutura mudou de proposito. Testes novos: `p210-m-listbox-roving-dom`, `p210-m-qa-extra-dom`.
 
+### Campos validados: erro novo so no blur (P210.K e P210.L, achados do NVDA)
+
+- **mudanca de comportamento** em `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail`: o erro NOVO (incompleto/invalido/obrigatorio) so aparece ao sair do campo (blur), nao a cada tecla. O `role="alert"` inserido durante a digitacao era engolido pelo eco do caractere e o NVDA nao falava o erro ao tabular. Erro ja exibido continua atualizando/limpando a cada tecla, e `onValidation` segue a cada tecla. `validateOnBlur={false}` devolve o comportamento antigo (erro a cada tecla).
+- Testes e2e que leem o erro durante a digitacao quebram: agora e preciso sair do campo (blur). **Limitacao:** Enter/submit sem sair do campo nao mostra o erro (o componente nao conhece o form; valide no submit ou use `validateOnBlur={false}`).
+- `onValidation` de CPF, CNPJ, CPF/CNPJ, telefone e CEP deixa de ser repassado ao `SgInputText`: o consumidor deixa de receber o `null` da validacao interna do `SgInputText` antes da mensagem; recebe a mensagem sem o `null` espurio do `SgInputText`; no caminho assincrono (publicaCnpj, ViaCEP) a mesma mensagem pode chegar na resposta e de novo no blur (1 `role=alert` no DOM) (o `SgInputEmail` ja consumia sozinho).
+- Consulta externa (`validateWithPublicaCnpj`, `validateWithViaCep`): sair do campo antes da resposta nao dispara uma segunda consulta (ref "em andamento"); o resultado da consulta em curso passa a ser exibido.
+- **Correcao de comportamento (consulta externa):** em `SgInputCNPJ`, `SgInputCPFCNPJ` (`validateWithPublicaCnpj`) e `SgInputPostalCode` (`validateWithViaCep`), a resposta tardia de um valor antigo deixa de sobrescrever o estado do valor atual (o resultado e descartado se o valor mudou ou o campo foi limpo); com um erro antigo exibido, digitar um valor valido limpa o erro enquanto a consulta esta pendente.
+- **LIMITACAO CONHECIDA (decisao do dono, nao muda agora):** a validacao de CPF, CNPJ, CPF/CNPJ, telefone, CEP e e-mail so roda na digitacao (`onChange`) e ao sair do campo (`onBlur`). Atribuir o `value` por codigo, `reset()` de formulario ou carregar um registro para edicao NAO revalida nem consulta servicos externos (publicaCnpj/ViaCEP), e um erro ja exibido permanece ate o proximo blur ou tecla. Se o `value` for trocado por fora durante a consulta, a resposta antiga ainda pode gravar o cache/mostrar erro.
+- Ao limpar o erro antigo com a consulta pendente, `onValidation` NAO e chamado: o consumidor mantem a mensagem antiga ate a resposta chegar. O `onClear` zerar o ref de consulta e redundancia de seguranca (o `onChange("")` ja zera).
+- **Divergencia de paridade com o Flutter:** o `seedgrid_components` valida e exibe o erro a cada tecla; o React agora exibe o erro novo so no blur. Nao alterado no Flutter nem em `DIVERGENCES.md` (a documentar).
+- **Nao provado:** a fala real do NVDA nestes campos (so o DOM: alerta inserido no blur, uma vez) e navegadores reais alem do Chrome headless; o precedente do erro externo (`error`) difere entre os campos (`resolveFieldError` vs `error ?? internalError`) e nao foi alterado.
+- Testes novos: `tests/p210-l-announce-dom.test.mjs`, `tests/p210-l-qa-borders-dom.test.mjs`, `tests/p210-l-async-extern-dom.test.mjs`.
 ### SgInputOTP: autoFocus (P210.N)
 
 - Defeito: o OTP nao tinha prop de autofoco (so o `inputProps.autoFocus` nao documentado, que focava sempre o slot 0, mesmo com digitos); ao abrir a tela era preciso clicar. Prop nova `autoFocus` (padrao `false`): ao montar foca o primeiro slot vazio (ultimo se ja completo; nao foca se desabilitado/somente leitura). Showcase `otp-basic` usa `autoFocus`.
@@ -29,8 +41,6 @@
 
 ### Achados do NVDA (Guidepup) de 2026-12-17 (P210.K)
 
-- `SgInputCPF`: o erro NOVO (incompleto/invalido) so aparece ao sair do campo (blur), nao a cada tecla; o `role="alert"` inserido durante a digitacao era engolido pelo eco do caractere e o NVDA nao falava "CPF invalido" ao tabular. **Mudanca de comportamento VISIVEL:** testes e2e que leem o erro durante a digitacao quebram (agora e preciso sair do campo); `validateOnBlur={false}` devolve o comportamento antigo (erro a cada tecla). Erro ja exibido continua atualizando/limpando na hora e `onValidation` segue a cada tecla. **Limitacao:** Enter/submit sem sair do campo nao mostra o erro do CPF (o componente nao conhece o form; valide no submit, ou use `validateOnBlur={false}`). Os demais campos mascarados (CNPJ, CPF/CNPJ, telefone, CEP...) mantem o comportamento anterior. Testes novos: `tests/p210-k-announce-dom.test.mjs`.
-- `SgInputCPF`: `onValidation` deixa de ser repassado ao `SgInputText`; no blur o consumidor recebia `null` e logo depois a mensagem, agora so a mensagem (uma vez).
 - Showcase de `SgStepperInput`: os exemplos somente leitura, desabilitado e com erro ganham `ariaLabel` (eram falados sem nome; o componente ja suportava a prop).
 
 ### Decisoes de acessibilidade do grupo h (P210.F3.T1, decisoes do dono de 2026-12-17)

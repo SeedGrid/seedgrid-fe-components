@@ -54,6 +54,7 @@ export function SgInputCPFCNPJ(props: SgInputCPFCNPJProps) {
     validateOnBlur,
     error,
     validation,
+    onValidation: _onValidation,
     validateWithPublicaCnpj,
     publicaCnpjErrorMessage,
     publicaCnpjFetch,
@@ -64,26 +65,32 @@ export function SgInputCPFCNPJ(props: SgInputCPFCNPJProps) {
   const [internalError, setInternalError] = React.useState<string | null>(null);
   const lastValidatedCnpjRef = React.useRef<string | null>(null);
   const lastPublicaFoundRef = React.useRef<boolean | null>(null);
+  const inFlightRef = React.useRef<{ digits: string; display: boolean } | null>(null);
 
   const runValidation = React.useCallback(
-    (value: string) => {
+    (value: string, display: boolean = true) => {
+      // P210.L: erro NOVO so aparece ao sair do campo (display=false durante a digitacao); o leitor de tela
+      // fala o role=alert inserido no blur, nao o inserido a cada tecla (engolido pelo eco do caractere).
+      const publish = (message: string | null) => {
+        if (message === null || display) setInternalError(message);
+        props.onValidation?.(message);
+      };
       const raw = onlyAlnumUpper(value);
+      // P210.L: valor mudou com consulta em andamento: a resposta antiga sera descartada.
+      if (inFlightRef.current && inFlightRef.current.digits !== onlyDigits(raw)) inFlightRef.current = null;
       if (!raw && !required) {
-        setInternalError(null);
-        props.onValidation?.(null);
+        publish(null);
         return;
       }
       if (!raw && required) {
         const message = requiredMessage ?? t(i18n, "components.inputs.required");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (validation) {
         const message = validation(value);
         if (message) {
-          setInternalError(message);
-          props.onValidation?.(message);
+          publish(message);
           return;
         }
       }
@@ -92,30 +99,25 @@ export function SgInputCPFCNPJ(props: SgInputCPFCNPJProps) {
         const digits = onlyDigits(value);
         if (digits.length !== 11) {
           const message = lengthMessage ?? t(i18n, "components.inputs.cpf.length");
-          setInternalError(message);
-          props.onValidation?.(message);
+          publish(message);
           return;
         }
         if (!isValidCpf(value)) {
           const message = invalidMessage ?? t(i18n, "components.inputs.cpf.invalid");
-          setInternalError(message);
-          props.onValidation?.(message);
+          publish(message);
           return;
         }
-        setInternalError(null);
-        props.onValidation?.(null);
+        publish(null);
         return;
       }
       if (raw.length !== 14) {
         const message = lengthMessage ?? t(i18n, "components.inputs.cnpj.length");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (!isValidCnpj(value)) {
         const message = invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (validateWithPublicaCnpj && !/[A-Z]/.test(raw)) {
@@ -124,37 +126,49 @@ export function SgInputCPFCNPJ(props: SgInputCPFCNPJProps) {
           const message = publicaCnpjErrorMessage ?? invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
           if (lastValidatedCnpjRef.current === digits) {
             if (lastPublicaFoundRef.current === false) {
-              setInternalError(message);
-              props.onValidation?.(message);
+              publish(message);
             } else {
-              setInternalError(null);
-              props.onValidation?.(null);
+              publish(null);
             }
             return;
           }
+          // P210.L: blur antes da resposta nao dispara 2a consulta; so promove o resultado a "exibir".
+          if (inFlightRef.current?.digits === digits) {
+            inFlightRef.current.display = inFlightRef.current.display || display;
+            if (display) setInternalError(null);
+            return;
+          }
+          const flight = { digits, display };
+          if (display) setInternalError(null);
+          inFlightRef.current = flight;
           void (async () => {
+            const publishNow = (m: string | null) => {
+              if (m === null || flight.display) setInternalError(m);
+              props.onValidation?.(m);
+            };
             try {
               const checker = publicaCnpjFetch ?? defaultPublicaCnpjFetch;
               const data = await checker(digits);
+              if (inFlightRef.current !== flight) return;
               lastValidatedCnpjRef.current = digits;
               lastPublicaFoundRef.current = Boolean(data);
               onPublicaCnpjResult?.(data);
               if (!data) {
-                setInternalError(message);
-                props.onValidation?.(message);
+                publishNow(message);
                 return;
               }
             } catch (err) {
+              if (inFlightRef.current !== flight) return;
               onPublicaCnpjError?.(err);
+            } finally {
+              if (inFlightRef.current === flight) inFlightRef.current = null;
             }
-            setInternalError(null);
-            props.onValidation?.(null);
+            publishNow(null);
           })();
           return;
         }
       }
-      setInternalError(null);
-      props.onValidation?.(null);
+      publish(null);
     },
     [
       i18n,
@@ -172,18 +186,19 @@ export function SgInputCPFCNPJ(props: SgInputCPFCNPJProps) {
     ]
   );
 
+  const shouldValidateOnBlur = validateOnBlur ?? true;
+
   const inputProps = {
     ...rest.inputProps,
     inputMode: rest.inputProps?.inputMode ?? "text",
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       event.target.value = maskCpfCnpj(event.target.value);
-      runValidation(event.currentTarget.value);
+      runValidation(event.currentTarget.value, !shouldValidateOnBlur || internalError !== null);
       rest.inputProps?.onChange?.(event);
     }
   };
 
   const onBlur = inputProps.onBlur;
-  const shouldValidateOnBlur = validateOnBlur ?? true;
 
   return (
     <SgValueMaskContext.Provider value={{ mask: maskCpfCnpj }}>
@@ -192,6 +207,7 @@ export function SgInputCPFCNPJ(props: SgInputCPFCNPJProps) {
         maxLength={rest.maxLength ?? 18}
         error={resolveFieldError(error, internalError ?? undefined)}
         onClear={() => {
+          inFlightRef.current = null;
           setInternalError(null);
           props.onValidation?.(null);
           rest.onClear?.();
