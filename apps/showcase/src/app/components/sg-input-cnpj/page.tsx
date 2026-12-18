@@ -173,7 +173,8 @@ export default function SgInputCNPJPage() {
       { id: "exemplo-14", label: `14) ${t(i18n, "showcase.common.sections.labelPosition.title")}` },
       { id: "exemplo-15", label: `15) ${t(i18n, "showcase.common.sections.formControl.title")}` },
       { id: "exemplo-16", label: `16) ${t(i18n, "showcase.common.sections.formRegister.title")}` },
-      { id: "exemplo-17", label: "17) Playground" }
+      { id: "exemplo-17", label: `17) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}` },
+      { id: "exemplo-18", label: "18) Playground" }
     ],
     [i18n.locale]
   );
@@ -553,7 +554,32 @@ export default function SgInputCNPJPage() {
         <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-cnpj/samples/formulario-register.tsx.sample" />
       </Section>
 
-      <Section id="exemplo-17" title="17) Playground" description={t(i18n, "showcase.common.playground.description")}>
+      <Section
+        id="exemplo-17"
+        title={`17) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}`}
+        description={t(i18n, "showcase.common.sections.validateOnBlur.description")}
+      >
+        <div className="w-80">
+          <SgInputCNPJ
+            id="demo-validate-on-blur-default"
+            label={t(i18n, "showcase.common.labels.validateOnBlurDefault")}
+            hintText={t(i18n, "showcase.component.cnpj.labels.cnpjHint")}
+            inputProps={{}}
+          />
+        </div>
+        <div className="w-80">
+          <SgInputCNPJ
+            id="demo-validate-on-blur-off"
+            label={t(i18n, "showcase.common.labels.validateOnBlurOff")}
+            hintText={t(i18n, "showcase.component.cnpj.labels.cnpjHint")}
+            validateOnBlur={false}
+            inputProps={{}}
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-cnpj/samples/validar-no-blur.tsx.sample" />
+      </Section>
+
+      <Section id="exemplo-18" title="18) Playground" description={t(i18n, "showcase.common.playground.description")}>
         <SgPlayground
           title="SgInputCNPJ Playground"
           interactive

@@ -21,7 +21,7 @@ export const sgMeta: SgMetaV0 = {
     { name: "required", type: "boolean", default: false, description: "Marca o campo como obrigatório.", semanticRole: "validation", bindable: true },
     { name: "lengthMessage", type: "string", description: "Mensagem para comprimento inválido.", semanticRole: "validation", bindable: true },
     { name: "invalidMessage", type: "string", description: "Mensagem para documento inválido.", semanticRole: "validation", bindable: true },
-    { name: "validateOnBlur", type: "boolean", default: true, description: "Executa validação no blur.", semanticRole: "behavior", bindable: true },
+    { name: "validateOnBlur", type: "boolean", default: true, description: "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita.", semanticRole: "behavior", bindable: true },
     { name: "validateWithPublicaCnpj", type: "boolean", default: false, description: "Confirma na base publica que o CNPJ numérico existe.", semanticRole: "behavior", bindable: true },
     { name: "publicaCnpjErrorMessage", type: "string", description: "Mensagem quando a base publica não encontra o CNPJ.", semanticRole: "validation", bindable: true },
     { name: "publicaCnpjFetch", type: "(cnpj: string) => Promise<unknown | null>", description: "Consulta injetável (padrão publica.cnpj.ws).", semanticRole: "behavior", bindable: false },

@@ -173,7 +173,8 @@ export default function SgInputCpfCnpjPage() {
       { id: "exemplo-13", label: `13) ${t(i18n, "showcase.component.cpfcnpj.sections.publica.title")}` },
       { id: "exemplo-14", label: `14) ${t(i18n, "showcase.common.sections.formControl.title")}` },
       { id: "exemplo-15", label: `15) ${t(i18n, "showcase.common.sections.formRegister.title")}` },
-      { id: "exemplo-16", label: "16) Playground" }
+      { id: "exemplo-16", label: `16) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}` },
+      { id: "exemplo-17", label: "17) Playground" }
     ],
     [i18n.locale]
   );
@@ -547,7 +548,32 @@ export default function SgInputCpfCnpjPage() {
         <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-cpf-cnpj/samples/formulario-register.tsx.sample" />
       </Section>
 
-      <Section id="exemplo-16" title="16) Playground" description={t(i18n, "showcase.common.playground.description")}>
+      <Section
+        id="exemplo-16"
+        title={`16) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}`}
+        description={t(i18n, "showcase.common.sections.validateOnBlur.description")}
+      >
+        <div className="w-80">
+          <SgInputCPFCNPJ
+            id="demo-validate-on-blur-default"
+            label={t(i18n, "showcase.common.labels.validateOnBlurDefault")}
+            hintText={t(i18n, "showcase.component.cpfcnpj.labels.documentHint")}
+            inputProps={{}}
+          />
+        </div>
+        <div className="w-80">
+          <SgInputCPFCNPJ
+            id="demo-validate-on-blur-off"
+            label={t(i18n, "showcase.common.labels.validateOnBlurOff")}
+            hintText={t(i18n, "showcase.component.cpfcnpj.labels.documentHint")}
+            validateOnBlur={false}
+            inputProps={{}}
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-cpf-cnpj/samples/validar-no-blur.tsx.sample" />
+      </Section>
+
+      <Section id="exemplo-17" title="17) Playground" description={t(i18n, "showcase.common.playground.description")}>
         <SgPlayground
           title="SgInputCPFCNPJ Playground"
           interactive

@@ -2073,6 +2073,12 @@
   ],
   "SgDatatable": [
     {
+      "name": "ariaLabel",
+      "type": "string",
+      "required": false,
+      "description": "Nome acessível (aria-label) da lista de cartões selecionáveis (`role=listbox`, só com `selectionMode` e em cartões).\nOmitido: usa o título da tabela (`title`/`groupBoxProps.title`); sem título, a lista fica sem nome."
+    },
+    {
       "name": "className",
       "type": "string",
       "required": false
