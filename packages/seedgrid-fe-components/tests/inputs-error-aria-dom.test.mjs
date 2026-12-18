@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 import React from "react";
-import { setupDomHarness, flushDom, dispatchInput } from "./dom-harness.mjs";
+import { setupDomHarness, flushDom, dispatchInput, dispatchFocus, dispatchBlur } from "./dom-harness.mjs";
 
 // P210.F2.T0 - erro de validacao acessivel no SgInputText base e nos herdeiros:
 // input com aria-invalid e aria-describedby apontando para o texto de erro, que tem id estavel e role="alert".
@@ -133,7 +133,11 @@ test("SgInputCPF herda o erro acessivel do SgInputText", async () => {
   try {
     await harness.render(React.createElement(SgInputCPF, { id: "cpf", label: "CPF", lengthMessage: "CPF incompleto" }));
     await flushDom();
-    await dispatchInput(harness.document.querySelector("input#cpf"), "123");
+    const cpf = harness.document.querySelector("input#cpf");
+    await dispatchFocus(cpf);
+    await dispatchInput(cpf, "123");
+    // P210.K: o erro novo do CPF aparece ao sair do campo (blur), nao a cada tecla.
+    await dispatchBlur(cpf);
     await flushDom();
     assertAccessibleError(harness.document, "cpf", /CPF incompleto/);
   } finally {

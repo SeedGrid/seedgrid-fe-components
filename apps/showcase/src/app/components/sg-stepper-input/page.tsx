@@ -95,8 +95,8 @@ import { SgPlayground } from "@seedgrid/fe-playground";
 export default function Example() {
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <SgStepperInput id="stepper-readonly" minValue={0} maxValue={10} value={7} readOnly />
-      <SgStepperInput id="stepper-disabled" minValue={0} maxValue={10} value={4} enabled={false} />
+      <SgStepperInput id="stepper-readonly" ariaLabel="Quantidade somente leitura" minValue={0} maxValue={10} value={7} readOnly />
+      <SgStepperInput id="stepper-disabled" ariaLabel="Quantidade desabilitada" minValue={0} maxValue={10} value={4} enabled={false} />
     </div>
   );
 }`;
@@ -212,9 +212,9 @@ export default function SgStepperInputPage() {
 
         <Section title={t(i18n, `${K}.section3Title`)} description={t(i18n, `${K}.section3Description`)}>
           <div className="flex flex-wrap items-center gap-4">
-            <SgStepperInput id="stepper-readonly" minValue={0} maxValue={10} value={7} readOnly />
-            <SgStepperInput id="stepper-disabled" minValue={0} maxValue={10} value={4} enabled={false} />
-            <SgStepperInput id="stepper-error" minValue={0} maxValue={10} error={t(i18n, `${K}.errorMinOne`)} />
+            <SgStepperInput id="stepper-readonly" ariaLabel={t(i18n, `${K}.ariaLabelReadonly`)} minValue={0} maxValue={10} value={7} readOnly />
+            <SgStepperInput id="stepper-disabled" ariaLabel={t(i18n, `${K}.ariaLabelDisabled`)} minValue={0} maxValue={10} value={4} enabled={false} />
+            <SgStepperInput id="stepper-error" ariaLabel={t(i18n, `${K}.ariaLabelError`)} minValue={0} maxValue={10} error={t(i18n, `${K}.errorMinOne`)} />
           </div>
           <CodeBlock sampleFile="apps/showcase/src/app/components/sg-stepper-input/samples/read-only-e-disabled.tsx.sample" />
         </Section>

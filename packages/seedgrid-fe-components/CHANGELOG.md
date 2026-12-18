@@ -2,6 +2,12 @@
 
 ## Nao publicado
 
+### Achados do NVDA (Guidepup) de 2026-12-17 (P210.K)
+
+- `SgInputCPF`: o erro NOVO (incompleto/invalido) so aparece ao sair do campo (blur), nao a cada tecla; o `role="alert"` inserido durante a digitacao era engolido pelo eco do caractere e o NVDA nao falava "CPF invalido" ao tabular. **Mudanca de comportamento VISIVEL:** testes e2e que leem o erro durante a digitacao quebram (agora e preciso sair do campo); `validateOnBlur={false}` devolve o comportamento antigo (erro a cada tecla). Erro ja exibido continua atualizando/limpando na hora e `onValidation` segue a cada tecla. **Limitacao:** Enter/submit sem sair do campo nao mostra o erro do CPF (o componente nao conhece o form; valide no submit, ou use `validateOnBlur={false}`). Os demais campos mascarados (CNPJ, CPF/CNPJ, telefone, CEP...) mantem o comportamento anterior. Testes novos: `tests/p210-k-announce-dom.test.mjs`.
+- `SgInputCPF`: `onValidation` deixa de ser repassado ao `SgInputText`; no blur o consumidor recebia `null` e logo depois a mensagem, agora so a mensagem (uma vez).
+- Showcase de `SgStepperInput`: os exemplos somente leitura, desabilitado e com erro ganham `ariaLabel` (eram falados sem nome; o componente ja suportava a prop).
+
 ### Decisoes de acessibilidade do grupo h (P210.F3.T1, decisoes do dono de 2026-12-17)
 
 - **Aviso (CEP):** o `SgInputPostalCode` volta a NAO enviar o placeholder do pais (`00000-000`) ao `<input>`: a nota do grupo g (o placeholder visivel com `labelPosition` diferente de `float`) fica **revogada**; o placeholder e o de antes (o do consumidor, ou o rotulo no modo flutuante). A dica de formato `sr-only` (`<id>-format`, por `aria-describedby`) continua.
