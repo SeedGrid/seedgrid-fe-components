@@ -50,18 +50,50 @@ export function useRovingListbox(items: RovingItem[], selectedKeys: Set<string |
     }
   });
 
-  const restoreFocusTo = React.useCallback((key: string | number) => {
-    restoreKeyRef.current = key;
-    setActiveKey(key);
-    setTimeout(() => {
-      if (restoreKeyRef.current === key) restoreKeyRef.current = null;
-    }, 2000);
+  const cancelRef = React.useRef<(() => void) | null>(null);
+
+  // Encerra a pendencia: limpa a chave, o timer e os ouvidores do documento (um por chamada; a chamada nova
+  // cancela a anterior, entao dois Ctrl+seta seguidos nao zeram a chave do segundo).
+  const clearPending = React.useCallback(() => {
+    cancelRef.current?.();
+    cancelRef.current = null;
+    restoreKeyRef.current = null;
   }, []);
 
-  const onItemFocus = React.useCallback((key: string | number) => {
-    if (restoreKeyRef.current !== null && restoreKeyRef.current !== key) restoreKeyRef.current = null;
+  const restoreFocusTo = React.useCallback((key: string | number) => {
+    cancelRef.current?.();
+    restoreKeyRef.current = key;
     setActiveKey(key);
-  }, []);
+    const doc = listRef.current?.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+    const token = key;
+    const timer = setTimeout(() => {
+      if (restoreKeyRef.current === token) clearPending();
+    }, 2000);
+    // O usuario tomou o foco/clique: a pendencia deixa de valer (nao devolve o foco depois).
+    const onUserInput = (event: Event) => {
+      if (event.type === "focusin") {
+        const target = event.target as Node | null;
+        if (target && listRef.current?.contains(target)) return;
+      }
+      clearPending();
+    };
+    doc?.addEventListener("pointerdown", onUserInput, true);
+    doc?.addEventListener("mousedown", onUserInput, true);
+    doc?.addEventListener("focusin", onUserInput, true);
+    cancelRef.current = () => {
+      clearTimeout(timer);
+      doc?.removeEventListener("pointerdown", onUserInput, true);
+      doc?.removeEventListener("mousedown", onUserInput, true);
+      doc?.removeEventListener("focusin", onUserInput, true);
+    };
+  }, [clearPending]);
+
+  React.useEffect(() => () => clearPending(), [clearPending]);
+
+  const onItemFocus = React.useCallback((key: string | number) => {
+    if (restoreKeyRef.current !== null && restoreKeyRef.current !== key) clearPending();
+    setActiveKey(key);
+  }, [clearPending]);
 
   const neighbor = React.useCallback((from: number, delta: 1 | -1) => {
     for (let index = from + delta; index >= 0 && index < items.length; index += delta) {

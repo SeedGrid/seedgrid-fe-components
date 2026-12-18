@@ -537,7 +537,7 @@ function SgPickListBase(props: SgPickListProps, imperativeRef?: React.ForwardedR
                 }}
                 onDragEnd={() => setDragState(null)}
                 className={cn(
-                  "flex w-full list-none items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--sg-ring))] px-3 py-2 text-left text-sm",
+                  "flex w-full list-none select-none items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--sg-ring))] px-3 py-2 text-left text-sm",
                   selectedItem
                     ? "bg-[rgb(var(--sg-primary-100))] ring-1 ring-[rgb(var(--sg-primary-300))]"
                     : "bg-[rgb(var(--sg-input-bg,var(--sg-surface)))] hover:bg-[rgb(var(--sg-primary-50))]",

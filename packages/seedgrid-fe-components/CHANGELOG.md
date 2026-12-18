@@ -12,6 +12,10 @@
   - Assimetria: Shift+Cima/Baixo estende a selecao so no `SgOrderList`; o `SgPickList` nao tem Shift+seta (Espaco/Enter alternam).
   - Mantidos: clique, duplo clique do PickList, arrastar, `aria-multiselectable`, nomes dos listbox, botoes de mover/transferir; no OrderList, Ctrl+Cima/Baixo/Home/End reordenam e o foco segue o item movido (inclusive com `value` controlado atualizado em outro tick). Foco apos transferir item no PickList cai no body (ja era assim; pendente).
   - **Divergencia com o Flutter (registrar, nao alterado aqui):** o `seedgrid_components` nao tem roving nem setas com selecao acompanhando o foco; o `front-componentes-flutter` deve decidir se espelha.
+  - Item desabilitado continua focavel por clique (`tabIndex=-1` e `onFocus`), mas clique, selecao e duplo clique ficam bloqueados; ele fica fora das setas e do Tab.
+  - O texto dos itens nao e selecionavel (`select-none`), como ja era nos botoes antigos: Shift+clique e duplo clique nao realcam texto.
+  - A devolucao do foco apos Ctrl+seta termina quando o usuario clica ou foca outra coisa, em 2s, ou ao desmontar.
+  - `package.json`/versao: nao alterados; ficam a criterio do publicador.
 - Testes: `slider-groups-lists-aria-dom.test.mjs` tinha dois testes que exigiam `li role="none"` nos itens; foram reescritos (agora `option`; `none` so na mensagem de vazio e na area de soltar) porque a estrutura mudou de proposito. Testes novos: `p210-m-listbox-roving-dom`, `p210-m-qa-extra-dom`.
 
 ### SgInputOTP: autoFocus (P210.N)

@@ -476,7 +476,7 @@ function SgOrderListBase(
                 onDrop={(event) => handleDrop(event, index)}
                 onDragEnd={clearDragState}
                 className={cn(
-                  "group flex w-full list-none outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--sg-ring))] items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-all",
+                  "group flex w-full list-none select-none outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--sg-ring))] items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-all",
                   isItemSelected
                     ? "bg-[rgb(var(--sg-primary-100))] text-[rgb(var(--sg-text))] ring-1 ring-[rgb(var(--sg-primary-300))]"
                     : "bg-[rgb(var(--sg-input-bg,var(--sg-surface)))] text-[rgb(var(--sg-text))] hover:bg-[rgb(var(--sg-primary-50))]",
