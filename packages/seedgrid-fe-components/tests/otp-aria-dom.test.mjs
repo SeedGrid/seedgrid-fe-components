@@ -118,3 +118,42 @@ test("sair com o codigo completo nao anuncia faltantes; sair sem ter interagido 
     harness.restore();
   }
 });
+
+// P210.N - autoFocus: foca o 1o slot vazio ao montar; padrao false nao rouba o foco.
+test("autoFocus: ao montar o foco vai para o slot 0; sem autoFocus o foco nao muda", async () => {
+  const harness = setupDomHarness();
+  try {
+    await harness.render(React.createElement(SgInputOTP, { id: "otp", label: "Codigo", autoFocus: true }));
+    await flushDom();
+    assert.ok(slots(harness).indexOf(harness.document.activeElement) === 0, "slot 0 focado");
+  } finally {
+    harness.restore();
+  }
+  const h2 = setupDomHarness();
+  try {
+    await h2.render(React.createElement(SgInputOTP, { id: "otp", label: "Codigo" }));
+    await flushDom();
+    assert.ok(slots(h2).indexOf(h2.document.activeElement) === -1, "padrao nao foca nenhum slot");
+  } finally {
+    h2.restore();
+  }
+});
+
+test("autoFocus com digitos: foca o primeiro slot vazio; desabilitado nao foca", async () => {
+  const harness = setupDomHarness();
+  try {
+    await harness.render(React.createElement(SgInputOTP, { id: "otp", label: "Codigo", autoFocus: true, defaultValue: "12" }));
+    await flushDom();
+    assert.ok(slots(harness).indexOf(harness.document.activeElement) === 2, "foca o primeiro slot vazio (indice 2)");
+  } finally {
+    harness.restore();
+  }
+  const h2 = setupDomHarness();
+  try {
+    await h2.render(React.createElement(SgInputOTP, { id: "otp", label: "Codigo", autoFocus: true, enabled: false }));
+    await flushDom();
+    assert.ok(slots(h2).indexOf(h2.document.activeElement) === -1, "desabilitado nao foca nenhum slot");
+  } finally {
+    h2.restore();
+  }
+});

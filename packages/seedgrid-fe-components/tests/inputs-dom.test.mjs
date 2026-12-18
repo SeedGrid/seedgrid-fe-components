@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import React from "react";
 import { act } from "react";
 import { useForm } from "react-hook-form";
-import { setupDomHarness, flushDom, dispatchMouse, dispatchInput } from "./dom-harness.mjs";
+import { setupDomHarness, flushDom, dispatchMouse, dispatchInput, dispatchBlur } from "./dom-harness.mjs";
 
 const require = createRequire(import.meta.url);
 const Module = require("node:module");
@@ -1267,12 +1267,14 @@ test("SgInputCPFCNPJ consults the public CNPJ base when validateWithPublicaCnpj 
 test("SgInputCPFCNPJ shows publicaCnpjErrorMessage when the public base does not find the CNPJ", async () => {
   const harness = setupDomHarness();
   const results = [];
+  const seenValidation = [];
   try {
     await harness.render(
       React.createElement(SgInputCPFCNPJ, {
         id: "cpfcnpj-publica",
         label: "Document",
         validateWithPublicaCnpj: true,
+        onValidation: (m) => seenValidation.push(m),
         publicaCnpjErrorMessage: "CNPJ not found",
         publicaCnpjFetch: async () => null,
         onPublicaCnpjResult: (data) => results.push(data)
@@ -1281,7 +1283,13 @@ test("SgInputCPFCNPJ shows publicaCnpjErrorMessage when the public base does not
     await flushDom();
     await typeCpfCnpj(harness, "05952365000130");
     assert.deepEqual(results, [null]);
+    // P210.L: o erro novo so aparece ao sair do campo; onValidation chega uma vez, com a mensagem.
+    await dispatchBlur(harness.document.querySelector("input#cpfcnpj-publica"));
+    await flushDom();
     assert.ok(harness.document.body.textContent.includes("CNPJ not found"));
+    // a mesma mensagem pode chegar na resposta da consulta e de novo no blur (cache); nunca o null espurio do SgInputText.
+    assert.ok(seenValidation.length >= 1 && seenValidation[0] !== null, "nenhum null antes da primeira mensagem");
+    assert.ok(seenValidation.at(-1) === "CNPJ not found", "ultima onValidation e a mensagem");
   } finally {
     harness.restore();
   }

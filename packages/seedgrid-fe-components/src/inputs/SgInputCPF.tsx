@@ -31,61 +31,64 @@ function onlyDigits(value: string) {
 
 export function SgInputCPF(props: SgInputCPFProps) {
   const i18n = useComponentsI18n();
-  const { required, requiredMessage, lengthMessage, invalidMessage, validateOnBlur, error, validation, ...rest } = props;
+  // onValidation fica so aqui: repassado ao SgInputText, o consumidor recebia `null` (validacao interna do SgInputText)
+  // e depois a mensagem (a do CPF) a cada blur.
+  const { required, requiredMessage, lengthMessage, invalidMessage, validateOnBlur, error, validation, onValidation: _onValidation, ...rest } = props;
   const [internalError, setInternalError] = React.useState<string | null>(null);
 
   const runValidation = React.useCallback(
-    (value: string) => {
+    (value: string, display: boolean = true) => {
+      // P210.K: erro NOVO so aparece ao sair do campo (display=false durante a digitacao); o leitor de tela
+      // fala o role=alert inserido no blur, e nao o inserido a cada tecla (engolido pelo eco do caractere).
+      const publish = (message: string | null) => {
+        if (message === null || display) setInternalError(message);
+        props.onValidation?.(message);
+      };
       const digits = onlyDigits(value);
       if (!digits && !required) {
-        setInternalError(null);
-        props.onValidation?.(null);
+        publish(null);
         return;
       }
       if (!digits && required) {
         const message = requiredMessage ?? t(i18n, "components.inputs.required");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (validation) {
         const message = validation(value);
         if (message) {
-          setInternalError(message);
-          props.onValidation?.(message);
+          publish(message);
           return;
         }
       }
       if (digits.length !== 11) {
         const message = lengthMessage ?? t(i18n, "components.inputs.cpf.length");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
       if (!isValidCpf(value)) {
         const message = invalidMessage ?? t(i18n, "components.inputs.cpf.invalid");
-        setInternalError(message);
-        props.onValidation?.(message);
+        publish(message);
         return;
       }
-      setInternalError(null);
-      props.onValidation?.(null);
+      publish(null);
     },
     [i18n, required, requiredMessage, lengthMessage, invalidMessage, validation, props]
   );
+
+  const shouldValidateOnBlur = validateOnBlur ?? true;
 
   const inputProps = {
     ...rest.inputProps,
     inputMode: rest.inputProps?.inputMode ?? "numeric",
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       event.target.value = maskCpf(event.target.value);
-      runValidation(event.currentTarget.value);
+      runValidation(event.currentTarget.value, !shouldValidateOnBlur || internalError !== null);
       rest.inputProps?.onChange?.(event);
     }
   };
 
   const onBlur = inputProps.onBlur;
-  const shouldValidateOnBlur = validateOnBlur ?? true;
 
   return (
     <SgValueMaskContext.Provider value={{ mask: maskCpf }}>

@@ -42,39 +42,39 @@ export function SgInputEmail(props: Readonly<SgInputEmailProps>) {
   const [hasInteracted, setHasInteracted] = React.useState(false);
 
   const runValidation = React.useCallback(
-    (value: string) => {
+    (value: string, display: boolean = true) => {
+      // P210.L: erro NOVO so aparece ao sair do campo (display=false durante a digitacao); o leitor de tela
+      // fala o role=alert inserido no blur, nao o inserido a cada tecla (engolido pelo eco do caractere).
+      const publish = (message: string | null) => {
+        if (message === null || display) setInternalError(message);
+        onValidation?.(message);
+      };
       if (!value && !required) {
-        setInternalError(null);
-        onValidation?.(null);
+        publish(null);
         return;
       }
       if (!value && required) {
         const message = requiredMessage ?? t(i18n, "components.inputs.required");
-        setInternalError(message);
-        onValidation?.(message);
+        publish(message);
         return;
       }
       const customMessage = validation?.(value) ?? null;
       if (customMessage) {
-        setInternalError(customMessage);
-        onValidation?.(customMessage);
+        publish(customMessage);
         return;
       }
       if (!isValidEmail(value)) {
         const message = invalidMessage ?? t(i18n, "components.inputs.email.invalid");
-        setInternalError(message);
-        onValidation?.(message);
+        publish(message);
         return;
       }
       if ((blockFakeMail ?? true) && isBlockedEmailDomain(value, blockedEmailDomains)) {
         const message = t(i18n, "components.inputs.email.tempInvalid");
-        setInternalError(message);
-        onValidation?.(message);
+        publish(message);
         return;
       }
       const message = null;
-      setInternalError(message);
-      onValidation?.(message);
+      publish(message);
     },
     [
       blockedEmailDomains,
@@ -92,7 +92,7 @@ export function SgInputEmail(props: Readonly<SgInputEmailProps>) {
     ...inputProps,
     onChange: (event) => {
       setHasInteracted(true);
-      runValidation(event.currentTarget.value);
+      runValidation(event.currentTarget.value, !(validateOnBlur ?? true) || internalError !== null);
       inputProps?.onChange?.(event);
     },
     onBlur: (event) => {

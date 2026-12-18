@@ -2,6 +2,31 @@
 
 ## Nao publicado
 
+### Campos validados: erro novo so no blur (P210.K e P210.L, achados do NVDA)
+
+- **mudanca de comportamento** em `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail`: o erro NOVO (incompleto/invalido/obrigatorio) so aparece ao sair do campo (blur), nao a cada tecla. O `role="alert"` inserido durante a digitacao era engolido pelo eco do caractere e o NVDA nao falava o erro ao tabular. Erro ja exibido continua atualizando/limpando a cada tecla, e `onValidation` segue a cada tecla. `validateOnBlur={false}` devolve o comportamento antigo (erro a cada tecla).
+- Testes e2e que leem o erro durante a digitacao quebram: agora e preciso sair do campo (blur). **Limitacao:** Enter/submit sem sair do campo nao mostra o erro (o componente nao conhece o form; valide no submit ou use `validateOnBlur={false}`).
+- `onValidation` de CPF, CNPJ, CPF/CNPJ, telefone e CEP deixa de ser repassado ao `SgInputText`: o consumidor deixa de receber o `null` da validacao interna do `SgInputText` antes da mensagem; recebe a mensagem sem o `null` espurio do `SgInputText`; no caminho assincrono (publicaCnpj, ViaCEP) a mesma mensagem pode chegar na resposta e de novo no blur (1 `role=alert` no DOM) (o `SgInputEmail` ja consumia sozinho).
+- Consulta externa (`validateWithPublicaCnpj`, `validateWithViaCep`): sair do campo antes da resposta nao dispara uma segunda consulta (ref "em andamento"); o resultado da consulta em curso passa a ser exibido.
+- **Correcao de comportamento (consulta externa):** em `SgInputCNPJ`, `SgInputCPFCNPJ` (`validateWithPublicaCnpj`) e `SgInputPostalCode` (`validateWithViaCep`), a resposta tardia de um valor antigo deixa de sobrescrever o estado do valor atual (o resultado e descartado se o valor mudou ou o campo foi limpo); com um erro antigo exibido, digitar um valor valido limpa o erro enquanto a consulta esta pendente.
+- **LIMITACAO CONHECIDA (decisao do dono, nao muda agora):** a validacao de CPF, CNPJ, CPF/CNPJ, telefone, CEP e e-mail so roda na digitacao (`onChange`) e ao sair do campo (`onBlur`). Atribuir o `value` por codigo, `reset()` de formulario ou carregar um registro para edicao NAO revalida nem consulta servicos externos (publicaCnpj/ViaCEP), e um erro ja exibido permanece ate o proximo blur ou tecla. Se o `value` for trocado por fora durante a consulta, a resposta antiga ainda pode gravar o cache/mostrar erro.
+- Ao limpar o erro antigo com a consulta pendente, `onValidation` NAO e chamado: o consumidor mantem a mensagem antiga ate a resposta chegar. O `onClear` zerar o ref de consulta e redundancia de seguranca (o `onChange("")` ja zera).
+- **Divergencia de paridade com o Flutter:** o `seedgrid_components` valida e exibe o erro a cada tecla; o React agora exibe o erro novo so no blur. Nao alterado no Flutter nem em `DIVERGENCES.md` (a documentar).
+- **Nao provado:** a fala real do NVDA nestes campos (so o DOM: alerta inserido no blur, uma vez) e navegadores reais alem do Chrome headless; o precedente do erro externo (`error`) difere entre os campos (`resolveFieldError` vs `error ?? internalError`) e nao foi alterado.
+- Testes novos: `tests/p210-l-announce-dom.test.mjs`, `tests/p210-l-qa-borders-dom.test.mjs`, `tests/p210-l-async-extern-dom.test.mjs`.
+### SgInputOTP: autoFocus (P210.N)
+
+- Defeito: o OTP nao tinha prop de autofoco (so o `inputProps.autoFocus` nao documentado, que focava sempre o slot 0, mesmo com digitos); ao abrir a tela era preciso clicar. Prop nova `autoFocus` (padrao `false`): ao montar foca o primeiro slot vazio (ultimo se ja completo; nao foca se desabilitado/somente leitura). Showcase `otp-basic` usa `autoFocus`.
+- **Mudanca de comportamento:** quem usava `inputProps.autoFocus` com valor preenchido agora cai no primeiro slot vazio (antes: slot 0); a logica e a mesma da prop de topo.
+- Consumidor alterado: o scaffold `seedgrid-fe-security` (tela 2FA, `auth/2fa/verify`) passa a usar `autoFocus`. As telas de signup e self-enter nao foram alteradas.
+- **Limitacao:** valor controlado que chega depois da montagem nao reposiciona o foco (o foco e decidido uma vez, na montagem).
+- Deriva de manifesto: o build tambem gera `SgDatatable.ariaLabel` (ja existente em c8d69ee) em `generated-props.json`; nao entra neste commit.
+- Testes: `tests/otp-aria-dom.test.mjs` e `tests/otp-autofocus-p210-n-borders-dom.test.mjs` (bordas: valor inicial, desabilitado/readOnly, inputProps, remontagem).
+
+### Achados do NVDA (Guidepup) de 2026-12-17 (P210.K)
+
+- Showcase de `SgStepperInput`: os exemplos somente leitura, desabilitado e com erro ganham `ariaLabel` (eram falados sem nome; o componente ja suportava a prop).
+
 ### Decisoes de acessibilidade do grupo h (P210.F3.T1, decisoes do dono de 2026-12-17)
 
 - **Aviso (CEP):** o `SgInputPostalCode` volta a NAO enviar o placeholder do pais (`00000-000`) ao `<input>`: a nota do grupo g (o placeholder visivel com `labelPosition` diferente de `float`) fica **revogada**; o placeholder e o de antes (o do consumidor, ou o rotulo no modo flutuante). A dica de formato `sr-only` (`<id>-format`, por `aria-describedby`) continua.

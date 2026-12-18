@@ -50,6 +50,8 @@ export type SgInputOTPProps = RhfFieldProps & {
     ref?: React.Ref<HTMLInputElement>;
   };
   width?: number | string;
+  /** Foca o primeiro slot vazio ao montar (padrao false; evita roubar foco de leitor de tela). */
+  autoFocus?: boolean;
   enabled?: boolean;
   readOnly?: boolean;
   required?: boolean;
@@ -244,6 +246,7 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
     separatorClassName,
     inputProps,
     width,
+    autoFocus: autoFocusProp,
     enabled = true,
     readOnly = false,
     required = false,
@@ -327,6 +330,18 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
       return areSlotValuesEqual(prev, next) ? prev : next;
     });
   }, [makeSlotValues, value]);
+
+  // autoFocus: ao montar, foca o 1o slot vazio (ou o ultimo, se ja completo). Efeito (nao o atributo nativo)
+  // para respeitar valor inicial, disabled e readOnly.
+  const shouldAutoFocus = autoFocusProp ?? slotAutoFocus ?? false;
+  React.useEffect(() => {
+    if (!shouldAutoFocus || enabled === false || inputDisabled || readOnly || inputReadOnly) return;
+    const values = slotValuesRef.current;
+    const firstEmpty = values.findIndex((v) => !v);
+    const node = slotRefs.current[firstEmpty === -1 ? values.length - 1 : firstEmpty];
+    node?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const focusSlot = React.useCallback(
     (requestedIndex: number) => {
@@ -715,7 +730,6 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
               value={slotValue}
               maxLength={1}
               autoComplete={slotIndex === 0 ? slotAutoComplete ?? "one-time-code" : "off"}
-              autoFocus={slotIndex === 0 ? slotAutoFocus : false}
               inputMode={computedInputMode}
               pattern={computedPattern}
               className={`${mergedSlotClass} ${slotShapeClass}`}
