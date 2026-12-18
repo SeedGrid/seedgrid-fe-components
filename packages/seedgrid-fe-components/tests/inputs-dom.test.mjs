@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import React from "react";
 import { act } from "react";
 import { useForm } from "react-hook-form";
-import { setupDomHarness, flushDom, dispatchMouse, dispatchInput } from "./dom-harness.mjs";
+import { setupDomHarness, flushDom, dispatchMouse, dispatchInput, dispatchBlur } from "./dom-harness.mjs";
 
 const require = createRequire(import.meta.url);
 const Module = require("node:module");
@@ -1281,6 +1281,9 @@ test("SgInputCPFCNPJ shows publicaCnpjErrorMessage when the public base does not
     await flushDom();
     await typeCpfCnpj(harness, "05952365000130");
     assert.deepEqual(results, [null]);
+    // P210.L: o erro novo so aparece ao sair do campo.
+    await dispatchBlur(harness.document.querySelector("input#cpfcnpj-publica"));
+    await flushDom();
     assert.ok(harness.document.body.textContent.includes("CNPJ not found"));
   } finally {
     harness.restore();

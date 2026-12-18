@@ -11,13 +11,14 @@ Module._load = function patchedLoad(request, parent, isMain) {
   if (request === "@tiptap/extension-text-style") return { extend() { return { configure() { return this; } }; } };
   return originalLoad.call(this, request, parent, isMain);
 };
-const { SgInputCNPJ, SgInputPhone, SgInputPostalCode, SgInputEmail } = require("../dist/sandbox.cjs");
+const { SgInputCPFCNPJ, SgInputCNPJ, SgInputPhone, SgInputPostalCode, SgInputEmail } = require("../dist/sandbox.cjs");
 Module._load = originalLoad;
 const h = React.createElement;
 
 // P210.L - variante candidata: mesmo padrao do SgInputCPF (P210.K) nos demais campos validados.
 // partials: digitacao que produz erro; valid: valor valido que limpa o erro ja exibido.
 const CASES = [
+  { name: "SgInputCPFCNPJ", Comp: SgInputCPFCNPJ, id: "doc", partials: ["1", "529.982.247", "111.111.111-11"], valid: "529.982.247-25" },
   { name: "SgInputCNPJ", Comp: SgInputCNPJ, id: "cnpj", partials: ["1", "11.111.111/0001-1", "11.111.111/0001-11"], valid: "11.222.333/0001-81" },
   { name: "SgInputPhone", Comp: SgInputPhone, id: "phone", partials: ["1", "(11) 9"], valid: "(11) 91234-5678" },
   { name: "SgInputPostalCode", Comp: SgInputPostalCode, id: "cep", partials: ["1", "0100"], valid: "01001-000" },
@@ -38,7 +39,7 @@ for (const { name, Comp, id, partials, valid } of CASES) {
         await dispatchInput(input, p);
         await flushDom();
         assert.ok(err(harness.document) === null, `sem alerta durante a digitacao (${p})`);
-        assert.equal(input.getAttribute("aria-invalid"), null);
+        assert.ok(input.getAttribute("aria-invalid") === null);
       }
       await dispatchBlur(input);
       await flushDom();
@@ -66,7 +67,7 @@ for (const { name, Comp, id, partials, valid } of CASES) {
       await dispatchInput(input, valid);
       await flushDom();
       assert.ok(err(harness.document) === null, "valor valido limpa o erro ja exibido");
-      assert.equal(seen.at(-1), null);
+      assert.ok(seen.at(-1) === null);
     } finally { harness.restore(); }
   });
 

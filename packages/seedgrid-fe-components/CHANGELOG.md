@@ -2,15 +2,18 @@
 
 ## Nao publicado
 
-### Variante candidata P210.L (mesmo padrao do CPF; sera testada com NVDA, pode ser descartada)
+### Campos validados: erro novo so no blur (P210.K e P210.L, achados do NVDA)
 
-- `SgInputCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail`: o erro NOVO so aparece ao sair do campo (blur); erro ja exibido continua atualizando/limpando por tecla; `validateOnBlur={false}` devolve o comportamento antigo. **Mudanca de comportamento VISIVEL** (testes e2e que leem o erro durante a digitacao precisam sair do campo). Enter/submit sem sair do campo nao mostra o erro (valide no submit ou use `validateOnBlur={false}`).
-- `onValidation` deixa de ser repassado ao `SgInputText` em CNPJ, telefone e CEP (o consumidor recebia `null` e depois a mensagem); no `SgInputEmail` ja era consumido. `SgInputCPFCNPJ` nao foi alterado. Testes novos: `tests/p210-l-announce-dom.test.mjs`.
+- **mudanca de comportamento** em `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail`: o erro NOVO (incompleto/invalido/obrigatorio) so aparece ao sair do campo (blur), nao a cada tecla. O `role="alert"` inserido durante a digitacao era engolido pelo eco do caractere e o NVDA nao falava o erro ao tabular. Erro ja exibido continua atualizando/limpando a cada tecla, e `onValidation` segue a cada tecla. `validateOnBlur={false}` devolve o comportamento antigo (erro a cada tecla).
+- Testes e2e que leem o erro durante a digitacao quebram: agora e preciso sair do campo (blur). **Limitacao:** Enter/submit sem sair do campo nao mostra o erro (o componente nao conhece o form; valide no submit ou use `validateOnBlur={false}`).
+- `onValidation` de CPF, CNPJ, CPF/CNPJ, telefone e CEP deixa de ser repassado ao `SgInputText`: o consumidor deixa de receber o `null` da validacao interna do `SgInputText` antes da mensagem; recebe so a mensagem, uma vez (o `SgInputEmail` ja consumia sozinho).
+- Consulta externa (`validateWithPublicaCnpj`, `validateWithViaCep`): sair do campo antes da resposta nao dispara uma segunda consulta (ref "em andamento"); o resultado da consulta em curso passa a ser exibido.
+- **Divergencia de paridade com o Flutter:** o `seedgrid_components` valida e exibe o erro a cada tecla; o React agora exibe o erro novo so no blur. Nao alterado no Flutter nem em `DIVERGENCES.md` (a documentar).
+- **Nao provado:** a fala real do NVDA nestes campos (so o DOM: alerta inserido no blur, uma vez) e navegadores reais alem do Chrome headless; o precedente do erro externo (`error`) difere entre os campos (`resolveFieldError` vs `error ?? internalError`) e nao foi alterado.
+- Testes novos: `tests/p210-l-announce-dom.test.mjs`, `tests/p210-l-qa-borders-dom.test.mjs`, `tests/p210-l-async-extern-dom.test.mjs`.
 
 ### Achados do NVDA (Guidepup) de 2026-12-17 (P210.K)
 
-- `SgInputCPF`: o erro NOVO (incompleto/invalido) so aparece ao sair do campo (blur), nao a cada tecla; o `role="alert"` inserido durante a digitacao era engolido pelo eco do caractere e o NVDA nao falava "CPF invalido" ao tabular. **Mudanca de comportamento VISIVEL:** testes e2e que leem o erro durante a digitacao quebram (agora e preciso sair do campo); `validateOnBlur={false}` devolve o comportamento antigo (erro a cada tecla). Erro ja exibido continua atualizando/limpando na hora e `onValidation` segue a cada tecla. **Limitacao:** Enter/submit sem sair do campo nao mostra o erro do CPF (o componente nao conhece o form; valide no submit, ou use `validateOnBlur={false}`). Os demais campos mascarados (CNPJ, CPF/CNPJ, telefone, CEP...) mantem o comportamento anterior. Testes novos: `tests/p210-k-announce-dom.test.mjs`.
-- `SgInputCPF`: `onValidation` deixa de ser repassado ao `SgInputText`; no blur o consumidor recebia `null` e logo depois a mensagem, agora so a mensagem (uma vez).
 - Showcase de `SgStepperInput`: os exemplos somente leitura, desabilitado e com erro ganham `ariaLabel` (eram falados sem nome; o componente ja suportava a prop).
 
 ### Decisoes de acessibilidade do grupo h (P210.F3.T1, decisoes do dono de 2026-12-17)

@@ -169,6 +169,7 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
   const [hasInteracted, setHasInteracted] = React.useState(false);
   const lastValidatedRef = React.useRef<string | null>(null);
   const lastViaCepErroRef = React.useRef<boolean | null>(null);
+  const inFlightRef = React.useRef<{ raw: string; display: boolean } | null>(null);
 
   const runValidation = React.useCallback(
     async (value: string, display: boolean = true) => {
@@ -215,6 +216,13 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
           }
           return;
         }
+        // P210.L: blur antes da resposta nao dispara 2a consulta; so promove o resultado a "exibir".
+        if (inFlightRef.current?.raw === raw) {
+          inFlightRef.current.display = inFlightRef.current.display || display;
+          return;
+        }
+        const flight = { raw, display };
+        inFlightRef.current = flight;
         try {
           const checker = viaCepFetch ?? defaultViaCepFetch;
           const data = await checker(raw);
@@ -223,11 +231,14 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
           onViaCepResult?.(data);
           if (data?.erro) {
             const message = viaCepErrorMessage ?? invalidMessage ?? t(i18n, config.invalidKey);
-            publish(message);
+            if (flight.display) setInternalError(message);
+            props.onValidation?.(message);
             return;
           }
         } catch (err) {
           onViaCepError?.(err);
+        } finally {
+          if (inFlightRef.current === flight) inFlightRef.current = null;
         }
       }
       publish(null);

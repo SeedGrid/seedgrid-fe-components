@@ -60,6 +60,7 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
   const [internalError, setInternalError] = React.useState<string | null>(null);
   const lastValidatedCnpjRef = React.useRef<string | null>(null);
   const lastPublicaFoundRef = React.useRef<boolean | null>(null);
+  const inFlightRef = React.useRef<{ digits: string; display: boolean } | null>(null);
 
   const runValidation = React.useCallback(
     async (value: string, display: boolean = true) => {
@@ -108,6 +109,13 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
             }
             return;
           }
+          // P210.L: blur antes da resposta nao dispara 2a consulta; so promove o resultado a "exibir".
+          if (inFlightRef.current?.digits === digits) {
+            inFlightRef.current.display = inFlightRef.current.display || display;
+            return;
+          }
+          const flight = { digits, display };
+          inFlightRef.current = flight;
           try {
             const checker = publicaCnpjFetch ?? defaultPublicaCnpjFetch;
             const data = await checker(digits);
@@ -116,11 +124,14 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
             onPublicaCnpjResult?.(data);
             if (!data) {
               const message = publicaCnpjErrorMessage ?? invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
-              publish(message);
+              if (flight.display) setInternalError(message);
+              props.onValidation?.(message);
               return;
             }
           } catch (err) {
             onPublicaCnpjError?.(err);
+          } finally {
+            if (inFlightRef.current === flight) inFlightRef.current = null;
           }
         }
       }
