@@ -150,7 +150,9 @@ test("setValue focado depois de digitar vence o texto digitado (valor externo)",
 const ITEMS = [{ id: 1, label: "Argentina" }, { id: 2, label: "Brasil" }];
 const options = (h) => Array.from(h.document.querySelectorAll('[role="option"]'));
 
-test("limite estreitado: emissao antiga, devolvida e consumida, nao e mais eco (setValue focado e aplicado)", async () => {
+// Borda residual do eco (ja era assim antes desta tarefa): se o usuario digita "a", "ab", "a" e o pai devolve
+// os ecos atrasados, o "ab" tardio nao esta mais registrado e vira valor externo.
+test("setValue focado, depois de blur e novo foco, e aplicado (nao e tratado como eco)", async () => {
   const harness = setupDomHarness();
   try {
     const handle = {};
@@ -237,5 +239,63 @@ test("selecao de item e clearOnSelect seguem coerentes (sem regressao)", async (
     } finally {
       harness.restore();
     }
+  }
+});
+
+// Guardiao da consumicao do eco: depois de devolvido e consumido, um valor igual vindo de fora e externo.
+test("eco consumido: setValue focado com valor emitido antes e ja devolvido e aplicado", async () => {
+  const harness = setupDomHarness();
+  try {
+    const handle = {};
+    function Parent() {
+      const [v, setV] = React.useState("");
+      handle.setV = setV;
+      return React.createElement(SgAutocomplete, { ...base, allowCustomValue: true, value: v, onChange: setV });
+    }
+    await harness.render(React.createElement(Parent));
+    await flushDom();
+    const input = () => harness.document.querySelector("input#campo");
+    await dispatchFocus(input());
+    await flushDom();
+    await dispatchInput(input(), "a");
+    await flushDom();
+    await dispatchInput(input(), "ab");
+    await flushDom();
+    await act(async () => { handle.setV("a"); });
+    await flushDom();
+    assert.equal(input().value, "a");
+  } finally {
+    harness.restore();
+  }
+});
+
+// Guardiao do zerar no focus: pai que nao devolve o eco; emissoes pendentes de antes do blur nao valem depois.
+test("emissao pendente antes do blur nao mascara setValue focado depois do novo foco", async () => {
+  const harness = setupDomHarness();
+  try {
+    const handle = {};
+    function Parent() {
+      const [v, setV] = React.useState("");
+      handle.setV = setV;
+      return React.createElement(SgAutocomplete, { ...base, allowCustomValue: true, value: v, onChange: () => {} });
+    }
+    await harness.render(React.createElement(Parent));
+    await flushDom();
+    const input = () => harness.document.querySelector("input#campo");
+    await dispatchFocus(input());
+    await flushDom();
+    await dispatchInput(input(), "ab");
+    await flushDom();
+    await dispatchInput(input(), "abc");
+    await flushDom();
+    await dispatchBlur(input());
+    await flushDom();
+    await dispatchFocus(input());
+    await flushDom();
+    await act(async () => { handle.setV("ab"); });
+    await flushDom();
+    assert.equal(input().value, "ab");
+  } finally {
+    harness.restore();
   }
 });

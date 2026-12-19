@@ -400,7 +400,6 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       return;
     }
     isFocusedRef.current = false;
-    emittedRef.current = [];
     if (!allowCustomValue) {
       typedRef.current = false;
     }
@@ -427,6 +426,8 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
 
   const handleFocus = () => {
     isFocusedRef.current = true;
+    // Zera so aqui (nao no blur: o focus vem sempre depois e o blur ainda emite o texto restaurado):
+    // emissoes de antes do blur nao podem mascarar um value externo depois do novo foco.
     emittedRef.current = [];
     if (renderValue && selectedItem) {
       const selection = formatSelection ? formatSelection(selectedItem) : selectedItem.label;
