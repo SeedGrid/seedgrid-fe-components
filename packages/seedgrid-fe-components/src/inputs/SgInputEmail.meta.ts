@@ -22,7 +22,7 @@ export const sgMeta: SgMetaV0 = {
     { name: "invalidMessage", type: "string", description: "Mensagem para email inválido.", semanticRole: "validation", bindable: true },
     { name: "blockFakeMail", type: "boolean", default: true, description: "Bloqueia domínios temporários conhecidos.", semanticRole: "behavior", bindable: true },
     { name: "blockedEmailDomains", type: "string[]", description: "Lista customizada de domínios bloqueados.", semanticRole: "data", bindable: true },
-    { name: "validateOnBlur", type: "boolean", default: true, description: "Executa validação no blur.", semanticRole: "behavior", bindable: true },
+    { name: "validateOnBlur", type: "boolean", default: true, description: "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita. Dentro de um <form> com react-hook-form, o campo mascarado inválido bloqueia o envio (inclusive com noValidate); fora de um formulário só mostra o erro no blur. Campo desabilitado, somente leitura ou em <fieldset disabled> não bloqueia.", semanticRole: "behavior", bindable: true },
     { name: "onValidation", type: "(message: string | null) => void", description: "Callback para estado de validação.", semanticRole: "event", bindable: false }
   ],
   states: ["default", "focused", "disabled", "readOnly", "error"],

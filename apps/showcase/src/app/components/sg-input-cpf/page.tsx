@@ -168,7 +168,8 @@ export default function SgInputCPFPage() {
       { id: "exemplo-11", label: `11) ${t(i18n, "showcase.common.sections.labelPosition.title")}` },
       { id: "exemplo-12", label: `12) ${t(i18n, "showcase.common.sections.formControl.title")}` },
       { id: "exemplo-13", label: `13) ${t(i18n, "showcase.common.sections.formRegister.title")}` },
-      { id: "exemplo-14", label: "14) Playground" }
+      { id: "exemplo-14", label: `14) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}` },
+      { id: "exemplo-15", label: "15) Playground" }
     ],
     [i18n.locale]
   );
@@ -479,7 +480,32 @@ export default function SgInputCPFPage() {
         <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-cpf/samples/formulario-register.tsx.sample" />
       </Section>
 
-      <Section id="exemplo-14" title="14) Playground" description={t(i18n, "showcase.common.playground.description")}>
+      <Section
+        id="exemplo-14"
+        title={`14) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}`}
+        description={t(i18n, "showcase.common.sections.validateOnBlur.description")}
+      >
+        <div className="w-80">
+          <SgInputCPF
+            id="demo-validate-on-blur-default"
+            label={t(i18n, "showcase.common.labels.validateOnBlurDefault")}
+            hintText={t(i18n, "showcase.component.cpf.labels.cpfHint")}
+            inputProps={{}}
+          />
+        </div>
+        <div className="w-80">
+          <SgInputCPF
+            id="demo-validate-on-blur-off"
+            label={t(i18n, "showcase.common.labels.validateOnBlurOff")}
+            hintText={t(i18n, "showcase.component.cpf.labels.cpfHint")}
+            validateOnBlur={false}
+            inputProps={{}}
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-cpf/samples/validar-no-blur.tsx.sample" />
+      </Section>
+
+      <Section id="exemplo-15" title="15) Playground" description={t(i18n, "showcase.common.playground.description")}>
         <SgPlayground
           title="SgInputCPF Playground"
           interactive

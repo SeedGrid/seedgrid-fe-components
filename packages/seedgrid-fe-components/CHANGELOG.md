@@ -16,6 +16,11 @@
 - Nao mudam: `onEnter`, `onExit`, `onFocus`, `onBlur`, `onChange` e `onValidation` (mesma ordem e mesmos valores por tecla/blur; medido contra a main).
 - Interno novo: `src/inputs/fieldValidity.ts`. Testes novos: `p210-validade-dom.test.mjs` (73 testes) e `p210-validade-inativo-dom.test.mjs` (108 testes, campo inativo no react-hook-form). **Paridade:** o Flutter deve decidir o espelho (nao alterado aqui).
 
+### Texto: campo mascarado invalido bloqueia o envio no react-hook-form (P210, so documentacao)
+
+- Descricao de `validateOnBlur` nas metas de `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail` e o texto da secao "Erro no blur e o caminho de volta" do showcase (5 idiomas) ganham a frase: "Dentro de um <form> com react-hook-form, o campo mascarado inválido bloqueia o envio (inclusive com noValidate); fora de um formulário só mostra o erro no blur. Campo desabilitado, somente leitura ou em <fieldset disabled> não bloqueia." Nenhuma mudanca de comportamento nesta branch.
+- **Depende da T1s** (branch `feature/p210-validade`, commit 7e74da3): o comportamento descrito vive la; as duas branches devem ser mescladas e publicadas juntas.
+
 ### SgOrderList e SgPickList: listbox APG com roving tabindex (P210.M)
 
 - `SgOrderList` e `SgPickList`: listbox no padrao APG. Os itens deixam de ser `<li role="none"><button role="option">` e passam a ser `<li role="option">` direto no `ul role="listbox"`, com **roving tabindex**: UM Tab stop por listbox (o item ativo: o ultimo focado, senao o primeiro selecionado, senao o primeiro habilitado). Hook novo interno: `src/inputs/useRovingListbox.ts`.

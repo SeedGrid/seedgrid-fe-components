@@ -1,0 +1,20 @@
+import * as React from "react";
+import { SgInputPostalCode } from "@seedgrid/fe-components";
+
+// validateOnBlur (padrão true): o erro só aparece ao sair do campo (blur).
+// validateOnBlur={false}: o caminho de volta, o erro aparece enquanto o usuário digita.
+export default function App() {
+  return (
+    <div className="space-y-4 p-2">
+      <SgInputPostalCode
+        id="padrao"
+        label="Padrão (erro no blur)"
+      />
+      <SgInputPostalCode
+        id="ao-digitar"
+        label="validateOnBlur={false} (erro ao digitar)"
+        validateOnBlur={false}
+      />
+    </div>
+  );
+}

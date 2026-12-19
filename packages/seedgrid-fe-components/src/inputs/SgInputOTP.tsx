@@ -339,7 +339,7 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
     const values = slotValuesRef.current;
     const firstEmpty = values.findIndex((v) => !v);
     const node = slotRefs.current[firstEmpty === -1 ? values.length - 1 : firstEmpty];
-    node?.focus();
+    node?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

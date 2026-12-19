@@ -21,7 +21,7 @@ export const sgMeta: SgMetaV0 = {
     { name: "mask", type: "string", default: "999999", description: "Máscara de slots para o código.", semanticRole: "behavior", bindable: true },
     { name: "required", type: "boolean", default: false, description: "Marca o campo como obrigatório.", semanticRole: "validation", bindable: true },
     { name: "autoFocus", type: "boolean", default: false, description: "Foca o primeiro slot vazio ao montar.", semanticRole: "behavior", bindable: true },
-    { name: "validateOnBlur", type: "boolean", default: true, description: "Executa validação no blur.", semanticRole: "behavior", bindable: true },
+    { name: "validateOnBlur", type: "boolean", default: true, description: "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita.", semanticRole: "behavior", bindable: true },
     { name: "onRawChange", type: "(rawValue: string) => void", description: "Callback com o valor bruto do código.", semanticRole: "event", bindable: false },
     { name: "onComplete", type: "(value: string) => void", description: "Callback disparado ao completar o código.", semanticRole: "event", bindable: false },
     { name: "onValidation", type: "(message: string | null) => void", description: "Callback para estado de validação.", semanticRole: "event", bindable: false }

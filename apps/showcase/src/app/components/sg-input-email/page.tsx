@@ -165,7 +165,8 @@ export default function SgInputEmailPage() {
       { id: "exemplo-11", label: `11) ${t(i18n, "showcase.common.sections.disabled.title")}` },
       { id: "exemplo-12", label: `12) ${t(i18n, "showcase.common.sections.events.title")}` },
       { id: "exemplo-13", label: `13) ${t(i18n, "showcase.common.sections.labelPosition.title")}` },
-      { id: "exemplo-14", label: "14) Playground" }
+      { id: "exemplo-14", label: `14) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}` },
+      { id: "exemplo-15", label: "15) Playground" }
     ],
     [i18n.locale]
   );
@@ -462,7 +463,30 @@ export default function SgInputEmailPage() {
   <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-email/samples/posicao-do-rotulo.tsx.sample" />
 </Section>
 
-<Section id="exemplo-14" title="14) Playground" description={t(i18n, "showcase.common.playground.description")}>
+      <Section
+        id="exemplo-14"
+        title={`14) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}`}
+        description={t(i18n, "showcase.common.sections.validateOnBlur.description")}
+      >
+        <div className="w-80">
+          <SgInputEmail
+            id="demo-validate-on-blur-default"
+            label={t(i18n, "showcase.common.labels.validateOnBlurDefault")}
+            hintText={t(i18n, "showcase.component.inputEmail.labels.emailHint")}
+          />
+        </div>
+        <div className="w-80">
+          <SgInputEmail
+            id="demo-validate-on-blur-off"
+            label={t(i18n, "showcase.common.labels.validateOnBlurOff")}
+            hintText={t(i18n, "showcase.component.inputEmail.labels.emailHint")}
+            validateOnBlur={false}
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-email/samples/validar-no-blur.tsx.sample" />
+      </Section>
+
+<Section id="exemplo-15" title="15) Playground" description={t(i18n, "showcase.common.playground.description")}>
         <SgPlayground
           title="SgInputEmail Playground"
           interactive
