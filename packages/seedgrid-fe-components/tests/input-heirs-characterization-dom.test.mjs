@@ -73,7 +73,7 @@ const attr = (el, name) => el.getAttribute(name);
 
 // --- Nome acessivel (rotulo) ---------------------------------------------------------------------------------------
 
-test("rotulo: todos os herdeiros tem <label for=id>; so Date/DateTime tem DOIS rotulos para o mesmo input", async () => {
+test("rotulo: todos os herdeiros tem UM so <label for=id> (Date/DateTime tambem: o rotulo visual e' um span aria-hidden, P243.F4.T8)", async () => {
   for (const [name] of HEIRS) {
     await withHarness(name, {}, async (harness, input) => {
       const labels = Array.from(input.labels);
@@ -82,17 +82,8 @@ test("rotulo: todos os herdeiros tem <label for=id>; so Date/DateTime tem DOIS r
       assert.equal(inner.tagName, "LABEL");
       assert.equal(attr(inner, "for"), "x");
       assert.ok(labels.includes(inner));
-      if (name === "SgInputDate" || name === "SgInputDateTime") {
-        // diferente dos demais: rotulo externo (sem id) + rotulo interno x-label (rotulo duplicado para o mesmo input).
-        assert.equal(labels.length, 2, `${name}: dois rotulos hoje`);
-        assert.ok(labels.some((l) => l.id === ""), `${name}: o externo nao tem id`);
-        assert.match(labels.find((l) => l.id === "").textContent, /Rotulo/);
-        if (name === "SgInputDateTime") assert.equal(inner.textContent, "", "DateTime: o rotulo interno x-label fica VAZIO hoje");
-        else assert.match(inner.textContent, /Rotulo/);
-      } else {
-        assert.equal(labels.length, 1, `${name}: um rotulo`);
-        assert.match(inner.textContent, /Rotulo/);
-      }
+      assert.equal(labels.length, 1, `${name}: um rotulo`);
+      assert.match(inner.textContent, /Rotulo/);
       assert.equal(attr(input, "aria-label"), null, `${name}: sem aria-label (ausente hoje)`);
       assert.equal(attr(input, "aria-labelledby"), null, `${name}: sem aria-labelledby (usa label for)`);
     });

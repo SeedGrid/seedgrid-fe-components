@@ -240,21 +240,21 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
         }
       `}</style>
       {labelText ? (
-        <label
-          htmlFor={rest.id}
+        // Rotulo so' visual: o nome acessivel vem do UNICO <label for> (o interno sr-only do SgInputText, id `${id}-label`).
+        <span
+          aria-hidden="true"
+          data-sg-visual-label
           className={[
             "pointer-events-none absolute left-3 top-0 z-10 -translate-y-1/2 bg-[var(--sg-input-bg,hsl(var(--background)))] px-1 text-[11px] font-medium leading-none",
             hasError ? "text-[hsl(var(--destructive))]" : "text-foreground/70"
           ].join(" ")}
         >
           {labelText}
-        </label>
+        </span>
       ) : null}
       <SgInputText
         {...rest}
-        // O rotulo ja e desenhado acima (com htmlFor): o interno ficaria duplicado no DOM.
-        label=""
-        labelText=""
+        // O rotulo visivel e' o span acima (aria-hidden); o interno sr-only e' o unico <label for> e da' o nome acessivel.
         type="datetime-local"
         error={resolveFieldError(error, internalError ?? undefined)}
         inputProps={mergedInputProps}

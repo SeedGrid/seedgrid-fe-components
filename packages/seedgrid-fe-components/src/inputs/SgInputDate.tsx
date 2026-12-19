@@ -179,15 +179,18 @@ export function SgInputDate(props: SgInputDateProps) {
         }
       `}</style>
       {showStaticLabel && labelText ? (
-        <label
-          htmlFor={rest.id}
+        // Rotulo so' visual: o nome acessivel vem do UNICO <label for> (o interno sr-only do SgInputText, id `${id}-label`).
+        // Um segundo <label for> para o mesmo input duplicaria o nome acessivel (P243.F4.T8).
+        <span
+          aria-hidden="true"
+          data-sg-visual-label
           className={[
             "pointer-events-none absolute left-3 top-0 z-10 -translate-y-1/2 bg-[var(--sg-input-bg,hsl(var(--background)))] px-1 text-[11px] font-medium leading-none",
             hasError ? "text-[hsl(var(--destructive))]" : "text-foreground/70"
           ].join(" ")}
         >
           {labelText}
-        </label>
+        </span>
       ) : null}
       <SgInputText
         {...rest}
