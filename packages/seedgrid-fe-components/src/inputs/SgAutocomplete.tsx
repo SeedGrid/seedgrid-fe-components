@@ -193,10 +193,28 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     return typeof borderRadius === "number" ? `${borderRadius}px` : borderRadius;
   }, [borderRadius]);
 
+  // P243.F2.T8: valores que o proprio componente emitiu pelo onChange e que o pai ainda pode estar
+  // devolvendo (eco). Com o campo focado, so o eco e ignorado; um `value` que nunca emitimos veio de
+  // fora (ex.: form.setValue) e e aplicado.
+  const emittedRef = React.useRef<string[]>([]);
+  const emitChange = React.useCallback((next: string) => {
+    emittedRef.current.push(next);
+    if (emittedRef.current.length > 50) emittedRef.current.shift();
+    onChange?.(next);
+  }, [onChange]);
+
   React.useEffect(() => {
     if (value === undefined) return;
-    // Never clobber what the user is actively typing.
-    if (isFocusedRef.current) return;
+    if (isFocusedRef.current) {
+      // Never clobber what the user is actively typing: eco do nosso onChange.
+      const emitted = emittedRef.current;
+      if (emitted.includes(value)) {
+        // Eco alcancado: descarta os emitidos anteriores a ele.
+        emittedRef.current = emitted.slice(emitted.lastIndexOf(value));
+        return;
+      }
+    }
+    emittedRef.current = [];
     // Valor identico ao que ja exibimos e apenas o pai ecoando nosso onChange:
     // nao ha o que sincronizar, e trata-lo como valor externo apagaria o fato de
     // o texto ter sido digitado pelo usuario.
@@ -331,7 +349,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     setSelectedItem(item);
     setInputValue(selection);
     setInternalError(null);
-    onChange?.(selection);
+    emitChange(selection);
     setLastSelected(selection);
     onSelect?.(item);
     typedRef.current = false;
@@ -340,7 +358,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     onOpenChange?.(false);
     if (clearOnSelect) {
       setInputValue("");
-      onChange?.("");
+      emitChange("");
     }
   };
 
@@ -353,9 +371,9 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     setInternalError(null);
     setInputValue(next);
     if (allowCustomValue || next.length === 0) {
-      onChange?.(next);
+      emitChange(next);
     } else {
-      onChange?.("");
+      emitChange("");
     }
     if (next.length === 0) {
       setItems([]);
@@ -389,7 +407,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       if (lastSelected) {
         setInputValue(lastSelected);
         setInternalError(null);
-        onChange?.(lastSelected);
+        emitChange(lastSelected);
       } else {
         setInputValue("");
         setSelectedItem(null);
@@ -398,7 +416,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
             ? props.requiredMessage ?? t(i18n, "components.inputs.required")
             : null
         );
-        onChange?.("");
+        emitChange("");
       }
     }
     browseModeRef.current = false;
@@ -681,7 +699,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
         if (lastSelected) {
           setInputValue(lastSelected);
           setInternalError(null);
-          onChange?.(lastSelected);
+          emitChange(lastSelected);
         } else {
           setInputValue("");
           setSelectedItem(null);
@@ -690,7 +708,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
               ? props.requiredMessage ?? t(i18n, "components.inputs.required")
               : null
           );
-          onChange?.("");
+          emitChange("");
         }
       }
       browseModeRef.current = false;
@@ -700,7 +718,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
 
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
-  }, [allowCustomValue, inputValue, lastSelected, onChange, onOpenChange, open]);
+  }, [allowCustomValue, emitChange, inputValue, lastSelected, onOpenChange, open]);
 
   React.useEffect(() => {
     if (!open) return;
