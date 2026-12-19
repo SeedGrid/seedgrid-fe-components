@@ -439,6 +439,7 @@ function SgComboboxBase<T = SgAutocompleteItem>(props: Readonly<SgComboboxProps<
         openDropdown();
       }}
       aria-label={t(i18n, "components.actions.openList")}
+      aria-expanded={open}
     >
       <ChevronDown size={16} />
     </button>

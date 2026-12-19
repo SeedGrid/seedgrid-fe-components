@@ -168,14 +168,17 @@ test("erro externo: os 13 herdeiros ligam o input ao <p id=x-error role=alert> (
   }
 });
 
-test("erro externo + aria-describedby do consumidor: combinados sem duplicar; SgMultiSelect perde o do consumidor", async () => {
+test("erro externo + aria-describedby do consumidor: combinados sem duplicar nos 13 herdeiros (SgMultiSelect pela prop propria, P243.F4.T7)", async () => {
   // Medimos todos e registramos quem perde o describedby do consumidor.
+  // O SgMultiSelect omite `inputProps` do tipo: o consumidor usa a prop propria `aria-describedby` (P243.F4.T7, D11).
   const kept = [];
   const lost = [];
   for (const [name] of HEIRS) {
     await withHarness(
       name,
-      { error: "E", inputProps: { "aria-describedby": "dica" } },
+      name === "SgMultiSelect"
+        ? { error: "E", "aria-describedby": "dica" }
+        : { error: "E", inputProps: { "aria-describedby": "dica" } },
       async (_h, input) => {
         const ids = (attr(input, "aria-describedby") ?? "").split(/\s+/).filter(Boolean);
         assert.ok(ids.includes("x-error"), `${name}: x-error presente`);
@@ -184,9 +187,8 @@ test("erro externo + aria-describedby do consumidor: combinados sem duplicar; Sg
       }
     );
   }
-  // Retrato: o SgMultiSelect monta o proprio inputProps e descarta o do consumidor (diferente do P210 no SgInputText base).
-  assert.deepEqual(lost, ["SgMultiSelect"], "unico que perde o aria-describedby do consumidor hoje");
-  assert.equal(kept.length, HEIRS.length - 1);
+  assert.deepEqual(lost, [], "nenhum herdeiro perde o aria-describedby do consumidor");
+  assert.equal(kept.length, HEIRS.length);
 });
 
 // --- Erro de validacao interna -----------------------------------------------------------------------------------------
@@ -257,7 +259,7 @@ test("SgCombobox fechado: role=combobox, aria-haspopup=listbox, aria-expanded=fa
     const button = harness.document.querySelector('button[aria-label="Open list"]');
     assert.ok(button, "botao de abrir lista tem aria-label");
     assert.equal(attr(button, "tabindex"), null, "no Combobox o botao e focavel (diferente do MultiSelect)");
-    assert.equal(attr(button, "aria-expanded"), null, "botao sem aria-expanded (ausente hoje)");
+    assert.equal(attr(button, "aria-expanded"), "false", "botao com aria-expanded=false com a lista fechada (P243.F4.T7, D14)");
   });
 });
 
@@ -327,7 +329,7 @@ test("SgMultiSelect fechado: role=combobox, aria-expanded=false, aria-haspopup=l
     assert.equal(harness.document.querySelector('[role="listbox"]'), null);
     const button = harness.document.querySelector('button[aria-label="Open list"]');
     assert.equal(attr(button, "tabindex"), "-1");
-    assert.equal(attr(button, "aria-expanded"), null, "botao sem aria-expanded (ausente hoje)");
+    assert.equal(attr(button, "aria-expanded"), "false", "botao com aria-expanded=false com a lista fechada (P243.F4.T7, D14)");
   });
 });
 
