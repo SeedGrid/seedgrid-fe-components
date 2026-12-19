@@ -22,7 +22,7 @@ export const sgMeta: SgMetaV0 = {
     { name: "validateWithPublicaCnpj", type: "boolean", default: false, description: "Ativa validação externa opcional.", semanticRole: "behavior", bindable: true },
     { name: "publicaCnpjErrorMessage", type: "string", description: "Mensagem para falha na consulta externa.", semanticRole: "validation", bindable: true },
     { name: "invalidMessage", type: "string", description: "Mensagem para CNPJ inválido.", semanticRole: "validation", bindable: true },
-    { name: "validateOnBlur", type: "boolean", default: true, description: "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita.", semanticRole: "behavior", bindable: true },
+    { name: "validateOnBlur", type: "boolean", default: true, description: "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita. Dentro de um <form> com react-hook-form, o campo mascarado inválido bloqueia o envio (inclusive com noValidate); campo desabilitado, somente leitura ou em <fieldset disabled> não bloqueia.", semanticRole: "behavior", bindable: true },
     { name: "onValidation", type: "(message: string | null) => void", description: "Callback para estado de validação.", semanticRole: "event", bindable: false }
   ],
   states: ["default", "focused", "disabled", "readOnly", "error"],
