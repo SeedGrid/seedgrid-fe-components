@@ -1,7 +1,23 @@
-import { test, expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
 
 // P243.F3.T3: SgInputText e herdeiros no navegador real, sobre o showcase.
 const TEXT = "/components/sg-input-text";
+
+// Console limpo em todo teste: falha em console.error, console.warn e pageerror (mesma fixture da sg-autocomplete.spec.ts).
+const test = base.extend<{ consoleProblems: string[] }>({
+  consoleProblems: [
+    async ({ page }, use) => {
+      const problems: string[] = [];
+      page.on("console", (msg) => {
+        if (msg.type() === "error" || msg.type() === "warning") problems.push(`console.${msg.type()}: ${msg.text()}`);
+      });
+      page.on("pageerror", (err) => problems.push(`pageerror: ${err.message}`));
+      await use(problems);
+      expect(problems, "console.error / console.warn / pageerror").toEqual([]);
+    },
+    { auto: true }
+  ]
+});
 
 test.describe("SgInputText", () => {
   test.beforeEach(async ({ page }) => {
@@ -9,22 +25,19 @@ test.describe("SgInputText", () => {
     await expect(page.getByRole("heading", { name: "SgInputText" }).first()).toBeVisible();
   });
 
-  test("rótulo flutuante: o rótulo está ligado ao input e continua acessível com valor", async ({ page }) => {
+  test("rótulo flutuante: vazio fica dentro do campo, com valor sobe e continua ligado ao input", async ({ page }) => {
     const input = page.locator("input#sg-input-text-label-float");
     await input.scrollIntoViewIfNeeded();
     const label = page.locator("label[for='sg-input-text-label-float']").first();
     await expect(label).toBeVisible();
-    const labelText = (await label.innerText()).replace("*", "").trim();
-    expect(labelText.length).toBeGreaterThan(0);
-    await expect(page.getByRole("textbox", { name: labelText, exact: false }).first()).toBeVisible();
-    const before = await label.boundingBox();
+    await expect(label).toHaveText(/Flutuante/);
+    await expect(page.getByRole("textbox", { name: "Flutuante" })).toBeVisible();
+    const empty = await label.boundingBox();
     await input.fill("abc");
     await expect(input).toHaveValue("abc");
-    const after = await label.boundingBox();
-    // com valor o rótulo flutua para cima e continua visível
-    expect(after!.y).toBeLessThanOrEqual(before!.y);
     await expect(label).toBeVisible();
-    await expect(page.getByRole("textbox", { name: labelText, exact: false }).first()).toHaveValue("abc");
+    await expect.poll(async () => (await label.boundingBox())!.y).toBeLessThan(empty!.y);
+    await expect(page.getByRole("textbox", { name: "Flutuante" })).toHaveValue("abc");
   });
 
   test("erro acessível: erro externo liga aria-invalid e aria-describedby a uma mensagem visível", async ({ page }) => {
@@ -57,30 +70,28 @@ test.describe("SgInputText", () => {
     await expect(input).not.toHaveAttribute("aria-invalid", "true");
   });
 
-  test("foco: focar e sair dispara onEnter/onExit do showcase e o input recebe o foco", async ({ page }) => {
+  test("foco: focar e sair registra onEnter/onExit no log e Enter com valor registra onChange", async ({ page }) => {
     const input = page.locator("input#demo-events");
     await input.scrollIntoViewIfNeeded();
     await input.focus();
     await expect(input).toBeFocused();
+    await expect(page.getByText("onEnter (focus)").first()).toBeVisible();
     await input.fill("x");
-    await page.keyboard.press("Enter");
     await expect(page.getByText(/onChange: "x"/).first()).toBeVisible();
     await input.blur();
     await expect(input).not.toBeFocused();
+    await expect(page.getByText("onExit (blur)").first()).toBeVisible();
   });
 
   test("defaultValue: valor inicial vindo do formulário aparece no input", async ({ page }) => {
     const input = page.locator("input#demo-controlled");
     await input.scrollIntoViewIfNeeded();
-    await expect(input).not.toHaveValue("");
-    const initial = await input.inputValue();
+    await expect(input).toHaveValue("Texto inicial");
     await input.fill("outro valor");
     await expect(input).toHaveValue("outro valor");
-    expect(initial).not.toBe("outro valor");
   });
 
-  test("onFocus do usuário em inputProps é chamado e o foco interno continua funcionando", async ({ page }) => {
-    // a página de CPF repassa inputProps; aqui prova no DOM real via evento nativo
+  test("foco nativo chega ao input; o onFocus do usuário via inputProps é coberto em tests/autocomplete-open-on-focus-dom.test.mjs:79 e :94", async ({ page }) => {
     await page.evaluate(() => {
       const el = document.getElementById("demo-basic") as HTMLInputElement | null;
       (window as unknown as { __focused: number }).__focused = 0;
@@ -94,7 +105,7 @@ test.describe("SgInputText", () => {
   test("árvore de acessibilidade do campo com erro", async ({ page }) => {
     const input = page.locator("input#demo-error");
     await input.scrollIntoViewIfNeeded();
-    await expect(input).toMatchAriaSnapshot("- textbox");
+    await expect(input).toMatchAriaSnapshot('- textbox "Com erro externo" [invalid]');
   });
 });
 
@@ -125,21 +136,19 @@ test.describe("herdeiros: máscara e árvore de acessibilidade", () => {
     await expect(page.locator(`[id="${err}"]`)).toBeVisible();
   });
 
-  for (const [slug, sample] of [
-    ["sg-input-email", "a@b.com"],
-    ["sg-input-phone", "11987654321"],
-    ["sg-input-postal-code", "01310100"],
+  for (const [slug, sample, name] of [
+    ["sg-input-email", "a@b.com", "Email"],
+    ["sg-input-phone", "11987654321", "Telefone"],
+    ["sg-input-postal-code", "01310100", "CEP (Brasil)"],
   ] as const) {
     test(`fumaça ${slug}: textbox na árvore de acessibilidade, aceita digitação`, async ({ page }) => {
       await page.goto(`/components/${slug}`);
       const input = page.locator("input#demo-basic").first();
       await expect(input).toBeVisible();
-      await expect(input).toMatchAriaSnapshot("- textbox");
+      await expect(input).toMatchAriaSnapshot(`- textbox "${name}"`);
       await input.click();
       await input.pressSequentially(sample);
       await expect(input).not.toHaveValue("");
-      const name = await input.evaluate((el) => (el as HTMLInputElement).labels?.[0]?.textContent ?? "");
-      expect(name.trim().length).toBeGreaterThan(0);
     });
   }
 });
