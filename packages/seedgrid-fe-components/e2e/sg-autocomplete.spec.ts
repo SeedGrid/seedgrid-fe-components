@@ -53,9 +53,13 @@ async function expectOpenWithText(page: Page, id: string) {
   await expect(input(page, id)).toHaveAttribute("aria-expanded", "true");
   await expect(listbox(page)).toBeVisible();
   await expect(options(page).first()).toBeVisible();
-  const texts = await options(page).allTextContents();
-  expect(texts.length).toBeGreaterThan(0);
-  for (const text of texts) expect(text.trim(), `opcao sem texto em ${id}`).not.toBe("");
+  // a lista pode re-renderizar (filtro apos o foco): confere de forma repetivel, sem corrida
+  await expect
+    .poll(async () => {
+      const texts = await options(page).allTextContents();
+      return texts.length > 0 && texts.every((text) => text.trim() !== "");
+    }, { message: `opcao sem texto em ${id}` })
+    .toBe(true);
 }
 
 async function expectClosed(page: Page, id: string) {
