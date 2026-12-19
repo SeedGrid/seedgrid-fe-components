@@ -80,12 +80,18 @@ test("setValue igual ao texto atual, focado: nada muda e onChange nao dispara", 
   const harness = setupDomHarness();
   try {
     const seen = [];
-    await harness.render(React.createElement(SgAutocomplete, { ...base, value: "Alfa", onChange: (v) => seen.push(v) }));
+    const handle = {};
+    function Parent() {
+      const [v, setV] = React.useState("Alfa");
+      handle.setV = setV;
+      return React.createElement(SgAutocomplete, { ...base, value: v, onChange: (n) => seen.push(n) });
+    }
+    await harness.render(React.createElement(Parent));
     await flushDom();
     const input = harness.document.querySelector("input#campo");
     await dispatchFocus(input);
     await flushDom();
-    await harness.render(React.createElement(SgAutocomplete, { ...base, value: "Alfa", onChange: (v) => seen.push(v) }));
+    await act(async () => { handle.setV("Alfa"); });
     await flushDom();
     assert.equal(harness.document.querySelector("input#campo").value, "Alfa");
     assert.deepEqual(seen, []);
@@ -138,4 +144,98 @@ test("setValue focado depois de digitar vence o texto digitado (valor externo)",
     assert.equal(input().value, "Gama");
     assert.equal(handle.form.getValues("f"), "Gama");
   });
+});
+
+// ---- Ajuste P243.F2.T8 (revisor): registro de eco estreito ----
+const ITEMS = [{ id: 1, label: "Argentina" }, { id: 2, label: "Brasil" }];
+const options = (h) => Array.from(h.document.querySelectorAll('[role="option"]'));
+
+test("limite estreitado: emissao antiga, devolvida e consumida, nao e mais eco (setValue focado e aplicado)", async () => {
+  const harness = setupDomHarness();
+  try {
+    const handle = {};
+    function Parent() {
+      const [v, setV] = React.useState("");
+      handle.setV = setV;
+      return React.createElement(SgAutocomplete, { ...base, allowCustomValue: true, value: v, onChange: setV });
+    }
+    await harness.render(React.createElement(Parent));
+    await flushDom();
+    const input = () => harness.document.querySelector("input#campo");
+    await dispatchFocus(input());
+    await flushDom();
+    await dispatchInput(input(), "x");
+    await flushDom();
+    await dispatchBlur(input());
+    await flushDom();
+    await dispatchFocus(input());
+    await flushDom();
+    await dispatchInput(input(), "xy");
+    await flushDom();
+    assert.equal(input().value, "xy");
+    await act(async () => { handle.setV("x"); });
+    await flushDom();
+    assert.equal(input().value, "x");
+  } finally {
+    harness.restore();
+  }
+});
+
+test("D9 (caracterizacao): pai que normaliza (caixa alta) com o campo focado tem o valor normalizado aplicado", async () => {
+  const harness = setupDomHarness();
+  try {
+    function Parent() {
+      const [v, setV] = React.useState("");
+      return React.createElement(SgAutocomplete, { ...base, allowCustomValue: true, value: v, onChange: (n) => setV(n.toUpperCase()) });
+    }
+    await harness.render(React.createElement(Parent));
+    await flushDom();
+    const input = () => harness.document.querySelector("input#campo");
+    await dispatchFocus(input());
+    await flushDom();
+    await dispatchInput(input(), "ab");
+    await flushDom();
+    // O valor "AB" nunca foi emitido pelo componente: vem de fora e e aplicado (decisao D9).
+    assert.equal(input().value, "AB");
+  } finally {
+    harness.restore();
+  }
+});
+
+test("selecao de item e clearOnSelect seguem coerentes (sem regressao)", async () => {
+  for (const clearOnSelect of [false, true]) {
+    const harness = setupDomHarness();
+    try {
+      const seen = [];
+      function Parent() {
+        const [v, setV] = React.useState("");
+        return React.createElement(SgAutocomplete, {
+          ...base, id: "campo", source: () => ITEMS, value: v, clearOnSelect,
+          onChange: (n) => { seen.push(n); setV(n); },
+        });
+      }
+      await harness.render(React.createElement(Parent));
+      await flushDom();
+      const input = () => harness.document.querySelector("input#campo");
+      await dispatchFocus(input());
+      await dispatchInput(input(), "B");
+      await flushDom();
+      await flushDom();
+      const opt = options(harness).find((o) => /Brasil/.test(o.textContent));
+      assert.ok(opt, "opcao Brasil");
+      await act(async () => { opt.dispatchEvent(new harness.window.MouseEvent("click", { bubbles: true })); });
+      await flushDom();
+      assert.equal(input().value, clearOnSelect ? "" : "Brasil", `clearOnSelect=${clearOnSelect}`);
+      assert.equal(seen[seen.length - 1], clearOnSelect ? "" : "Brasil");
+      if (!clearOnSelect) {
+        await dispatchBlur(input());
+        await flushDom();
+        assert.equal(input().value, "Brasil");
+      }
+      // Nota: com clearOnSelect (sem allowCustomValue) o blur restaura lastSelected; e comportamento anterior
+      // a esta tarefa (identico em 1323f2a), fora do escopo da F2.T8.
+    } finally {
+      harness.restore();
+    }
+  }
 });

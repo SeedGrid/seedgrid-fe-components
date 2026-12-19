@@ -209,8 +209,8 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       // Never clobber what the user is actively typing: eco do nosso onChange.
       const emitted = emittedRef.current;
       if (emitted.includes(value)) {
-        // Eco alcancado: descarta os emitidos anteriores a ele.
-        emittedRef.current = emitted.slice(emitted.lastIndexOf(value));
+        // Eco alcancado: consome-o e os anteriores; so ficam emissoes ainda nao devolvidas pelo pai.
+        emittedRef.current = emitted.slice(emitted.lastIndexOf(value) + 1);
         return;
       }
     }
@@ -400,6 +400,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       return;
     }
     isFocusedRef.current = false;
+    emittedRef.current = [];
     if (!allowCustomValue) {
       typedRef.current = false;
     }
@@ -426,6 +427,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
 
   const handleFocus = () => {
     isFocusedRef.current = true;
+    emittedRef.current = [];
     if (renderValue && selectedItem) {
       const selection = formatSelection ? formatSelection(selectedItem) : selectedItem.label;
       setInputValue(selection);
