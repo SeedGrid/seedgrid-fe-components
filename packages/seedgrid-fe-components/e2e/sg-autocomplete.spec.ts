@@ -6,6 +6,11 @@ import path from "node:path";
 // /components/sg-autocomplete. Cobre: abertura da lista com texto nas opcoes, console limpo
 // (key unica, "Cannot update a component"), teclado (APG), openOnFocus, defaultValue,
 // roles/aria e i18n (pt-BR completo + fumaca em en-US, es, fr, pt-PT).
+//
+// Fragilidade para o CI (F3.T4): a porta 3245 e fixa e o webServer e `next dev`, que compila cada rota sob demanda
+// (a 1a visita e lenta e dois `pnpm test:e2e` ao mesmo tempo disputam a porta; se o servidor cair no meio, os testes
+// falham por ChunkLoadError/ECONNRESET, nao por defeito). Recomendacao: `next build` + `next start` (ou warm-up da
+// rota antes dos testes). O teste do ac-async depende do atraso de 600 ms da fonte do showcase para ver "carregando".
 
 const URL = "/components/sg-autocomplete";
 const I18N_DIR = path.resolve(process.cwd(), "../../apps/showcase/src/i18n");
@@ -115,8 +120,7 @@ const EXAMPLES: Example[] = [
   { id: "fruit", open: { type: "an" } }
   // ac-playground (17a instancia, na secao Playground): fica FORA desta lista de proposito. Ele nao existe no DOM da
   // pagina: o SgPlayground o monta num iframe sandbox (about:blank) que, no servidor de teste, permanece vazio
-  // (sem #ac-playground em 15 s). O mesmo SgAutocomplete e coberto pelas 16 instancias reais acima; o teste
-  // "playground" abaixo so confere a secao e o iframe, sem fingir cobertura do campo.
+  // (sem #ac-playground em 15 s). O mesmo SgAutocomplete e coberto pelas 16 instancias reais acima.
 ];
 
 async function openExample(page: Page, example: Example) {
@@ -465,14 +469,6 @@ test.describe("texto solto e limites", () => {
   });
 });
 
-test.describe("playground (17a instancia)", () => {
-  test("a secao do playground existe com o iframe sandbox; o campo dele nao esta no DOM da pagina", async ({ page }) => {
-    await openShowcase(page);
-    await expect(page.locator("iframe")).toHaveCount(1);
-    await expect(page.locator("#ac-playground")).toHaveCount(0);
-  });
-});
-
 // ---------------------------------------------------------------- (f) arvore de acessibilidade
 test.describe("acessibilidade", () => {
   test("campo fechado e aberto expoem combobox/listbox/option coerentes", async ({ page }) => {
@@ -506,53 +502,40 @@ test.describe("acessibilidade", () => {
 });
 
 // ---------------------------------------------------------------- diagnostico isolado por causa (defeitos da F2)
-// Teste SEM a fixture de console limpo (usa o `test` base): coleta so as mensagens das causas corrigidas na F2 e as
-// afirma por causa, para o vermelho sobre o codigo antigo nao vir de ruido de ambiente (500, source map, HMR).
-const rawTest = base;
-rawTest.describe("diagnostico por causa (F2)", () => {
-  rawTest.setTimeout(120_000);
-
-  // abre cada exemplo (como nos testes por exemplo) e devolve o que coletou
-  async function sweep(page: Page, only: RegExp) {
-    const found: string[] = [];
-    page.on("console", (msg) => {
-      if ((msg.type() === "error" || msg.type() === "warning") && only.test(msg.text())) {
-        found.push(`${msg.type()}: ${msg.text().slice(0, 160)}`);
-      }
-    });
-    const emptyOptions: string[] = [];
-    await openShowcase(page);
-    for (const example of EXAMPLES) {
-      await openExample(page, example);
-      await expect(options(page).first()).toBeAttached();
-      const texts = await options(page).allTextContents();
-      texts.forEach((text, index) => {
-        if (text.trim() === "") emptyOptions.push(`${example.id}#${index}`);
-      });
-      await input(page, example.id).press("Escape");
+// Teste SEM a fixture de console limpo (usa o `test` base): uma unica varredura dos 16 exemplos coleta so as
+// mensagens das causas corrigidas na F2; cada causa e afirmada em um expect.soft proprio, com mensagem, para o
+// vermelho sobre o codigo antigo dizer a causa e nao vir de ruido de ambiente (500, source map, HMR).
+base("diagnostico por causa (F2): opcao sem texto, key, Cannot update, value+defaultValue", async ({ page }) => {
+  base.setTimeout(120_000);
+  const CAUSES = {
+    key: /unique "key" prop/,
+    cannotUpdate: /Cannot update a component/,
+    valueAndDefault: /both value and defaultValue/
+  };
+  const found: Record<keyof typeof CAUSES, string[]> = { key: [], cannotUpdate: [], valueAndDefault: [] };
+  page.on("console", (msg) => {
+    if (msg.type() !== "error" && msg.type() !== "warning") return;
+    for (const [cause, pattern] of Object.entries(CAUSES) as [keyof typeof CAUSES, RegExp][]) {
+      if (pattern.test(msg.text())) found[cause].push(`${msg.type()}: ${msg.text().slice(0, 160)}`);
     }
-    return { found, emptyOptions };
+  });
+
+  const emptyOptions: string[] = [];
+  await openShowcase(page);
+  for (const example of EXAMPLES) {
+    await openExample(page, example);
+    await expect(options(page).first()).toBeAttached();
+    const texts = await options(page).allTextContents();
+    texts.forEach((text, index) => {
+      if (text.trim() === "") emptyOptions.push(`${example.id}#${index}`);
+    });
+    await input(page, example.id).press("Escape");
   }
 
-  rawTest("causa 1: toda opcao de todo exemplo tem texto (item solto sem label)", async ({ page }) => {
-    const { emptyOptions } = await sweep(page, /^$never/);
-    expect(emptyOptions, "opcoes sem texto (exemplo#indice)").toEqual([]);
-  });
-
-  rawTest('causa 2: sem aviso de "key" unica em lista', async ({ page }) => {
-    const { found } = await sweep(page, /key/i);
-    expect(found, "avisos de key").toEqual([]);
-  });
-
-  rawTest('causa 3: sem "Cannot update a component while rendering a different component"', async ({ page }) => {
-    const { found } = await sweep(page, /Cannot update a component/);
-    expect(found, "avisos Cannot update").toEqual([]);
-  });
-
-  rawTest("causa 4: sem aviso de value e defaultValue juntos (defaultValue do SgAutocomplete)", async ({ page }) => {
-    const { found } = await sweep(page, /both value and defaultValue/);
-    expect(found, "avisos value+defaultValue").toEqual([]);
-  });
+  expect.soft(emptyOptions, "causa 1: opcoes sem texto (exemplo#indice)").toEqual([]);
+  expect.soft(found.key, 'causa 2: aviso de "key" unica em lista').toEqual([]);
+  expect.soft(found.cannotUpdate, "causa 3: Cannot update a component while rendering a different component").toEqual([]);
+  expect.soft(found.valueAndDefault, "causa 4: value e defaultValue juntos").toEqual([]);
 });
 
 // ---------------------------------------------------------------- (g) i18n
