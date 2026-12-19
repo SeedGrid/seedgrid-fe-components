@@ -22,7 +22,7 @@ export const sgMeta: SgMetaV0 = {
     { name: "requiredMessage", type: "string", description: "Mensagem para ausência de valor.", semanticRole: "validation", bindable: true },
     { name: "lengthMessage", type: "string", description: "Mensagem para tamanho inválido.", semanticRole: "validation", bindable: true },
     { name: "invalidMessage", type: "string", description: "Mensagem para CPF inválido.", semanticRole: "validation", bindable: true },
-    { name: "validateOnBlur", type: "boolean", default: true, description: "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita. Dentro de um formulário (<form> com react-hook-form no React, SgForm no Flutter), o campo inválido bloqueia o envio; fora dele só mostra o erro no blur. Desabilitado ou somente leitura não bloqueia.", semanticRole: "behavior", bindable: true },
+    { name: "validateOnBlur", type: "boolean", default: true, description: "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita. Dentro de um <form> com react-hook-form, o campo mascarado inválido bloqueia o envio (inclusive com noValidate); fora de um formulário só mostra o erro no blur. Campo desabilitado, somente leitura ou em <fieldset disabled> não bloqueia.", semanticRole: "behavior", bindable: true },
     { name: "onValidation", type: "(message: string | null) => void", description: "Callback para estado de validação.", semanticRole: "event", bindable: false }
   ],
   states: ["default", "focused", "disabled", "readOnly", "error"],

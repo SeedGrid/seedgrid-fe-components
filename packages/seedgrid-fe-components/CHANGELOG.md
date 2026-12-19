@@ -4,7 +4,7 @@
 
 ### Texto: campo mascarado invalido bloqueia o envio no react-hook-form (P210, so documentacao)
 
-- Descricao de `validateOnBlur` nas metas de `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail` e o texto da secao "Erro no blur e o caminho de volta" do showcase (5 idiomas) ganham a frase: "Dentro de um formulário (<form> com react-hook-form no React, SgForm no Flutter), o campo inválido bloqueia o envio; fora dele só mostra o erro no blur. Desabilitado ou somente leitura não bloqueia." Nenhuma mudanca de comportamento nesta branch.
+- Descricao de `validateOnBlur` nas metas de `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail` e o texto da secao "Erro no blur e o caminho de volta" do showcase (5 idiomas) ganham a frase: "Dentro de um <form> com react-hook-form, o campo mascarado inválido bloqueia o envio (inclusive com noValidate); fora de um formulário só mostra o erro no blur. Campo desabilitado, somente leitura ou em <fieldset disabled> não bloqueia." Nenhuma mudanca de comportamento nesta branch.
 - **Depende da T1s** (branch `feature/p210-validade`, commit 7e74da3): o comportamento descrito vive la; as duas branches devem ser mescladas e publicadas juntas.
 
 ### SgOrderList e SgPickList: listbox APG com roving tabindex (P210.M)

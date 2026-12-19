@@ -72,7 +72,7 @@
   "showcase.common.sections.noClear.title": "No clear button",
   "showcase.common.sections.sizeBorder.description": "Customizable width and borderRadius.",
   "showcase.common.sections.sizeBorder.title": "Width and border",
-  "showcase.common.sections.validateOnBlur.description": "By default (validateOnBlur=true) the error only shows after you leave the field (blur): type an incomplete value and press Tab. With validateOnBlur={false} the error shows while you type. Inside a form (<form> with react-hook-form in React, SgForm in Flutter), an invalid field blocks submission; outside one it only shows the error on blur. A disabled or read-only field does not block it.",
+  "showcase.common.sections.validateOnBlur.description": "By default (validateOnBlur=true) the error only shows after you leave the field (blur): type an incomplete value and press Tab. With validateOnBlur={false} the error shows while you type. Inside a <form> with react-hook-form, an invalid masked field blocks submission (even with noValidate); outside a form it only shows the error on blur. A disabled field, a read-only field or one inside <fieldset disabled> does not block it.",
   "showcase.common.sections.validateOnBlur.title": "Error on blur and the way back",
   "showcase.common.sections.labelPosition.description": "Compare label modes: float, top, and left.",
   "showcase.common.sections.labelPosition.title": "Label position",
