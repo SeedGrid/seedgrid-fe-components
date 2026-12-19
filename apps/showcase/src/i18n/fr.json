@@ -539,7 +539,7 @@
   "showcase.common.sections.noClear.title": "Sans bouton d'effacement",
   "showcase.common.sections.sizeBorder.description": "width et borderRadius personnalisables.",
   "showcase.common.sections.sizeBorder.title": "Largeur et bordure",
-  "showcase.common.sections.validateOnBlur.description": "Par défaut (validateOnBlur=true) l'erreur n'apparaît qu'à la sortie du champ (blur) : saisissez une valeur incomplète puis appuyez sur Tab. Avec validateOnBlur={false} l'erreur apparaît pendant la saisie. Dans un <form> avec react-hook-form, le champ masqué invalide bloque l'envoi (même avec noValidate) ; un champ désactivé, en lecture seule ou dans un <fieldset disabled> ne bloque pas.",
+  "showcase.common.sections.validateOnBlur.description": "Par défaut (validateOnBlur=true) l'erreur n'apparaît qu'à la sortie du champ (blur) : saisissez une valeur incomplète puis appuyez sur Tab. Avec validateOnBlur={false} l'erreur apparaît pendant la saisie. Dans un formulaire (<form> avec react-hook-form en React, SgForm en Flutter), le champ invalide bloque l'envoi ; en dehors, il n'affiche l'erreur qu'au blur. Un champ désactivé ou en lecture seule ne bloque pas.",
   "showcase.common.sections.validateOnBlur.title": "Erreur au blur et le chemin inverse",
   "showcase.common.sections.labelPosition.description": "Comparez les modes de libellé : float, top et left.",
   "showcase.common.sections.labelPosition.title": "Position du libellé",

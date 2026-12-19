@@ -71,7 +71,7 @@
   "showcase.common.sections.noClear.title": "Sem botão de limpar",
   "showcase.common.sections.sizeBorder.description": "width e borderRadius customizáveis.",
   "showcase.common.sections.sizeBorder.title": "Largura e borda",
-  "showcase.common.sections.validateOnBlur.description": "Por padrão (validateOnBlur=true) o erro só aparece ao sair do campo (blur): digite um valor incompleto e tecle Tab. Com validateOnBlur={false} o erro aparece enquanto você digita. Dentro de um <form> com react-hook-form, o campo mascarado inválido bloqueia o envio (inclusive com noValidate); campo desabilitado, somente leitura ou em <fieldset disabled> não bloqueia.",
+  "showcase.common.sections.validateOnBlur.description": "Por padrão (validateOnBlur=true) o erro só aparece ao sair do campo (blur): digite um valor incompleto e tecle Tab. Com validateOnBlur={false} o erro aparece enquanto você digita. Dentro de um formulário (<form> com react-hook-form no React, SgForm no Flutter), o campo inválido bloqueia o envio; fora dele só mostra o erro no blur. Desabilitado ou somente leitura não bloqueia.",
   "showcase.common.sections.validateOnBlur.title": "Erro no blur e o caminho de volta",
   "showcase.common.sections.labelPosition.description": "Compare os modos de rótulo: flutuante, acima e à esquerda.",
   "showcase.common.sections.labelPosition.title": "Posição do rótulo",
