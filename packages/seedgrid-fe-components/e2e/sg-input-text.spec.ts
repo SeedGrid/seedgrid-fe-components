@@ -37,6 +37,10 @@ test.describe("SgInputText", () => {
     await expect(input).toHaveValue("abc");
     await expect(label).toBeVisible();
     await expect.poll(async () => (await label.boundingBox())!.y).toBeLessThan(empty!.y);
+    // sem foco (blur) o rótulo segue acima: isola valor de foco
+    await input.blur();
+    await expect(input).not.toBeFocused();
+    await expect.poll(async () => (await label.boundingBox())!.y).toBeLessThan(empty!.y);
     await expect(page.getByRole("textbox", { name: "Flutuante" })).toHaveValue("abc");
   });
 
@@ -70,17 +74,18 @@ test.describe("SgInputText", () => {
     await expect(input).not.toHaveAttribute("aria-invalid", "true");
   });
 
-  test("foco: focar e sair registra onEnter/onExit no log e Enter com valor registra onChange", async ({ page }) => {
+  test("foco: focar e sair registra onEnter/onExit no log e fill registra onChange (fill + blur, sem Enter)", async ({ page }) => {
     const input = page.locator("input#demo-events");
     await input.scrollIntoViewIfNeeded();
+    const container = input.locator("xpath=ancestor::div[contains(concat(' ',normalize-space(@class),' '),' w-80 ')][1]");
     await input.focus();
     await expect(input).toBeFocused();
-    await expect(page.getByText("onEnter (focus)").first()).toBeVisible();
+    await expect(container.getByText("onEnter (focus)").first()).toBeVisible();
     await input.fill("x");
-    await expect(page.getByText(/onChange: "x"/).first()).toBeVisible();
+    await expect(container.getByText(/onChange: "x"/).first()).toBeVisible();
     await input.blur();
     await expect(input).not.toBeFocused();
-    await expect(page.getByText("onExit (blur)").first()).toBeVisible();
+    await expect(container.getByText("onExit (blur)").first()).toBeVisible();
   });
 
   test("defaultValue: valor inicial vindo do formulário aparece no input", async ({ page }) => {
