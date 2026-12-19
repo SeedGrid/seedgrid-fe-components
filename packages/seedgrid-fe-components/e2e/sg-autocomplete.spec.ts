@@ -67,6 +67,26 @@ async function expectClosed(page: Page, id: string) {
   await expect(listbox(page)).toHaveCount(0);
 }
 
+// O popup e o portal no body que contem o listbox (lista, estado carregando/vazio e rodape).
+const popup = (page: Page): Locator => listbox(page).locator("xpath=ancestor::div[contains(@class,'shadow-lg')][1]");
+// Regiao aria-live do componente (anuncia carregando/vazio).
+const liveStatus = (page: Page, text: string | RegExp): Locator =>
+  page.locator("span[role='status'][aria-live='polite']").filter({ hasText: text });
+
+function readJson(file: string): Record<string, string> {
+  return JSON.parse(fs.readFileSync(path.join(I18N_DIR, file), "utf8").replace(/^\uFEFF/, "")) as Record<string, string>;
+}
+// Textos do proprio componente (components.autocomplete.empty/loading), por idioma, lidos de src/i18n/<locale>.ts.
+function componentTexts(locale: string): { empty: string; loading: string } {
+  const src = fs.readFileSync(path.resolve(process.cwd(), `src/i18n/${locale}.ts`), "utf8");
+  const pick = (key: string) => {
+    const m = src.match(new RegExp(`"components\\.autocomplete\\.${key}":\\s*"((?:[^"\\\\]|\\\\.)*)"`));
+    expect(m, `${key} em src/i18n/${locale}.ts`).toBeTruthy();
+    return m![1];
+  };
+  return { empty: pick("empty"), loading: pick("loading") };
+}
+
 // ---------------------------------------------------------------- exemplos do showcase
 type Example = {
   id: string;
@@ -93,6 +113,10 @@ const EXAMPLES: Example[] = [
   { id: "ac-limit", open: { type: "ri" } },
   { id: "ac-default-value", open: { type: "cu" } },
   { id: "fruit", open: { type: "an" } }
+  // ac-playground (17a instancia, na secao Playground): fica FORA desta lista de proposito. Ele nao existe no DOM da
+  // pagina: o SgPlayground o monta num iframe sandbox (about:blank) que, no servidor de teste, permanece vazio
+  // (sem #ac-playground em 15 s). O mesmo SgAutocomplete e coberto pelas 16 instancias reais acima; o teste
+  // "playground" abaixo so confere a secao e o iframe, sem fingir cobertura do campo.
 ];
 
 async function openExample(page: Page, example: Example) {
@@ -230,6 +254,13 @@ test.describe("ac-same-prefix: opcao desabilitada Prazo", () => {
     const prazo = page.getByRole("option", { name: "Prazo" });
     await expect(prazo).toBeVisible();
     await prazo.click({ force: true });
+    // nada foi escolhido: o campo guarda o texto digitado, a lista segue aberta, Prazo segue sem aria-selected
+    await expect(field).toHaveValue("Pra");
+    await expect(field).toHaveAttribute("aria-expanded", "true");
+    await expect(prazo).toHaveAttribute("aria-selected", "false");
+    await expect(prazo).toHaveAttribute("aria-disabled", "true");
+    // e Enter sem destaque nao escolhe Prazo
+    await field.press("Enter");
     await expect(field).not.toHaveValue("Prazo");
   });
 });
@@ -290,13 +321,20 @@ test.describe("defaultValue (ac-default-value)", () => {
 });
 
 test.describe("texto solto e limites", () => {
-  test("ac-async: mostra carregando e depois as cidades como texto", async ({ page }) => {
+  test("ac-async: mostra o estado carregando (texto e status) e depois as cidades como texto", async ({ page }) => {
     await openShowcase(page);
+    const loadingText = readJson("pt-BR.json")["showcase.component.autocomplete.labels.loadingCities"];
     const field = input(page, "ac-async");
     await reveal(field);
     await field.fill("cu");
-    await expect(options(page).first()).toBeVisible();
+    // a fonte demora 600 ms: antes das cidades, o popup mostra o texto de carregando e a regiao aria-live o anuncia
+    await expect(popup(page)).toContainText(loadingText);
+    await expect(liveStatus(page, loadingText)).toHaveCount(1);
+    await expect(options(page)).toHaveCount(0);
+    // depois: so as cidades, e o carregando some
     await expect(options(page)).toHaveText(["Curitiba", "Cuiabá"]);
+    await expect(popup(page)).not.toContainText(loadingText);
+    await expect(liveStatus(page, loadingText)).toHaveCount(0);
   });
 
   test("ac-free: valor livre sobrevive ao Enter e ao blur", async ({ page }) => {
@@ -339,20 +377,31 @@ test.describe("texto solto e limites", () => {
     const field = input(page, "ac-min");
     await reveal(field);
     await field.fill("br");
-    await expect(options(page)).toHaveCount(0);
+    // espera o estado (campo preenchido, sem lista aberta) antes de afirmar que nao ha opcoes
+    await expect(field).toHaveValue("br");
+    await expect.poll(async () => options(page).count(), { timeout: 3000 }).toBe(0);
+    await expect(field).toHaveAttribute("aria-expanded", "false");
     await field.fill("bra");
     await expectOpenWithText(page, "ac-min");
     await expect(options(page)).toHaveText(["Brazil"]);
   });
 
-  test("ac-footer: o rodape aparece junto da lista", async ({ page }) => {
+  test("ac-footer: o rodape do componente aparece no popup, com a consulta e sem a lista vazia", async ({ page }) => {
     await openShowcase(page);
+    const messages = readJson("pt-BR.json");
     const field = input(page, "ac-footer");
     await reveal(field);
     await field.fill("an");
     await expectOpenWithText(page, "ac-footer");
-    // o rodape e um botao no portal da lista
-    await expect(page.locator("body > div").getByRole("button").filter({ hasText: /\S/ }).last()).toBeVisible();
+    // o rodape e o botao DENTRO do popup que contem o listbox (renderFooter(query, hasResults))
+    const withResults = messages["showcase.component.autocomplete.actions.addQuery"].replace("{query}", "an");
+    await expect(popup(page).getByRole("button", { name: withResults, exact: true })).toBeVisible();
+    // o botao nao esta dentro do listbox (listbox so tem option/group)
+    await expect(listbox(page).getByRole("button")).toHaveCount(0);
+    // sem resultado o rodape muda para o texto "novo"
+    await field.fill("zzzzzz");
+    await expect(options(page)).toHaveCount(0);
+    await expect(popup(page).getByRole("button", { name: messages["showcase.component.autocomplete.actions.addNew"], exact: true })).toBeVisible();
   });
 
   test("ac-grouped: grupos com role=group e nome acessivel", async ({ page }) => {
@@ -416,6 +465,14 @@ test.describe("texto solto e limites", () => {
   });
 });
 
+test.describe("playground (17a instancia)", () => {
+  test("a secao do playground existe com o iframe sandbox; o campo dele nao esta no DOM da pagina", async ({ page }) => {
+    await openShowcase(page);
+    await expect(page.locator("iframe")).toHaveCount(1);
+    await expect(page.locator("#ac-playground")).toHaveCount(0);
+  });
+});
+
 // ---------------------------------------------------------------- (f) arvore de acessibilidade
 test.describe("acessibilidade", () => {
   test("campo fechado e aberto expoem combobox/listbox/option coerentes", async ({ page }) => {
@@ -438,8 +495,63 @@ test.describe("acessibilidade", () => {
 
   test("regiao de status (aria-live) existe e e polite", async ({ page }) => {
     await openShowcase(page);
-    const status = page.getByRole("status").first();
-    await expect(status).toHaveAttribute("aria-live", "polite");
+    // cada SgAutocomplete tem a sua regiao: uma por instancia (16), todas polite e vazias com a lista fechada
+    const regions = page.locator("span.sr-only[role='status']");
+    await expect(regions).toHaveCount(16);
+    for (const region of await regions.all()) {
+      await expect(region).toHaveAttribute("aria-live", "polite");
+      await expect(region).toHaveText("");
+    }
+  });
+});
+
+// ---------------------------------------------------------------- diagnostico isolado por causa (defeitos da F2)
+// Teste SEM a fixture de console limpo (usa o `test` base): coleta so as mensagens das causas corrigidas na F2 e as
+// afirma por causa, para o vermelho sobre o codigo antigo nao vir de ruido de ambiente (500, source map, HMR).
+const rawTest = base;
+rawTest.describe("diagnostico por causa (F2)", () => {
+  rawTest.setTimeout(120_000);
+
+  // abre cada exemplo (como nos testes por exemplo) e devolve o que coletou
+  async function sweep(page: Page, only: RegExp) {
+    const found: string[] = [];
+    page.on("console", (msg) => {
+      if ((msg.type() === "error" || msg.type() === "warning") && only.test(msg.text())) {
+        found.push(`${msg.type()}: ${msg.text().slice(0, 160)}`);
+      }
+    });
+    const emptyOptions: string[] = [];
+    await openShowcase(page);
+    for (const example of EXAMPLES) {
+      await openExample(page, example);
+      await expect(options(page).first()).toBeAttached();
+      const texts = await options(page).allTextContents();
+      texts.forEach((text, index) => {
+        if (text.trim() === "") emptyOptions.push(`${example.id}#${index}`);
+      });
+      await input(page, example.id).press("Escape");
+    }
+    return { found, emptyOptions };
+  }
+
+  rawTest("causa 1: toda opcao de todo exemplo tem texto (item solto sem label)", async ({ page }) => {
+    const { emptyOptions } = await sweep(page, /^$never/);
+    expect(emptyOptions, "opcoes sem texto (exemplo#indice)").toEqual([]);
+  });
+
+  rawTest('causa 2: sem aviso de "key" unica em lista', async ({ page }) => {
+    const { found } = await sweep(page, /key/i);
+    expect(found, "avisos de key").toEqual([]);
+  });
+
+  rawTest('causa 3: sem "Cannot update a component while rendering a different component"', async ({ page }) => {
+    const { found } = await sweep(page, /Cannot update a component/);
+    expect(found, "avisos Cannot update").toEqual([]);
+  });
+
+  rawTest("causa 4: sem aviso de value e defaultValue juntos (defaultValue do SgAutocomplete)", async ({ page }) => {
+    const { found } = await sweep(page, /both value and defaultValue/);
+    expect(found, "avisos value+defaultValue").toEqual([]);
   });
 });
 
@@ -506,20 +618,33 @@ for (const { locale, file } of LOCALES) {
       await expectOpenWithText(page, "ac-basic");
     });
 
-    test("textos do componente (carregando/vazio) vem do idioma", async ({ page }) => {
+    test("textos do componente (vazio) e do exemplo (carregando) vem do idioma", async ({ page }) => {
       const messages = loadMessages(file);
+      const { empty } = componentTexts(locale);
+      const loadingCities = messages["showcase.component.autocomplete.labels.loadingCities"];
+      expect(empty).not.toBe("");
+      expect(loadingCities).toBeTruthy();
       await chooseLocale(page, locale);
-      // sem resultado: o texto "vazio" do componente aparece no idioma (e nao a chave crua)
-      const field = input(page, "ac-basic");
-      await field.fill("zzzzzz");
-      await expect(field).toHaveAttribute("aria-expanded", "true");
-      await expect(page.getByRole("listbox")).toHaveCount(1);
-      const status = page.getByRole("status").first();
-      await expect(status).not.toContainText("components.autocomplete");
-      // pelo menos um texto visivel de estado vazio, sem chave i18n
-      const popupText = await page.locator("body > div").last().innerText();
-      expect(popupText).not.toContain("components.autocomplete.");
-      expect(messages["showcase.component.autocomplete.labels.country"]).toBeTruthy();
+
+      // vazio: texto do componente no idioma, no popup e na regiao aria-live
+      const basic = input(page, "ac-basic");
+      await reveal(basic);
+      await basic.fill("zzzzzz");
+      await expect(basic).toHaveAttribute("aria-expanded", "true");
+      await expect(options(page)).toHaveCount(0);
+      await expect(popup(page)).toContainText(empty);
+      await expect(liveStatus(page, empty)).toHaveCount(1);
+      await basic.fill("");
+      await basic.press("Escape");
+
+      // carregando: texto passado pelo exemplo ac-async (i18n do showcase), no idioma
+      const cities = input(page, "ac-async");
+      await reveal(cities);
+      await cities.fill("cu");
+      await expect(popup(page)).toContainText(loadingCities);
+      await expect(liveStatus(page, loadingCities)).toHaveCount(1);
+      await expect(options(page).first()).toBeVisible();
+      await expect(popup(page)).not.toContainText(loadingCities);
     });
   });
 }
