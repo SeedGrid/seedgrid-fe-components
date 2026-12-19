@@ -150,8 +150,6 @@ test("setValue focado depois de digitar vence o texto digitado (valor externo)",
 const ITEMS = [{ id: 1, label: "Argentina" }, { id: 2, label: "Brasil" }];
 const options = (h) => Array.from(h.document.querySelectorAll('[role="option"]'));
 
-// Borda residual do eco (ja era assim antes desta tarefa): se o usuario digita "a", "ab", "a" e o pai devolve
-// os ecos atrasados, o "ab" tardio nao esta mais registrado e vira valor externo.
 test("setValue focado, depois de blur e novo foco, e aplicado (nao e tratado como eco)", async () => {
   const harness = setupDomHarness();
   try {

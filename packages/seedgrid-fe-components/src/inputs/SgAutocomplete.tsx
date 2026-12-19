@@ -210,6 +210,8 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       const emitted = emittedRef.current;
       if (emitted.includes(value)) {
         // Eco alcancado: consome-o e os anteriores; so ficam emissoes ainda nao devolvidas pelo pai.
+        // Limite aceito (D9): pai assincrono que devolve ecos fora de ordem (a, ab, a) faz o eco 'ab' tardio
+        // ser aplicado como externo (flicker/cursor); pai sincrono (RHF) nao e afetado.
         emittedRef.current = emitted.slice(emitted.lastIndexOf(value) + 1);
         return;
       }
