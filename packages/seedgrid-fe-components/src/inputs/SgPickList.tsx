@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import React from "react";
+import { flushSync } from "react-dom";
 import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
@@ -469,11 +470,12 @@ function SgPickListBase(props: SgPickListProps, imperativeRef?: React.ForwardedR
       else return;
       event.preventDefault();
       if (target < 0 || target === position) return;
-      roving.focusIndex(target);
+      // Selecao sincrona ANTES do foco: o item novo ja chega com aria-selected correto ao leitor de tela.
       if (selectionMode === "single") {
         const targetItem = items[target]?.item;
-        if (targetItem) handleSelect(list, targetItem);
+        if (targetItem) flushSync(() => handleSelect(list, targetItem));
       }
+      roving.focusIndex(target);
     };
     return (
     <ul

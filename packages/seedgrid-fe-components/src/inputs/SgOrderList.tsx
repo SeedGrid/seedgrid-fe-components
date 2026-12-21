@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { flushSync } from "react-dom";
 import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
@@ -406,20 +407,32 @@ function SgOrderListBase(
     event.preventDefault();
     if (target < 0 || target === index) return;
     const targetItem = currentItems[target]!;
-    roving.focusIndex(target);
-    if (!canInteract) return;
+    if (!canInteract) {
+      roving.focusIndex(target);
+      return;
+    }
+    // A selecao e aplicada de forma sincrona ANTES de mover o foco: no evento de foco o leitor de tela le
+    // aria-selected do item novo (senao fala o item sem "selecionado").
     if (selectionMode === "single") {
-      commitSelection([targetItem.value]);
-      setAnchorValue(targetItem.value);
+      flushSync(() => {
+        commitSelection([targetItem.value]);
+        setAnchorValue(targetItem.value);
+      });
+      roving.focusIndex(target);
     } else if (event.shiftKey) {
       const anchor = anchorValue ?? item.value;
       const anchorIndex = currentItems.findIndex((entry) => entry.value === anchor);
       const start = Math.min(anchorIndex < 0 ? index : anchorIndex, target);
       const end = Math.max(anchorIndex < 0 ? index : anchorIndex, target);
-      commitSelection(
-        currentItems.slice(start, end + 1).filter((entry) => entry.enabled !== false).map((entry) => entry.value)
-      );
-      setAnchorValue(anchor);
+      flushSync(() => {
+        commitSelection(
+          currentItems.slice(start, end + 1).filter((entry) => entry.enabled !== false).map((entry) => entry.value)
+        );
+        setAnchorValue(anchor);
+      });
+      roving.focusIndex(target);
+    } else {
+      roving.focusIndex(target);
     }
   }, [anchorValue, applyMove, canInteract, commitSelection, currentItems, handleItemSelection, roving, selectionMode]);
 
