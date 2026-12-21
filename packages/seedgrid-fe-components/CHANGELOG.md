@@ -2,6 +2,10 @@
 
 ## Nao publicado
 
+### Listas: Shift+Seta e selecao que acompanha o foco anunciam "selecionado" (P210, SgOrderList/SgPickList)
+
+- A selecao passa a ser aplicada antes de mover o foco; no instante do foco o item novo ja tem `aria-selected` correto, entao o leitor de tela fala "selecionado" no item novo (Shift+Seta no multiple; setas/Home/End no single). Nenhum outro comportamento muda.
+
 ### Campos mascarados invalidos agora bloqueiam o envio do formulario (P210, validade)
 
 - **MUDANCA DE COMPORTAMENTO (quebra quem dependia de enviar valor invalido):** `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail` com valor invalido, **incompleto** inclusive (ex.: CPF com 8 digitos, CEP com 3, telefone com 7), nao enviam mais o `<form>`: nem por clique em "salvar", nem por Enter dentro do campo. Antes a mensagem so aparecia na tela e o formulario aceitava o valor, mesmo sem sair do campo.

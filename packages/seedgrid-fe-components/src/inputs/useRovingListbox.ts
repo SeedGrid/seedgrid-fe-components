@@ -5,7 +5,8 @@ import React from "react";
 /**
  * Roving tabindex para listbox (padrao APG): UM Tab stop por listbox. Os itens sao os filhos
  * `[role="option"]` do elemento apontado por `listRef`, na mesma ordem de `items`.
- * (P210.M - variante candidata para teste com NVDA.)
+ * Variante provada com NVDA em 2026-12-19 (1 Tab stop, setas anunciam "N de M", a tecla L acha a lista) e
+ * definitiva (P210.M).
  */
 export type RovingItem = { key: string | number; enabled: boolean };
 
