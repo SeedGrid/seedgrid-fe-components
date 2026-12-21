@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import React from "react";
 import { setupDomHarness, flushDom } from "./dom-harness.mjs";
 
@@ -82,4 +82,24 @@ test("manifesto de props geradas: nenhuma prop de primeiro nivel com hifen; os n
   const names = (c) => (manifest[c] ?? []).map((p) => p.name);
   assert.ok(names("SgBadge").includes("ariaLabel"));
   assert.ok(names("SgMultiSelect").includes("ariaDescribedBy"));
+});
+
+test("manifestos .meta.ts: nenhuma prop (chave `name:`) com hifen em primeiro nivel", () => {
+  const root = new URL("../src/", import.meta.url);
+  const files = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const u = new URL(e.name + (e.isDirectory() ? "/" : ""), dir);
+      if (e.isDirectory()) walk(u);
+      else if (e.name.endsWith(".meta.ts")) files.push(u);
+    }
+  };
+  walk(root);
+  assert.ok(files.length > 50, "esperava varrer os .meta.ts do pacote");
+  const bad = [];
+  for (const u of files) {
+    const text = readFileSync(u, "utf8");
+    for (const m of text.matchAll(/\bname:\s*["']([^"']*-[^"']*)["']/g)) bad.push(`${u.pathname.split("/").pop()}: ${m[1]}`);
+  }
+  assert.deepEqual(bad, []);
 });
