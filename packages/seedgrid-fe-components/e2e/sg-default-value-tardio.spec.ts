@@ -3,7 +3,7 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
 // P243.F4.T11 (D15, D17): `defaultValue` que chega DEPOIS da montagem, em todos os inputs, no navegador real.
 // Pagina-fixture: apps/showcase/src/app/e2e-fixtures/default-value-tardio/page.tsx (um controle por componente simula o pai
 // entregando o default tardio). Por componente: (a) default imediato; (b1) tardio com campo vazio; (b2) A -> B com campo
-// intocado; (c1/c2) depois de o usuario digitar/escolher/limpar o pai muda o default e NAO sobrescreve; (d) onChange nao
+// intocado (b3: ja montado com A); (c1/c2) depois de o usuario digitar/escolher/limpar o pai muda o default e NAO sobrescreve; (d) onChange nao
 // dispara por causa do default; (e) reabrir/recarregar a tela preenche SEMPRE (3 vezes, e com atraso); (f) remontar (key nova).
 // O SgTextEditor roda com o tiptap REAL (o jsdom nao cobre): default antes e depois de o editor existir; "Carregar HTML" e edicao.
 // Fora do `pnpm test` e de qualquer workflow (D10): roda so local (`pnpm test:e2e e2e/sg-default-value-tardio.spec.ts`).
@@ -205,6 +205,14 @@ for (const c of CASES) {
     test("b2: defaultValue que muda (A -> B) com o campo intocado aparece, sem onChange", async ({ page }) => {
       await open(page, c.key, "tardio");
       await press(page, c.key, "arrive");
+      await expectRead(c, page, c.A);
+      await press(page, c.key, "change");
+      await expectRead(c, page, c.B);
+      await expect(count(page, c.key)).toHaveText("0");
+    });
+
+    test("b3: montado COM o default A, o pai muda para B com o campo intocado: aparece", async ({ page }) => {
+      await open(page, c.key, "imediato");
       await expectRead(c, page, c.A);
       await press(page, c.key, "change");
       await expectRead(c, page, c.B);
