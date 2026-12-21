@@ -213,6 +213,8 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
   const loadFromHtmlString = React.useCallback(
     (htmlDoc: string) => {
       if (!editor) return;
+      // Carregar um arquivo e edicao do usuario (setContent sem emitir nao passa pelo onUpdate): marca o toque.
+      markTouched();
       const parsed = parseHtmlDocument(htmlDoc);
       if (parsed.cssText && parsed.cssText !== cssText) {
         onCssTextChange?.(parsed.cssText);
@@ -220,7 +222,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
       editor.commands.setContent(parsed.bodyHtml || "", false);
       onLoad?.({ htmlDocument: htmlDoc, contentHtml: parsed.bodyHtml, cssText: parsed.cssText });
     },
-    [editor, cssText, onCssTextChange, onLoad]
+    [editor, cssText, markTouched, onCssTextChange, onLoad]
   );
 
   const loadFromHtmlFile = React.useCallback(

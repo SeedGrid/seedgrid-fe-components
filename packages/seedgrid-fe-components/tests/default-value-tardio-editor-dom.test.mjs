@@ -111,3 +111,22 @@ test("SgTextEditor d: o mesmo defaultValueHtml reenviado nao refaz o conteudo", 
     assert.deepEqual(state.setContentCalls, []);
   } finally { m.h.restore(); }
 });
+
+test("SgTextEditor c2: carregar um arquivo HTML (botao Carregar) conta como edicao: o defaultValueHtml tardio nao sobrescreve", async () => {
+  const m = await mount("<p>A</p>");
+  const hadParser = "DOMParser" in globalThis;
+  globalThis.DOMParser = m.h.window.DOMParser;
+  try {
+    const input = m.h.document.querySelector('input[type="file"]');
+    assert.ok(input, "input de arquivo do botao Carregar");
+    const file = { text: async () => "<html><body><p>do arquivo</p></body></html>" };
+    Object.defineProperty(input, "files", { configurable: true, value: [file] });
+    await act(async () => { input.dispatchEvent(new m.h.window.Event("change", { bubbles: true })); });
+    await flushDom(); await flushDom();
+    assert.equal(state.setContentCalls.length, 1, "o arquivo foi carregado no editor");
+    const loaded = state.editor.html;
+    await m.rerender("<p>B</p>");
+    assert.equal(state.setContentCalls.length, 1, "o default B nao reaplicou");
+    assert.equal(state.editor.html, loaded);
+  } finally { if (!hadParser) delete globalThis.DOMParser; m.h.restore(); }
+});

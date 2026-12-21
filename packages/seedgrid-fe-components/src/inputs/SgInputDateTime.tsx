@@ -276,6 +276,8 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
         className={inputClassName}
         labelClassName="sr-only"
         onClear={() => {
+          // O X ja passa pelo onChange do input (que marca), mas o toque tambem e marcado aqui: nao depende do SgInputText.
+          markTouched();
           setInternalError(null);
           onValidation?.(null);
           setPartial(false);
