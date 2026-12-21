@@ -383,10 +383,18 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
     setIsFilled(rawValue.length > 0);
     setValueLength(rawValue.length);
     setHasInteracted(true);
-    if (props.validateOnBlur === false || (props.required && internalError !== null && rawValue)) {
-      // Com `required`, o erro de "obrigatorio" exibido sai assim que o campo recebe valor (P243.F4.T22): sem isso o erro
-      // do proprio campo ficava preso quando o wrapper (CPF, Phone...) ja nao tem erro.
+    if (props.validateOnBlur === false) {
       runValidation(rawValue);
+    } else if (
+      props.required &&
+      rawValue &&
+      internalError !== null &&
+      internalError === (props.requiredMessage ?? t(i18n, "components.inputs.required"))
+    ) {
+      // Muda comportamento (P243.F4.T22): o erro de "obrigatorio" exibido sai assim que o campo recebe valor, sem rodar
+      // a cadeia de validacao (as demais so no blur); antes o erro ficava preso quando o wrapper (CPF, Phone...) nao tem erro.
+      setInternalError(null);
+      props.onValidation?.(null);
     }
     props.onChange?.(buildFullValue(rawValue));
   };

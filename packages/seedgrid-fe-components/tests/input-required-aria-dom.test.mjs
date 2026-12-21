@@ -66,3 +66,41 @@ for (const name of fields) {
     });
   });
 }
+
+// P243.F4.T22: o erro de "obrigatorio" do SgInputText sai ao digitar; so ele (a cadeia de validacao segue no blur).
+import { dispatchInput, dispatchFocus, dispatchBlur } from "./dom-harness.mjs";
+const valid = { SgInputText: "abc", SgInputEmail: "a@b.com", SgInputPhone: "(11) 91234-5678", SgInputCPF: "529.982.247-25" };
+for (const [name, val] of Object.entries(valid)) {
+  test(`${name}: erro de obrigatorio some ao digitar valor valido`, async () => {
+    const hr = setupDomHarness();
+    try {
+      await hr.render(React.createElement(S[name], { id: "x", label: "L", required: true, requiredMessage: "OBRIG" }));
+      const el = hr.document.querySelector("#x");
+      await dispatchFocus(el); await dispatchBlur(el); await flushDom();
+      assert.match(hr.document.body.textContent, /OBRIG/);
+      await dispatchInput(el, val); await flushDom();
+      assert.doesNotMatch(hr.document.body.textContent, /OBRIG/);
+    } finally { hr.restore(); }
+  });
+}
+
+test("SgInputText: required + minLength: digitar apos o erro de obrigatorio limpa sem trocar por 'minimo' nem rodar validation a cada tecla", async () => {
+  const hr = setupDomHarness();
+  let calls = 0;
+  try {
+    await hr.render(React.createElement(S.SgInputText, {
+      id: "x", label: "L", required: true, requiredMessage: "OBRIG", minLength: 5, minLengthMessage: "MINIMO",
+      validation: () => { calls++; return null; }
+    }));
+    const el = hr.document.querySelector("#x");
+    await dispatchFocus(el); await dispatchBlur(el); await flushDom();
+    assert.match(hr.document.body.textContent, /OBRIG/);
+    const before = calls;
+    await dispatchInput(el, "a"); await flushDom();
+    assert.doesNotMatch(hr.document.body.textContent, /OBRIG|MINIMO/);
+    await dispatchInput(el, "ab"); await flushDom();
+    assert.equal(calls, before, "validation custom nao roda a cada tecla");
+    await dispatchBlur(el); await flushDom();
+    assert.match(hr.document.body.textContent, /MINIMO/, "a cadeia roda no blur");
+  } finally { hr.restore(); }
+});
