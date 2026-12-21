@@ -6,6 +6,7 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 
 export type SgInputTextProps = RhfFieldProps & {
   id: string;
@@ -53,7 +54,10 @@ export type SgInputTextProps = RhfFieldProps & {
   onValidation?: (message: string | null) => void;
 };
 
-type SgInputTextBaseProps = Omit<SgInputTextProps, "name" | "control" | "register" | "rules">;
+type SgInputTextBaseProps = Omit<SgInputTextProps, "name" | "control" | "register" | "rules"> & {
+  /** Interno (P243.F4.T10): campo livre (sem `register`/`control`); o `inputProps.defaultValue` que chega depois preenche enquanto intocado. */
+  followDefault?: boolean;
+};
 
 /** @internal Contexto usado pelos campos mascarados (CPF, CNPJ, telefone, CEP) para que o valor do formulario seja sempre mascarado. */
 export type SgValueMask = {
@@ -295,6 +299,21 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
     }
   }, [prefixText, suffixText, prefixWidth, suffixWidth]);
 
+  // P243.F4.T10: o `defaultValue` que chega depois da montagem preenche o campo enquanto ele esta intocado. React so
+  // atualiza o atributo `defaultValue`, e o navegador ignora o atributo depois que o valor foi posto uma vez.
+  const lateDefault = inputProps.defaultValue;
+  const markTouched = useLateDefault<unknown>(
+    lateDefault,
+    (next) => {
+      const node = inputRef.current;
+      if (!node) return;
+      const text = next == null ? "" : String(next);
+      if (node.value !== text) node.value = text;
+      syncFilledStateFromDom();
+    },
+    { enabled: Boolean(props.followDefault) && inputProps.value === undefined }
+  );
+
   const forwardedRefRef = React.useRef<React.Ref<HTMLInputElement> | undefined>(undefined);
   forwardedRefRef.current = (resolvedInputProps as { ref?: React.Ref<HTMLInputElement> }).ref;
 
@@ -358,6 +377,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
   );
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    markTouched();
     resolvedInputProps.onChange?.(event);
     const rawValue = event.currentTarget.value;
     setIsFilled(rawValue.length > 0);
@@ -386,6 +406,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
 
   const handleClear = () => {
     if (!inputRef.current) return;
+    markTouched();
     inputRef.current.value = "";
     setIsFilled(false);
     setValueLength(0);
@@ -764,9 +785,9 @@ export function SgInputText(props: SgInputTextProps) {
     const maskedProps = { ...ip } as typeof ip & Record<string, unknown>;
     if (typeof ip?.value === "string") maskedProps.value = externalMask(ip.value);
     if (typeof ip?.defaultValue === "string") maskedProps.defaultValue = externalMask(ip.defaultValue);
-    return <SgInputTextBase {...rest} inputProps={maskedProps} />;
+    return <SgInputTextBase {...rest} followDefault inputProps={maskedProps} />;
   }
-  return <SgInputTextBase {...rest} />;
+  return <SgInputTextBase {...rest} followDefault />;
 }
 
 function wordCount(value: string) {

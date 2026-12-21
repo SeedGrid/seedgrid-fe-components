@@ -6,6 +6,7 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 
 export type SgInputTextAreaProps = {
   id: string;
@@ -51,7 +52,10 @@ export type SgInputTextAreaProps = {
   onValidation?: (message: string | null) => void;
 } & RhfFieldProps;
 
-type SgInputTextAreaBaseProps = Omit<SgInputTextAreaProps, "name" | "control" | "register" | "rules">;
+type SgInputTextAreaBaseProps = Omit<SgInputTextAreaProps, "name" | "control" | "register" | "rules"> & {
+  /** Interno (P243.F4.T10): campo livre (sem `register`/`control`); o `textareaProps.defaultValue` tardio preenche enquanto intocado. */
+  followDefault?: boolean;
+};
 
 function ErrorText(props: Readonly<{ id?: string; message?: string }>) {
   if (!props.message) return null;
@@ -208,7 +212,22 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
     [i18n, props]
   );
 
+  // P243.F4.T10: `defaultValue` que chega/muda depois da montagem preenche o campo enquanto ele esta intocado.
+  const markTouched = useLateDefault<unknown>(
+    textareaProps.defaultValue,
+    (next) => {
+      const node = textareaRef.current;
+      if (!node) return;
+      const text = next == null ? "" : String(next);
+      if (node.value !== text) node.value = text;
+      setIsFilled(text.length > 0);
+      setValueLength(text.length);
+    },
+    { enabled: Boolean(props.followDefault) && textareaProps.value === undefined }
+  );
+
   const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    markTouched();
     setIsFilled(event.currentTarget.value.length > 0);
     setValueLength(event.currentTarget.value.length);
     setHasInteracted(true);
@@ -232,6 +251,7 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
 
   const handleClear = () => {
     if (!textareaRef.current) return;
+    markTouched();
     textareaRef.current.value = "";
     setIsFilled(false);
     setValueLength(0);
@@ -476,7 +496,7 @@ export function SgInputTextArea(props: Readonly<SgInputTextAreaProps>) {
       />
     );
   }
-  return <SgInputTextAreaBase {...rest} />;
+  return <SgInputTextAreaBase {...rest} followDefault />;
 }
 
 function wordCount(value: string) {

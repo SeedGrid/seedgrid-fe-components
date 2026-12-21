@@ -5,6 +5,7 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 
 function cn(...parts: Array<string | undefined | false>) {
   return parts.filter(Boolean).join(" ");
@@ -69,7 +70,10 @@ export type SgToggleSwitchProps = RhfFieldProps & {
   };
 };
 
-type SgToggleSwitchBaseProps = Omit<SgToggleSwitchProps, "name" | "control" | "register" | "rules">;
+type SgToggleSwitchBaseProps = Omit<SgToggleSwitchProps, "name" | "control" | "register" | "rules"> & {
+  /** Interno (P243.F4.T10): campo livre (sem `register`/`control`); o `defaultChecked` tardio preenche enquanto intocado. */
+  followDefault?: boolean;
+};
 
 function mergeInputPropsWithField(
   inputProps: React.InputHTMLAttributes<HTMLInputElement> | undefined,
@@ -123,6 +127,15 @@ function SgToggleSwitchBase(props: Readonly<SgToggleSwitchBaseProps>) {
   const [internalError, setInternalError] = React.useState<string | null>(null);
   const [hasInteracted, setHasInteracted] = React.useState(false);
   const inputNodeRef = React.useRef<HTMLInputElement | null>(null);
+  // P243.F4.T10: `defaultChecked` que chega/muda depois da montagem preenche o interruptor enquanto ele esta intocado.
+  const markTouched = useLateDefault<boolean>(
+    toBoolean(props.defaultChecked ?? inputDefaultChecked, false),
+    (next) => {
+      if (inputNodeRef.current) inputNodeRef.current.checked = next;
+      setInternalChecked(next);
+    },
+    { enabled: Boolean(props.followDefault) && !isControlled }
+  );
   const errorId = `${props.id}-error`;
 
   const checked = isControlled ? toBoolean(props.checked ?? inputChecked, false) : internalChecked;
@@ -173,6 +186,7 @@ function SgToggleSwitchBase(props: Readonly<SgToggleSwitchBaseProps>) {
       return;
     }
     const nextChecked = event.currentTarget.checked;
+    markTouched();
     if (!isControlled) setInternalChecked(nextChecked);
     setHasInteracted(true);
     if (props.validateOnBlur === false) {
@@ -338,7 +352,7 @@ export function SgToggleSwitch(props: Readonly<SgToggleSwitchProps>) {
     );
   }
 
-  return <SgToggleSwitchBase {...rest} />;
+  return <SgToggleSwitchBase {...rest} followDefault />;
 }
 
 export const SgSwitch = SgToggleSwitch;

@@ -6,6 +6,7 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 import { isUnidentifiedKey, textAfterKey } from "./numberTextEdit";
 import {
   applyNumberKey,
@@ -64,6 +65,8 @@ export type SgInputNumberProps = RhfFieldProps & {
 
 type SgInputNumberBaseProps = Omit<SgInputNumberProps, "name" | "control" | "register" | "rules"> & {
   externalValue?: string | number | null;
+  /** Interno (P243.F4.T10): campo livre (sem `register`/`control`); o `inputProps.defaultValue` tardio preenche enquanto intocado. */
+  followDefault?: boolean;
   onExternalChange?: (value: number | null) => void;
 };
 
@@ -144,6 +147,19 @@ function SgInputNumberBase(props: SgInputNumberBaseProps) {
   const [state, setState] = React.useState<NumberState | null>(initialState);
   const stateRef = React.useRef<NumberState | null>(initialState);
   const lastEmittedRef = React.useRef<string | null>(null);
+
+  // P243.F4.T10: `defaultValue` que chega/muda depois da montagem preenche o campo enquanto ele esta intocado
+  // (commitState marca o toque). Nao dispara onChange: e o valor padrao, nao uma edicao.
+  const markTouched = useLateDefault<unknown>(
+    inputProps.defaultValue,
+    (next) => {
+      const raw = next == null ? "" : String(next);
+      const parsed = raw === "" && emptyValue === "null" ? null : parseCanonicalNumber(raw, decimals, allowNegative);
+      stateRef.current = parsed;
+      setState(parsed);
+    },
+    { enabled: Boolean(props.followDefault) && props.externalValue === undefined && inputProps.value === undefined }
+  );
 
   React.useEffect(() => {
     const raw = props.externalValue ?? inputProps.value;
@@ -240,6 +256,7 @@ function SgInputNumberBase(props: SgInputNumberBaseProps) {
 
   const commitState = React.useCallback(
     (next: NumberState | null) => {
+      markTouched();
       stateRef.current = next;
       setState(next);
       setHasInteracted(true);
@@ -661,5 +678,5 @@ export function SgInputNumber(props: SgInputNumberProps) {
     );
   }
 
-  return <SgInputNumberBase {...rest} />;
+  return <SgInputNumberBase {...rest} followDefault />;
 }

@@ -5,6 +5,7 @@ import { Controller } from "react-hook-form";
 import { SgInputText, type SgInputTextProps } from "./SgInputText";
 import { mergeRequiredRule, resolveFieldError } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 import { useDarkFlag } from "../gadgets/clock/themes/useDarkFlag";
 import {
   formatDateTimeValue,
@@ -125,6 +126,19 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
   } = props;
   const controlled = value !== undefined;
   const [innerLocal, setInnerLocal] = React.useState(() => localOf(defaultValue, timeZone, showSeconds));
+  // P243.F4.T10: `defaultValue` que chega/muda depois da montagem preenche o campo enquanto ele esta intocado
+  // (o onChange do usuario marca o toque). Com `value` ou formulario (`register`) quem manda e o valor externo.
+  const markTouched = useLateDefault<string | Date | null | undefined>(
+    defaultValue,
+    (next) => {
+      setInnerLocal(localOf(next, timeZone, showSeconds));
+      setPartial(false);
+    },
+    {
+      enabled: value === undefined && !props.register,
+      same: (a, b) => (a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : Object.is(a, b))
+    }
+  );
   const local = controlled ? localOf(value, timeZone, showSeconds) : innerLocal;
   const labelText = rest.labelText ?? rest.label ?? "";
   const [internalError, setInternalError] = React.useState<string | null>(null);
@@ -194,6 +208,7 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
       const text = event.currentTarget.value;
       setPartial(text === "" && Boolean(event.currentTarget.validity?.badInput));
       setHasInteracted(true);
+      markTouched();
       if (!controlled) setInnerLocal(text);
       if (validateOnBlur === false || internalError) runValidation(text);
       emit(text);

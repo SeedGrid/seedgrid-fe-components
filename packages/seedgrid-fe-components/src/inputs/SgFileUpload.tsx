@@ -5,6 +5,7 @@ import { Controller } from "react-hook-form";
 import { File as FileIcon, FileArchive, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo, Presentation, Upload, X } from "lucide-react";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 import {
   MEDIA_TYPES,
   formatFileSize,
@@ -140,6 +141,18 @@ function iconFor(mime: string): React.ReactNode {
   return <FileIcon className={cls} aria-hidden="true" />;
 }
 
+function fileKey(file: SgFileValue): string {
+  const saved = file as SgSavedFile;
+  return `${file.name}|${saved.url ?? ""}|${file.size ?? ""}|${file.type ?? ""}`;
+}
+
+/** Duas listas de arquivos "iguais" (mesmos nomes/urls/tamanhos), mesmo que o pai tenha recriado o array. */
+function sameFileList(a: SgFileValue[] | undefined, b: SgFileValue[] | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every((file, index) => file === b[index] || (b[index] !== undefined && fileKey(file) === fileKey(b[index] as SgFileValue)));
+}
+
 function SgFileUploadBase(props: SgFileUploadProps) {
   const i18n = useComponentsI18n();
   const {
@@ -176,6 +189,13 @@ function SgFileUploadBase(props: SgFileUploadProps) {
   const multi = max > 1;
   const controlled = value !== undefined;
   const [inner, setInner] = React.useState<SgFileValue[]>(defaultValue ?? []);
+  // P243.F4.T10: `defaultValue` (arquivos salvos) que chega/muda depois da montagem preenche a lista enquanto o
+  // usuario nao escolheu nem removeu nada (commit marca o toque). `same` evita refazer quando o pai recria a lista.
+  const markTouched = useLateDefault<SgFileValue[] | undefined>(
+    defaultValue,
+    (next) => setInner(next ?? []),
+    { enabled: !controlled, same: sameFileList }
+  );
   const current: SgFileValue[] = controlled ? value ?? [] : inner;
   const currentRef = React.useRef(current);
   currentRef.current = current;
@@ -208,6 +228,7 @@ function SgFileUploadBase(props: SgFileUploadProps) {
   };
 
   const commit = (files: SgFileValue[], errorText: string | null = null) => {
+    markTouched();
     setInternalError(errorText);
     if (!controlled) setInner(files);
     onChange?.(files);

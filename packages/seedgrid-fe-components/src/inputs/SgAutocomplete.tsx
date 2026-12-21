@@ -9,6 +9,7 @@ import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf
 import { SgInputText, type SgInputTextProps } from "./SgInputText";
 import { t, useComponentsI18n } from "../i18n";
 import { defaultMapItem } from "./defaultMapItem";
+import { useLateDefault } from "./useLateDefault";
 
 export type SgAutocompleteItem = {
   id: string | number;
@@ -203,6 +204,21 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     onChange?.(next);
   }, [onChange]);
 
+  // P243.F4.T10: `inputProps.defaultValue` que chega/muda depois da montagem preenche o texto enquanto o campo esta
+  // intocado (nem digitou nem escolheu uma opcao). So no modo livre: `value` (ou o formulario) manda. Nao emite
+  // onChange (nao entra no emittedRef) e vira o "ultimo valido", para o 1o blur nao limpar o texto.
+  const markTouched = useLateDefault<unknown>(
+    inputProps?.defaultValue,
+    (next) => {
+      const text = initialDefaultText(next);
+      typedRef.current = false;
+      setLastSelected(text);
+      setInputValue(text);
+      if (!text) setInternalError(null);
+    },
+    { enabled: value === undefined }
+  );
+
   React.useEffect(() => {
     if (value === undefined) return;
     if (isFocusedRef.current) {
@@ -347,6 +363,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
 
   const selectItem = (item: SgAutocompleteItem) => {
     if ((item.enabled === false)) return;
+    markTouched();
     const selection = formatSelection ? formatSelection(item) : item.label;
     setSelectedItem(item);
     setInputValue(selection);
@@ -365,6 +382,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   };
 
   const handleInputChange = (next: string) => {
+    markTouched();
     if (selectedItem && next !== (formatSelection ? formatSelection(selectedItem) : selectedItem.label)) {
       setSelectedItem(null);
     }

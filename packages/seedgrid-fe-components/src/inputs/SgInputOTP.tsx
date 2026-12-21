@@ -5,6 +5,7 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 
 type SlotKind = "alphanumeric" | "digit";
 
@@ -72,6 +73,8 @@ type SgInputOTPBaseProps = Omit<SgInputOTPProps, "name" | "control" | "register"
   onFieldChange?: (rawValue: string) => void;
   onFieldBlur?: (rawValue: string) => void;
   hiddenFieldRef?: React.Ref<HTMLInputElement>;
+  /** Interno (P243.F4.T10): campo livre (sem `register`/`control`); o `defaultValue` tardio preenche enquanto intocado. */
+  followDefault?: boolean;
 };
 
 function normalizeExternalValue(value: unknown): string {
@@ -263,7 +266,8 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
     name,
     onFieldChange,
     onFieldBlur,
-    hiddenFieldRef
+    hiddenFieldRef,
+    followDefault
   } = props;
 
   const parsedMask = React.useMemo(() => parseMask(mask), [mask]);
@@ -285,6 +289,17 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
   const slotRefs = React.useRef<Array<HTMLInputElement | null>>([]);
   const hiddenInputRef = React.useRef<HTMLInputElement | null>(null);
   const hasInteractedRef = React.useRef(false);
+  // P243.F4.T10: `defaultValue` que chega/muda depois da montagem preenche os slots enquanto o campo esta intocado
+  // (commitSlotValues marca o toque). Nao dispara onChange/onRawChange: e o valor padrao, nao uma edicao.
+  const markTouched = useLateDefault<string | undefined>(
+    defaultValue,
+    (next) => {
+      const nextSlots = makeSlotValues(normalizeExternalValue(next ?? ""));
+      slotValuesRef.current = nextSlots;
+      setSlotValues(nextSlots);
+    },
+    { enabled: Boolean(followDefault) && value === undefined }
+  );
   const focusWithinRef = React.useRef(false);
   const [internalError, setInternalError] = React.useState<string | null>(null);
   // Anuncio polite NAO verboso: "codigo completo" ao completar; "faltam N" so na primeira interacao e ao
@@ -385,6 +400,7 @@ const SgInputOTPBase = React.forwardRef<SgInputOTPRef, SgInputOTPBaseProps>(func
 
       const firstInteraction = !hasInteractedRef.current;
       hasInteractedRef.current = true;
+      markTouched();
       {
         const nextFilled = nextSlotValues.filter((part) => part.length === 1).length;
         const nextRemaining = nextSlotValues.length - nextFilled;
@@ -854,5 +870,5 @@ export const SgInputOTP = React.forwardRef<SgInputOTPRef, SgInputOTPProps>(funct
     );
   }
 
-  return <SgInputOTPBase {...rest} ref={ref} name={name} />;
+  return <SgInputOTPBase {...rest} ref={ref} name={name} followDefault />;
 });
