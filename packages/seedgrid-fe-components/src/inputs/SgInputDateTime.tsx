@@ -198,6 +198,8 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
 
   const mergedInputProps: React.InputHTMLAttributes<HTMLInputElement> = {
     ...inputProps,
+    // Obrigatoriedade para o leitor de tela; `required` nativo nao: dispararia a validacao do navegador (P243.F4.T18).
+    "aria-required": required ? true : inputProps?.["aria-required"],
     placeholder: " ",
     min: minLocal,
     max: maxLocal ?? WIDGET_MAX,
@@ -265,6 +267,9 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
           ].join(" ")}
         >
           {labelText}
+          {required ? (
+            <span className="ml-1 text-[hsl(var(--destructive))]">*</span>
+          ) : null}
         </span>
       ) : null}
       <SgInputText
