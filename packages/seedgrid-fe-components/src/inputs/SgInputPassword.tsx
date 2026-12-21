@@ -390,6 +390,8 @@ export function SgInputPassword(props: Readonly<SgInputPasswordProps>) {
       type="button"
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => setIsHidden((prev) => !prev)}
+      tabIndex={-1}
+      aria-hidden="true"
       className="rounded p-1 text-foreground/60 hover:text-foreground"
       aria-label={isHidden ? t(i18n, "components.password.show") : t(i18n, "components.password.hide")}
     >

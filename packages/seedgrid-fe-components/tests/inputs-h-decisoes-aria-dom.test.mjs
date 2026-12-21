@@ -138,11 +138,12 @@ test("D13 SgInputPhone: a dica sr-only mostra celular e fixo", async () => {
 
 // ---- D15: botao mostrar/ocultar senha -------------------------------------------------------------------------------
 
-test("D15 SgInputPassword: o botao mostrar/ocultar e alcancavel por teclado (sem tabindex=-1, sem aria-pressed)", async () => {
+test("D15 SgInputPassword: o botao mostrar/ocultar fica fora do Tab e escondido do leitor de tela (tabindex=-1, aria-hidden, sem aria-pressed; P243.F4.T9, D18)", async () => {
   await withDom(h(SgInputPassword, { id: "pw", label: "Senha" }), (doc) => {
     const button = doc.querySelector('button[aria-label="Show password"]');
     assert.ok(button, "botao com nome acessivel");
-    assert.equal(button.getAttribute("tabindex"), null, "na ordem de Tab");
+    assert.equal(button.getAttribute("tabindex"), "-1", "fora do Tab");
+    assert.equal(button.getAttribute("aria-hidden"), "true", "escondido do leitor de tela");
     assert.equal(button.getAttribute("aria-pressed"), null);
   });
 });

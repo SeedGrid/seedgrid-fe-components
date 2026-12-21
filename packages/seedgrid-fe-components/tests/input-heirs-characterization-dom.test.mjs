@@ -218,12 +218,13 @@ test("SgInputPassword: regra de senha ao sair do campo gera x-error (role=alert)
   });
 });
 
-test("SgInputPassword: botao mostrar/ocultar tem aria-label que troca (sem aria-pressed, de proposito: P210), na ordem de tab (grupo h, D15)", async () => {
+test("SgInputPassword: botao mostrar/ocultar tem aria-label que troca (sem aria-pressed, de proposito: P210), fora do Tab e escondido do leitor de tela (P243.F4.T9, D18)", async () => {
   await withHarness("SgInputPassword", {}, async (harness, input) => {
     const button = harness.document.querySelector('button[aria-label="Show password"]');
     assert.ok(button, "botao com aria-label");
     assert.equal(attr(button, "type"), "button");
-    assert.equal(attr(button, "tabindex"), null, "sem tabindex=-1: alcancavel por teclado (grupo h, D15)");
+    assert.equal(attr(button, "tabindex"), "-1", "fora do Tab (P243.F4.T9, D18)");
+    assert.equal(attr(button, "aria-hidden"), "true", "escondido do leitor de tela: a senha nao e anunciada (D18)");
     assert.equal(attr(button, "aria-pressed"), null, "sem aria-pressed: o rotulo muda, e usar os dois inverteria duas vezes");
     assert.equal(input.type, "password");
     await dispatchMouse(button, "click");
