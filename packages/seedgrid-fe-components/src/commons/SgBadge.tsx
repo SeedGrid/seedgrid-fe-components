@@ -59,7 +59,7 @@ export type SgBadgeProps = {
   className?: string;
   style?: React.CSSProperties;
   partsClassName?: SgBadgePartsClassName;
-  "aria-label"?: string;
+  ariaLabel?: string;
 };
 
 function cn(...parts: Array<string | false | null | undefined>) {
@@ -207,7 +207,7 @@ export function SgBadge(props: Readonly<SgBadgeProps>) {
     className,
     style,
     partsClassName,
-    ...aria
+    ariaLabel,
   } = props;
 
   const i18n = useComponentsI18n();
@@ -222,7 +222,7 @@ export function SgBadge(props: Readonly<SgBadgeProps>) {
         title={hint ?? title}
         className={cn("relative inline-flex items-center justify-center", partsClassName?.dot, className)}
         style={{ ...cssVars, ...style }}
-        {...aria}
+        aria-label={ariaLabel}
       >
         {pulse ? (
           <span className="absolute inline-flex size-3 rounded-full bg-[var(--sg-badge-bg)] opacity-75 animate-ping" />
@@ -273,7 +273,7 @@ export function SgBadge(props: Readonly<SgBadgeProps>) {
       style={{ ...cssVars, ...style }}
       className={base}
       role={isButton ? undefined : "status"}
-      {...aria}
+      aria-label={ariaLabel}
     >
       {leftIcon ? <span className={cn("inline-flex", ICON_SIZE[size])}>{leftIcon}</span> : null}
       {displayValue !== null ? <span className={cn("inline-flex items-center", partsClassName?.label)}>{displayValue}</span> : null}

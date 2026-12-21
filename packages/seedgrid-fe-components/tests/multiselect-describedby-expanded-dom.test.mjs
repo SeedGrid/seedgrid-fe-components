@@ -44,7 +44,7 @@ async function withRender(Component, props, fn) {
 const ids = (el) => (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
 
 test("SgMultiSelect: aria-describedby do consumidor chega ao campo (sem erro)", async () => {
-  await withRender(SgMultiSelect, { options: OPTIONS, "aria-describedby": "dica ajuda" }, async (h) => {
+  await withRender(SgMultiSelect, { options: OPTIONS, ariaDescribedBy: "dica ajuda" }, async (h) => {
     const input = h.document.querySelector("input#ms");
     assert.deepEqual(ids(input), ["dica", "ajuda"]);
   });
@@ -60,10 +60,10 @@ test("SgMultiSelect: sem a prop e sem erro, nao ha aria-describedby; com erro so
 });
 
 test("SgMultiSelect: com erro, o do consumidor e o do componente ficam juntos, sem repetir id", async () => {
-  await withRender(SgMultiSelect, { options: OPTIONS, error: "E", "aria-describedby": "dica" }, async (h) => {
+  await withRender(SgMultiSelect, { options: OPTIONS, error: "E", ariaDescribedBy: "dica" }, async (h) => {
     assert.deepEqual(ids(h.document.querySelector("input#ms")), ["dica", "ms-error"]);
   });
-  await withRender(SgMultiSelect, { options: OPTIONS, error: "E", "aria-describedby": "ms-error dica" }, async (h) => {
+  await withRender(SgMultiSelect, { options: OPTIONS, error: "E", ariaDescribedBy: "ms-error dica" }, async (h) => {
     const list = ids(h.document.querySelector("input#ms"));
     assert.equal(new Set(list).size, list.length, "sem id repetido");
     assert.deepEqual([...list].sort(), ["dica", "ms-error"]);
@@ -71,7 +71,7 @@ test("SgMultiSelect: com erro, o do consumidor e o do componente ficam juntos, s
 });
 
 test("SgMultiSelect: o aria-describedby nao vaza para o contêiner/DOM fora do campo", async () => {
-  await withRender(SgMultiSelect, { options: OPTIONS, "aria-describedby": "dica" }, async (h) => {
+  await withRender(SgMultiSelect, { options: OPTIONS, ariaDescribedBy: "dica" }, async (h) => {
     const withAttr = Array.from(h.document.querySelectorAll("[aria-describedby]"));
     assert.deepEqual(withAttr.map((e) => e.id), ["ms"], "so o input carrega o atributo");
   });

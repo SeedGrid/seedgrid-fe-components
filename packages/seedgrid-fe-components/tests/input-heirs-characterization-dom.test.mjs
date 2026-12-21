@@ -161,14 +161,14 @@ test("erro externo: os 13 herdeiros ligam o input ao <p id=x-error role=alert> (
 
 test("erro externo + aria-describedby do consumidor: combinados sem duplicar nos 13 herdeiros (SgMultiSelect pela prop propria, P243.F4.T7)", async () => {
   // Medimos todos e registramos quem perde o describedby do consumidor.
-  // O SgMultiSelect omite `inputProps` do tipo: o consumidor usa a prop propria `aria-describedby` (P243.F4.T7, D11).
+  // O SgMultiSelect omite `inputProps` do tipo: o consumidor usa a prop propria `ariaDescribedBy` (P243.F4.T7, D11).
   const kept = [];
   const lost = [];
   for (const [name] of HEIRS) {
     await withHarness(
       name,
       name === "SgMultiSelect"
-        ? { error: "E", "aria-describedby": "dica" }
+        ? { error: "E", ariaDescribedBy: "dica" }
         : { error: "E", inputProps: { "aria-describedby": "dica" } },
       async (_h, input) => {
         const ids = (attr(input, "aria-describedby") ?? "").split(/\s+/).filter(Boolean);

@@ -46,7 +46,7 @@ export type SgMultiSelectProps = SgMultiSelectBaseHostProps & {
    * Ids de elementos que descrevem o campo (dica, ajuda). Vai ao campo combinado, sem repetir id, com os
    * ids que o proprio componente liga (ex.: o do erro); nunca os substitui.
    */
-  "aria-describedby"?: string;
+  ariaDescribedBy?: string;
   onEnter?: () => void;
   onExit?: () => void;
 };
@@ -65,7 +65,7 @@ function SgMultiSelectBase(props: Readonly<SgMultiSelectProps>) {
     placeholder,
     enabled,
     borderRadius,
-    "aria-describedby": consumerDescribedBy,
+    ariaDescribedBy: consumerDescribedBy,
     onEnter,
     onExit,
     ...rest

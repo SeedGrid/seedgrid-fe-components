@@ -574,6 +574,11 @@
   ],
   "SgBadge": [
     {
+      "name": "ariaLabel",
+      "type": "string",
+      "required": false
+    },
+    {
       "name": "autoRemove",
       "type": "boolean",
       "required": false
@@ -840,7 +845,7 @@
       "name": "onClick",
       "type": "((event: MouseEvent<HTMLButtonElement, MouseEvent>) => unknown)",
       "required": false,
-      "description": "Clique do botão. Pode ser síncrono ou assíncrono (`(event) => unknown`).\n\n- Síncrono (abrir modal, alternar painel): funciona como sempre, nada muda.\n- Se DEVOLVER uma Promise (`async () => { await salvar(); }` ou `() => salvar()`), o botão entra em loading\n  sozinho (spinner, desabilitado, aria-busy), ignora cliques até terminar (inclusive cliques seguidos antes do\n  re-render) e volta ao normal ao terminar ou falhar. Protege contra duplo clique e reenvio e ajuda na\n  idempotência da ação na tela (não substitui a chave de idempotência no servidor).\n- Cuidado: precisa DEVOLVER a Promise. `onClick={() => { salvar(); }}` (chaves sem return) NÃO protege.\n- Erro: o botão não engole o erro (sai do loading e relança como rejeição não tratada). Trate com try/catch\n  dentro do onClick e avise o usuário (ex.: `sgWhistle.error`).\n- Use async só quando a ação puder demorar ou falhar (salvar, enviar, pagar); ações instantâneas ficam síncronas.\n- A prop `loading` manual continua valendo e vence (loading efetivo = `loading` || Promise pendente).\n\nO retorno é `unknown` só para não quebrar handlers existentes de corpo-expressão (`() => lista.push(x)`)."
+      "description": "Clique do botão. Pode ser síncrono ou assíncrono (`(event) => unknown`).\r\n\r\n- Síncrono (abrir modal, alternar painel): funciona como sempre, nada muda.\r\n- Se DEVOLVER uma Promise (`async () => { await salvar(); }` ou `() => salvar()`), o botão entra em loading\r\n  sozinho (spinner, desabilitado, aria-busy), ignora cliques até terminar (inclusive cliques seguidos antes do\r\n  re-render) e volta ao normal ao terminar ou falhar. Protege contra duplo clique e reenvio e ajuda na\r\n  idempotência da ação na tela (não substitui a chave de idempotência no servidor).\r\n- Cuidado: precisa DEVOLVER a Promise. `onClick={() => { salvar(); }}` (chaves sem return) NÃO protege.\r\n- Erro: o botão não engole o erro (sai do loading e relança como rejeição não tratada). Trate com try/catch\r\n  dentro do onClick e avise o usuário (ex.: `sgWhistle.error`).\r\n- Use async só quando a ação puder demorar ou falhar (salvar, enviar, pagar); ações instantâneas ficam síncronas.\r\n- A prop `loading` manual continua valendo e vence (loading efetivo = `loading` || Promise pendente).\r\n\r\nO retorno é `unknown` só para não quebrar handlers existentes de corpo-expressão (`() => lista.push(x)`)."
     },
     {
       "name": "rightIcon",
@@ -2072,6 +2077,12 @@
     }
   ],
   "SgDatatable": [
+    {
+      "name": "ariaLabel",
+      "type": "string",
+      "required": false,
+      "description": "Nome acessível (aria-label) da lista de cartões selecionáveis (`role=listbox`, só com `selectionMode` e em cartões).\nOmitido: usa o título da tabela (`title`/`groupBoxProps.title`); sem título, a lista fica sem nome."
+    },
     {
       "name": "className",
       "type": "string",
@@ -7815,7 +7826,7 @@
       "name": "value",
       "type": "string",
       "required": true,
-      "description": "Text to render using matrix dots.\nSupports letters, numbers and common symbols."
+      "description": "Text to render using matrix dots.\r\nSupports letters, numbers and common symbols."
     }
   ],
   "SgMenu": [
@@ -8066,6 +8077,12 @@
     }
   ],
   "SgMultiSelect": [
+    {
+      "name": "ariaDescribedBy",
+      "type": "string",
+      "required": false,
+      "description": "Ids de elementos que descrevem o campo (dica, ajuda). Vai ao campo combinado, sem repetir id, com os\r\nids que o proprio componente liga (ex.: o do erro); nunca os substitui."
+    },
     {
       "name": "borderRadius",
       "type": "string | number",
@@ -9990,7 +10007,7 @@
       "name": "tokenEndpoint",
       "type": "string",
       "required": false,
-      "description": "Rota que entrega o token de conexão do usuário logado. Default: `/api/realtime/connect` (a BFF, na\nmesma origem — o navegador manda o cookie da sessão)."
+      "description": "Rota que entrega o token de conexão do usuário logado. Default: `/api/realtime/connect` (a BFF, na\r\nmesma origem — o navegador manda o cookie da sessão)."
     },
     {
       "name": "tokenRequestInit",
