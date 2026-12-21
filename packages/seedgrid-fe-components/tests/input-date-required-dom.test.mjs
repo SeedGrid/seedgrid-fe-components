@@ -39,8 +39,14 @@ for (const [name, Component] of [["SgInputDate", S.SgInputDate], ["SgInputDateTi
       const visual = harness.document.querySelector("[data-sg-visual-label]");
       assert.ok(visual.textContent.includes("*"), "asterisco no rotulo visual");
       assert.equal(visual.getAttribute("aria-hidden"), "true");
-      assert.equal(input.labels[0].textContent.replace("*", "").trim(), "Nascimento");
+      assert.equal(input.labels[0].textContent, "Nascimento", "nome acessivel exato, sem asterisco");
       assert.equal(input.labels.length, 1);
+    });
+  });
+
+  test(`${name}: required vence o aria-required do consumidor (precedencia)`, async () => {
+    await mount({ required: true, inputProps: { "aria-required": "false" } }, async (_harness, input) => {
+      assert.equal(input.getAttribute("aria-required"), "true");
     });
   });
 
