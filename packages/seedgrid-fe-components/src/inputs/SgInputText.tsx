@@ -21,6 +21,12 @@ export type SgInputTextProps = RhfFieldProps & {
   suffixText?: string;
   type?: React.HTMLInputTypeAttribute;
   placeholder?: string;
+  /**
+   * Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também
+   * quando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.
+   * Se `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam.
+   */
+  defaultValue?: string;
   className?: string;
   labelClassName?: string;
   inputProps?: (React.InputHTMLAttributes<HTMLInputElement> & {
@@ -698,7 +704,18 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
 
 export function SgInputText(props: SgInputTextProps) {
   const i18n = useComponentsI18n();
-  const { control, name, register, rules, ...rest } = props;
+  const { control, name, register, rules, defaultValue: directDefault, ...restNoDefault } = props;
+  // P243.F4.T26: `defaultValue` direto e a fonte do `inputProps.defaultValue` (o de `inputProps` vence); com `control` o formulario manda.
+  const rest: typeof restNoDefault =
+    directDefault !== undefined && !(control && name && !register)
+      ? {
+          ...restNoDefault,
+          inputProps: {
+            ...restNoDefault.inputProps,
+            defaultValue: restNoDefault.inputProps?.defaultValue ?? directDefault
+          }
+        }
+      : restNoDefault;
   const maskSpec = React.useContext(SgValueMaskContext);
   const valueMask = maskSpec?.mask ?? null;
   const lastRegisterValue = React.useRef("");

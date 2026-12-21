@@ -22,6 +22,7 @@ type SgMultiSelectBaseHostProps = Omit<
   | "readOnly"
   | "value"
   | "type"
+  | "defaultValue"
   | "showCharCounter"
   | "maxLength"
   | "minLength"

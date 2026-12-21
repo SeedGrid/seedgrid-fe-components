@@ -17,6 +17,7 @@ export const sgMeta: SgMetaV0 = {
   props: [
     { name: "id", type: "string", required: true, description: "Identificador único do campo.", semanticRole: "data", bindable: false },
     { name: "label", type: "string", description: "Rótulo exibido ao usuário.", semanticRole: "label", bindable: true },
+    { name: "defaultValue", type: "string", description: "Valor inicial do campo (mesmo nome do Flutter); preenche também quando chega depois, enquanto intocado; inputProps vence se vier.", semanticRole: "data", bindable: true },
     { name: "placeholder", type: "string", description: "Texto de apoio dentro do input.", semanticRole: "label", bindable: true },
     { name: "minChars", type: "number", default: 3, description: "Mínimo de caracteres (após trim) para disparar onSearchChange; 0 caracteres também dispara (limpar busca).", semanticRole: "behavior", bindable: true },
     { name: "debounceMs", type: "number", default: 350, description: "Atraso do debounce em milissegundos antes de disparar onSearchChange.", semanticRole: "behavior", bindable: true },

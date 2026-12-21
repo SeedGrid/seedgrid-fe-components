@@ -15,7 +15,7 @@ type ComboboxValue = string | number | null;
 
 type SgComboboxBaseProps = Omit<
   SgInputTextProps,
-  "onChange" | "clearButton" | "iconButtons" | "inputProps" | "readOnly" | "value" | "type"
+  "onChange" | "clearButton" | "iconButtons" | "inputProps" | "readOnly" | "value" | "type" | "defaultValue"
 >;
 
 export type SgComboboxSource<T = SgAutocompleteItem> = T[] | SgAutocompleteSource<T>;

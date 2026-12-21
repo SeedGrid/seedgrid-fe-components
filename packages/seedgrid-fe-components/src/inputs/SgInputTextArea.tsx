@@ -18,6 +18,12 @@ export type SgInputTextAreaProps = {
   elevation?: "none" | "sm" | "md" | "lg";
   hintText?: string;
   error?: string;
+  /**
+   * Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega
+   * depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.
+   * Se `textareaProps.defaultValue` também vier, o de `textareaProps` vence. `register` e `control` mandam.
+   */
+  defaultValue?: string;
   className?: string;
   labelClassName?: string;
   textareaProps?: React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
@@ -443,7 +449,18 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
 
 export function SgInputTextArea(props: Readonly<SgInputTextAreaProps>) {
   const i18n = useComponentsI18n();
-  const { control, name, register, rules, ...rest } = props;
+  const { control, name, register, rules, defaultValue: directDefault, ...restNoDefault } = props;
+  // P243.F4.T26: `defaultValue` direto e a fonte do `textareaProps.defaultValue` (o de `textareaProps` vence); com `control` o formulario manda.
+  const rest: typeof restNoDefault =
+    directDefault !== undefined && !(control && name && !register)
+      ? {
+          ...restNoDefault,
+          textareaProps: {
+            ...restNoDefault.textareaProps,
+            defaultValue: restNoDefault.textareaProps?.defaultValue ?? directDefault
+          }
+        }
+      : restNoDefault;
   const resolvedRules = mergeRequiredRule(
     rules,
     rest.required,

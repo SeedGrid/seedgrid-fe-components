@@ -22,7 +22,7 @@ export type SgAutocompleteItem = {
 
 export type SgAutocompleteSource<T = SgAutocompleteItem> = (query: string) => Promise<T[]> | T[];
 
-export type SgAutocompleteProps<T = SgAutocompleteItem> = Omit<SgInputTextProps, "onChange" | "value"> & {
+export type SgAutocompleteProps<T = SgAutocompleteItem> = Omit<SgInputTextProps, "onChange" | "value" | "defaultValue"> & {
   value?: string;
   onChange?: (value: string) => void;
   source: SgAutocompleteSource<T>;

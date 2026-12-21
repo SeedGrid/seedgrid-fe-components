@@ -17,7 +17,7 @@ import {
   validateDateTime
 } from "./dateTimeLogic";
 
-export type SgInputDateTimeProps = Omit<SgInputTextProps, "type" | "onChange"> & {
+export type SgInputDateTimeProps = Omit<SgInputTextProps, "type" | "onChange" | "defaultValue"> & {
   /**
    * Valor controlado, em qualquer formato: texto local sem fuso ("2026-01-15T10:30", já no relógio do campo), ISO 8601 com
    * "Z" ou deslocamento ("2026-01-15T13:30:00Z", "2026-01-15T10:30:00-03:00") ou `Date`. `null`/"" limpa o campo.

@@ -38,6 +38,12 @@ export type SgInputCurrencyProps = RhfFieldProps & {
   useGrouping?: boolean; // default true
   type?: React.HTMLInputTypeAttribute;
   placeholder?: string;
+  /**
+   * Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter (`Object?`). Preenche na 1ª renderização e também
+   * quando chega depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.
+   * Se `inputProps.defaultValue` também vier, o de `inputProps` vence. `register` e `control` mandam.
+   */
+  defaultValue?: number | string | null;
   className?: string;
   labelClassName?: string;
   inputProps?: (React.InputHTMLAttributes<HTMLInputElement> & {
@@ -645,7 +651,18 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
 }
 
 export function SgInputCurrency(props: SgInputCurrencyProps) {
-  const { control, name, register, rules, ...rest } = props;
+  const { control, name, register, rules, defaultValue: directDefault, ...restNoDefault } = props;
+  // P243.F4.T26: `defaultValue` direto e a fonte do `inputProps.defaultValue` (o de `inputProps` vence); com `control` o formulario manda.
+  const rest: typeof restNoDefault =
+    directDefault != null && !(control && name && !register)
+      ? {
+          ...restNoDefault,
+          inputProps: {
+            ...restNoDefault.inputProps,
+            defaultValue: restNoDefault.inputProps?.defaultValue ?? directDefault
+          }
+        }
+      : restNoDefault;
   const resolvedRules = rules;
 
   if (name && register) {
