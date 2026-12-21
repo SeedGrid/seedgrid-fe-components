@@ -165,15 +165,6 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
           disabled={!enabled}
           readOnly={readOnly}
           aria-label={ariaLabel}
-          onChange={(event) => {
-            const inputNext = Number(event.currentTarget.value);
-            if (!Number.isFinite(inputNext)) return;
-            emitValue(inputNext);
-            inputProps?.onChange?.(event);
-          }}
-          onBlur={(event) => {
-            inputProps?.onBlur?.(event);
-          }}
           className={cn(
             "min-w-0 flex-1 border-0 bg-transparent px-3 text-sm outline-none",
             "focus:ring-0 [appearance:textfield]",
@@ -183,6 +174,16 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
           {...inputProps}
           aria-describedby={ariaDescribedBy}
           aria-invalid={error ? true : inputProps?.["aria-invalid"]}
+          // P243.F4.T19: handlers internos DEPOIS do spread; o do consumidor e chamado dentro deles (nao os substitui).
+          onChange={(event) => {
+            const inputNext = Number(event.currentTarget.value);
+            if (!Number.isFinite(inputNext)) return;
+            emitValue(inputNext);
+            inputProps?.onChange?.(event);
+          }}
+          onBlur={(event) => {
+            inputProps?.onBlur?.(event);
+          }}
         />
 
         <div className="flex w-7 flex-col border-l border-border">

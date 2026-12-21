@@ -141,6 +141,10 @@ function SgSliderBase(props: Readonly<SgSliderBaseProps>) {
         disabled={!enabled}
         aria-label={ariaLabel}
         aria-invalid={error ? true : undefined}
+        className={cn("h-5 w-full cursor-pointer", !enabled ? "cursor-not-allowed opacity-60" : "", className)}
+        {...inputProps}
+        aria-describedby={ariaDescribedBy}
+        // P243.F4.T19: handlers internos DEPOIS do spread; o do consumidor e chamado dentro deles (nao os substitui).
         onChange={(event) => {
           const nextRaw = Number(event.currentTarget.value);
           const next = clamp(Number.isFinite(nextRaw) ? nextRaw : safeMin, safeMin, safeMax);
@@ -152,9 +156,6 @@ function SgSliderBase(props: Readonly<SgSliderBaseProps>) {
         onBlur={(event) => {
           inputProps?.onBlur?.(event);
         }}
-        className={cn("h-5 w-full cursor-pointer", !enabled ? "cursor-not-allowed opacity-60" : "", className)}
-        {...inputProps}
-        aria-describedby={ariaDescribedBy}
       />
       {error ? <p id={errorId} role="alert" className="mt-1 text-xs text-red-600">{error}</p> : null}
     </div>
