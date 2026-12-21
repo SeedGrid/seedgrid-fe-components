@@ -383,7 +383,9 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
     setIsFilled(rawValue.length > 0);
     setValueLength(rawValue.length);
     setHasInteracted(true);
-    if (props.validateOnBlur === false) {
+    if (props.validateOnBlur === false || (props.required && internalError !== null && rawValue)) {
+      // Com `required`, o erro de "obrigatorio" exibido sai assim que o campo recebe valor (P243.F4.T22): sem isso o erro
+      // do proprio campo ficava preso quando o wrapper (CPF, Phone...) ja nao tem erro.
       runValidation(rawValue);
     }
     props.onChange?.(buildFullValue(rawValue));
@@ -566,6 +568,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
           disabled={props.enabled === false}
           inputMode={props.textInputType ?? resolvedInputProps.inputMode}
           {...resolvedInputProps}
+          aria-required={props.required ? true : resolvedInputProps["aria-required"]}
           aria-invalid={ariaInvalid}
           aria-describedby={ariaDescribedBy}
           ref={setRefs}

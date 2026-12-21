@@ -79,6 +79,8 @@ export function SgInputBirthDate(props: SgInputBirthDateProps) {
   return (
     <SgInputDate
       {...rest}
+      required={required}
+      requiredMessage={requiredMessage ?? t(i18n, "components.inputs.birthdate.required")}
       error={resolveFieldError(error, internalError ?? undefined)}
       inputProps={{
         ...inputProps,

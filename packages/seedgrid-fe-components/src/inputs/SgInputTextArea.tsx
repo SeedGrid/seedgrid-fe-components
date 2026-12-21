@@ -363,6 +363,7 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
           {...textareaProps}
           aria-describedby={ariaDescribedBy}
           aria-invalid={hasError ? true : textareaProps["aria-invalid"]}
+          aria-required={props.required ? true : textareaProps["aria-required"]}
           ref={setRefs}
           onChange={handleChange}
           onBlur={handleBlur}

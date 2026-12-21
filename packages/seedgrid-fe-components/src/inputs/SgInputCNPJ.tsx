@@ -177,6 +177,8 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
     <SgValueMaskContext.Provider value={{ mask: maskCnpj }}>
       <SgInputText
         {...rest}
+        required={required}
+        requiredMessage={requiredMessage}
         maxLength={rest.maxLength ?? 18}
         error={resolveFieldError(error, internalError ?? undefined)}
         onClear={() => {
