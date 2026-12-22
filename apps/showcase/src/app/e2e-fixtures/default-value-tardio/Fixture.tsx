@@ -8,6 +8,12 @@
 //   imediato (padrao) - o default A ja vem na primeira renderizacao;
 //   tardio            - sem default; o botao "<chave>-arrive" entrega A, "<chave>-change" entrega B;
 //   auto              - sem default na 1a render e A entregue por um efeito logo apos a montagem (?delay=<ms> atrasa).
+// Outras chaves da query:
+//   swap=1            - troca A e B de todo componente (o spec roda nas duas ordens; o interruptor, cujo "vazio" e false,
+//                       so tem o default tardio distinto do vazio quando A=true, e so tem o B distinto quando B=true);
+//   initial=empty     - no modo tardio/auto o pai ja passa a chave na 1a render, mas VAZIA ("" / false / lista vazia),
+//                       como o formulario que inicia com "" e carrega o valor depois (nos demais: sem a chave);
+//   only=<chaves>     - mostra so esses componentes; delay=<ms> - atraso do modo auto.
 // Cada linha tem: contador de onChange (data-testid "<chave>-count"), "<chave>-arrive", "<chave>-change", "<chave>-remount"
 // (key nova) e "<chave>-clear" (volta a undefined).
 
@@ -40,7 +46,8 @@ import {
 
 type Mode = "imediato" | "tardio" | "auto";
 type Rendered = (dv: any, spy: (...args: any[]) => void, id: string) => React.ReactNode;
-type Entry = { key: string; title: string; A: unknown; B: unknown; render: Rendered };
+// `E` = valor vazio de `?initial=empty` (padrao ""); undefined em E = componente sem "vazio" (Slider/Stepper: sem a chave).
+type Entry = { key: string; title: string; A: unknown; B: unknown; E?: unknown; render: Rendered };
 
 const file = (name: string) => ({ name, url: `/f/${name}` });
 const FILE_A = [file("a.pdf")];
@@ -88,11 +95,11 @@ const ENTRIES: Entry[] = [
     render: (dv, spy, id) => <SgInputOTP id={id} label={id} mask="9999" {...dvProps(dv)} onChange={spy} />
   },
   {
-    key: "slider", title: "SgSlider", A: 20, B: 70,
+    key: "slider", title: "SgSlider", A: 20, B: 70, E: undefined,
     render: (dv, spy, id) => <SgSlider id={id} minValue={0} maxValue={100} ariaLabel={id} {...dvProps(dv)} onChange={spy} />
   },
   {
-    key: "stepper", title: "SgStepperInput", A: 20, B: 70,
+    key: "stepper", title: "SgStepperInput", A: 20, B: 70, E: undefined,
     render: (dv, spy, id) => <SgStepperInput id={id} label={id} minValue={0} maxValue={100} {...dvProps(dv)} onChange={spy} />
   },
   {
@@ -112,11 +119,11 @@ const ENTRIES: Entry[] = [
     )
   },
   {
-    key: "toggle", title: "SgToggleSwitch (defaultChecked)", A: true, B: false,
+    key: "toggle", title: "SgToggleSwitch (defaultChecked)", A: true, B: false, E: false,
     render: (dv, spy, id) => <SgToggleSwitch id={id} label={id} {...dvProps(dv, "defaultChecked")} onChange={spy} />
   },
   {
-    key: "fileupload", title: "SgFileUpload", A: FILE_A, B: FILE_B,
+    key: "fileupload", title: "SgFileUpload", A: FILE_A, B: FILE_B, E: [],
     render: (dv, spy, id) => <SgFileUpload id={id} label={id} {...dvProps(dv)} onChange={spy} />
   },
   {
@@ -125,8 +132,10 @@ const ENTRIES: Entry[] = [
   }
 ];
 
-function Row({ entry, mode, delay }: { entry: Entry; mode: Mode; delay: number }) {
-  const [dv, setDv] = React.useState<unknown>(mode === "imediato" ? entry.A : undefined);
+const emptyOf = (e: Entry) => ("E" in e ? e.E : "");
+
+function Row({ entry, mode, delay, empty }: { entry: Entry; mode: Mode; delay: number; empty: boolean }) {
+  const [dv, setDv] = React.useState<unknown>(mode === "imediato" ? entry.A : empty ? emptyOf(entry) : undefined);
   const [count, setCount] = React.useState(0);
   const [gen, setGen] = React.useState(0);
   const spy = () => setCount((c) => c + 1);
@@ -163,15 +172,18 @@ function Fixture() {
   const mode: Mode = raw === "tardio" || raw === "auto" ? raw : "imediato";
   const delay = Number(params.get("delay") ?? "0") || 0;
   const only = params.get("only");
+  const swap = params.get("swap") === "1";
+  const empty = params.get("initial") === "empty";
   // Marca de hidratacao: o spec so clica nos botoes depois dela (antes disso o clique nao faz nada).
   const [hydrated, setHydrated] = React.useState(false);
   React.useEffect(() => setHydrated(true), []);
-  const entries = only ? ENTRIES.filter((e) => only.split(",").includes(e.key)) : ENTRIES;
+  const all = only ? ENTRIES.filter((e) => only.split(",").includes(e.key)) : ENTRIES;
+  const entries = swap ? all.map((e) => ({ ...e, A: e.B, B: e.A })) : all;
   return (
-    <main className="mx-auto max-w-3xl p-4" data-testid="fixture" data-mode={mode} data-hydrated={hydrated ? "true" : "false"}>
+    <main className="mx-auto max-w-3xl p-4" data-testid="fixture" data-mode={mode} data-swap={swap ? "1" : "0"} data-initial={empty ? "empty" : "none"} data-hydrated={hydrated ? "true" : "false"}>
       <h1 className="text-lg font-bold">e2e: defaultValue tardio (P243.F4.T11)</h1>
       {entries.map((e) => (
-        <Row key={`${mode}-${e.key}`} entry={e} mode={mode} delay={delay} />
+        <Row key={`${mode}-${swap}-${empty}-${e.key}`} entry={e} mode={mode} delay={delay} empty={empty} />
       ))}
     </main>
   );

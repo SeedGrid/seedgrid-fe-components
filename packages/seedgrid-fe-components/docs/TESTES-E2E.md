@@ -19,8 +19,33 @@ E2E_ALL=1 pnpm test:e2e                # inclui Firefox e WebKit (baixe os naveg
 
 ## `defaultValue` tardio (`sg-default-value-tardio.spec.ts`)
 
-Prova no navegador (Chromium; `E2E_ALL=1` inclui Firefox e WebKit) que o `defaultValue` (ou `defaultChecked`/`defaultValueHtml`) que chega **depois** da montagem preenche o campo, sem `onChange`, e que nao sobrescreve o que o usuario ja digitou (P243.F4.T10/T11, D15 e D17). Cobre `SgInputText` e os herdeiros (TextArea, Email, Password, TextSearch, CPF, CNPJ, CPFCNPJ, Phone, PostalCode, Date, BirthDate), DateTime, Number, Currency, OTP, Slider, StepperInput, Autocomplete, ToggleSwitch, FileUpload e o `SgTextEditor` com o tiptap real.
+Prova no navegador real (Chromium; `E2E_ALL=1` inclui Firefox e WebKit) a regra do P243.F4 (D15 e D17): o `defaultValue` (ou `defaultChecked`/`defaultValueHtml`) preenche o campo **sempre**, chegue ele na montagem ou **depois** dela; nao sobrescreve o que o usuario ja mudou; nunca dispara `onChange`; e fica desligado quando `value`/`register`/`control` mandam.
 
-- **Fixture:** `apps/showcase/src/app/e2e-fixtures/default-value-tardio/page.tsx` (fora da navegacao; so o e2e usa). Cada componente tem botoes `<chave>-arrive` (chega o default A), `<chave>-change` (muda para B), `<chave>-clear`, `<chave>-remount` (key nova) e o contador `<chave>-count` de `onChange`. Query `?mode=imediato|tardio|auto`, `&delay=<ms>`, `&only=<chave>`.
-- **Cenarios por componente:** imediato; tardio com campo vazio; A -> B com campo intocado; digitar/escolher/limpar (X) e depois o pai mudar o default (nao sobrescreve, nos dois pedidos: com A ja entregue e com o campo vazio); `onChange` nao dispara pelo default; reabrir (3 recargas, default entregue logo apos a montagem e 600 ms depois); remontar. No editor: default antes e depois de o tiptap existir e "Carregar HTML" conta como edicao. Todo teste falha se o console sujar (`console.error`/`warn`/`pageerror`).
-- **Rodar:** `pnpm test:e2e e2e/sg-default-value-tardio.spec.ts --output=<pasta>`; uma spec por vez (porta 3245 fixa). O showcase consome o `dist/` do pacote: rode `pnpm run build` antes se mudou o `src/`.
+**Campos cobertos:** `SgInputText` e os herdeiros (TextArea, Email, Password, TextSearch, CPF, CNPJ, CPFCNPJ, Phone, PostalCode, Date, BirthDate), DateTime, Number, Currency, OTP, Slider, StepperInput, Autocomplete, ToggleSwitch, FileUpload e o `SgTextEditor` com o tiptap real (o jsdom nao cobre).
+
+**Fixture (`apps/showcase/src/app/e2e-fixtures/default-value-tardio/`):** `page.tsx` (server component, `force-dynamic`) devolve **404 em producao** (`notFound()` quando `NODE_ENV=production` e `E2E_FIXTURES` diferente de `1`); `Fixture.tsx` e a tela. Fora da navegacao e sem exemplo publico. Cada componente tem os botoes `<chave>-arrive` (chega o default A), `<chave>-change` (muda para B), `<chave>-clear` (volta a sem default), `<chave>-remount` (key nova) e o contador `<chave>-count` de `onChange`. Query:
+
+| Chave | Efeito |
+|---|---|
+| `mode=imediato\|tardio\|auto` | A ja na 1a render; sem default ate o botao `arrive`; sem default na 1a render e A entregue por um efeito logo apos a montagem |
+| `delay=<ms>` | atraso do modo `auto` |
+| `swap=1` | troca A e B de todos os componentes (discriminante, ver abaixo) |
+| `initial=empty` | o pai ja passa a chave na 1a render, mas VAZIA (`""`, `false`, `[]`), como o formulario que inicia vazio e carrega o valor depois |
+| `only=<chaves>` | mostra so esses componentes |
+
+**Cenarios (por componente, nas tres variantes: base, `swap=1`, `initial=empty`):**
+
+- `a` imediato; `b1` tardio com o campo vazio; `b2` A -> B com o campo intocado; `b3` montado com A e o pai muda para B; `g` **ordem** com campo intocado: chega A, muda B, o default **some** (campo limpa), volta A. Em todos o `onChange` fica em 0.
+- So na variante base: `c1` chegou A, o usuario digita/escolhe/limpa (X) e o pai muda/remove/devolve o default: nao sobrescreve; `c2` o usuario digita **antes** do default tardio: o default nao sobrescreve (na variante `initial=empty` so este `c2`); `e` reabrir 3 vezes com o default logo apos a montagem; `e2` default 600 ms depois; `f` remontar.
+- Editor (`SgTextEditor`): default antes e depois de o tiptap existir; "Carregar HTML" conta como edicao; tres historias ordenadas (digita antes do default; intocado acompanha chega/muda/some/volta; chegou A, o usuario edita, o campo tocado ignora).
+- **Guarda de console:** todo teste falha em `console.error`, `console.warn` ou `pageerror` (React inclusive). Ignora **somente** o aviso de cookie do GA `_ga_4DSCTMD8MV` (pre-existente no Firefox) e os avisos de HMR/Fast Refresh do `next dev`.
+- **Discriminante:** o interruptor tem "vazio" = `false`, entao o teste tardio so distingue "chegou" de "ignorou" com o valor certo; por isso a variante `swap=1`. Prova por mutacao (em copia descartavel do `dist/`, restaurada depois): (1) `useLateDefault` sem o `apply` derruba os cenarios do interruptor (`b1`/`b2`/`b3`/`g`/`c1`/`e`/`e2`/`f`, nas tres variantes); (2) `SgInputText` que congela o `defaultValue` da 1a render (o defeito "so aceita default imediato") derruba `b1`/`b2`/`b3`/`g` de `SgInputText` e dos herdeiros (CPF testado). Nos campos de texto o navegador ja atualiza sozinho o valor de um `<input>` nunca editado, por isso so a mutacao no componente os discrimina.
+
+**Rodar** (uma execucao por vez; porta 3245 fixa; o showcase consome o `dist/` do pacote e das libs: rode `pnpm exec turbo build --filter='showcase^...'` na raiz depois de mexer no `src/` ou trocar de branch):
+
+```
+pnpm exec playwright test e2e/sg-default-value-tardio.spec.ts --output=<pasta>
+E2E_ALL=1 pnpm exec playwright test e2e/sg-default-value-tardio.spec.ts --output=<pasta>   # + firefox e webkit
+```
+
+O Firefox emite o aviso de cookie do GA e o de "bounce tracker" de `localhost`; a guarda ignora so esses (o script do GA e respondido vazio pela propria spec, sem rede). A fixture e **so local**: nao entra no `pnpm test` nem em workflow (D10).
