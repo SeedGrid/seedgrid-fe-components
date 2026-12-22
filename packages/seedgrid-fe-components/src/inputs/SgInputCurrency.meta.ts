@@ -52,6 +52,21 @@ export const sgMeta: SgMetaV0 = {
       bindable: true
     },
     {
+      name: "required",
+      type: "boolean",
+      default: false,
+      description: "Marca o campo como obrigatório: asterisco no rótulo, aria-required e mensagem ao sair do campo vazio. Vazio é null (só com emptyValueIsNull); o 0 é válido.",
+      semanticRole: "validation",
+      bindable: true
+    },
+    {
+      name: "requiredMessage",
+      type: "string",
+      description: "Mensagem exibida quando o campo obrigatório fica vazio; sem ela usa o texto padrão do idioma.",
+      semanticRole: "validation",
+      bindable: true
+    },
+    {
       name: "emptyValueIsNull",
       type: "boolean",
       default: false,

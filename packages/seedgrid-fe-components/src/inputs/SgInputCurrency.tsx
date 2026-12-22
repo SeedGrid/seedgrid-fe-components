@@ -4,7 +4,7 @@ import React from "react";
 import { X } from "lucide-react";
 import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
-import { resolveFieldError, type RhfFieldProps } from "../rhf";
+import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
 import { useLateDefault } from "./useLateDefault";
 import { isUnidentifiedKey, textAfterKey } from "./numberTextEdit";
@@ -69,6 +69,10 @@ export type SgInputCurrencyProps = RhfFieldProps & {
   readOnly?: boolean;
   validation?: (value: number | null) => string | null;
   validateOnBlur?: boolean;
+  /** Campo obrigatorio (P243.F4.T28): asterisco no rotulo, `aria-required="true"` e mensagem ao sair do campo (onExit) vazio. Vazio = `null` (so ocorre com `emptyValueIsNull`); o 0 e valor valido. Sem `required` nativo. */
+  required?: boolean;
+  /** Mensagem do obrigatorio; sem ela usa `components.inputs.required` (i18n). */
+  requiredMessage?: string;
   onValidation?: (message: string | null) => void;
 };
 
@@ -315,6 +319,12 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
 
       // Vazio de verdade (emptyValueIsNull): sem erro de limite. O zero conta como valor e segue para minValue/maxValue.
       if (!valueState || numberValue === null) {
+        if (props.required) {
+          const message = props.requiredMessage ?? t(i18n, "components.inputs.required");
+          setInternalError(message);
+          props.onValidation?.(message);
+          return;
+        }
         // Vazio chega como 0 (padrao) ou null (emptyValueIsNull) na validation.
         const emptyMessage = props.validation ? props.validation(emptyValue === "null" ? null : (numberValue ?? 0)) : null;
         setInternalError(emptyMessage);
@@ -366,9 +376,18 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
       }
       if (props.validateOnBlur === false) {
         runValidation(next);
+      } else if (
+        props.required &&
+        numberValue !== null &&
+        internalError !== null &&
+        internalError === (props.requiredMessage ?? t(i18n, "components.inputs.required"))
+      ) {
+        // So o erro de "obrigatorio" some ao digitar; o resto da cadeia de validacao roda ao sair do campo (onExit).
+        setInternalError(null);
+        props.onValidation?.(null);
       }
     },
-    [decimals, props, runValidation, inputOnChange]
+    [decimals, props, runValidation, inputOnChange, internalError, i18n]
   );
 
   // Tecla ja tratada no keydown: se o navegador ainda assim alterar o texto (teclado virtual ignora o
@@ -576,6 +595,7 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
           disabled={props.enabled === false}
           {...restInputProps}
           aria-describedby={ariaDescribedBy}
+          aria-required={props.required ? true : restInputProps["aria-required"]}
           aria-invalid={hasError ? true : restInputProps["aria-invalid"]}
           ref={mergeRefs(inputRef, (inputProps as { ref?: React.Ref<HTMLInputElement> })?.ref)}
           onKeyDown={handleKeyDown}
@@ -615,6 +635,11 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
           style={{ left: labelLeftStyle }}
         >
           <span>{labelText}</span>
+          {props.required ? (
+            <span className="ml-1 text-[hsl(var(--destructive))]" aria-hidden="true">
+              *
+            </span>
+          ) : null}
         </label>
         {hasSuffix ? (
           <span
@@ -651,6 +676,7 @@ function SgInputCurrencyBase(props: SgInputCurrencyBaseProps) {
 }
 
 export function SgInputCurrency(props: SgInputCurrencyProps) {
+  const i18n = useComponentsI18n();
   const { control, name, register, rules, defaultValue: directDefault, ...restNoDefault } = props;
   // P243.F4.T26: `defaultValue` direto e a fonte do `inputProps.defaultValue` (o de `inputProps` vence); com `control` o formulario manda.
   const rest: typeof restNoDefault =
@@ -664,7 +690,11 @@ export function SgInputCurrency(props: SgInputCurrencyProps) {
           }
         }
       : restNoDefault;
-  const resolvedRules = rules;
+  const resolvedRules = mergeRequiredRule(
+    rules,
+    rest.required,
+    rest.requiredMessage ?? t(i18n, "components.inputs.required")
+  );
 
   if (name && register) {
     const reg = register(name, resolvedRules);

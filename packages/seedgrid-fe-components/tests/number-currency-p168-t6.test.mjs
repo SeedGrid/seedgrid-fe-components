@@ -95,7 +95,9 @@ test("SgInputCurrency pt-BR: valor inicial do formulario aparece com virgula (0,
   }
 });
 
-test("SgInputNumber/SgInputCurrency: required e requiredMessage nao existem mais (sem erro de obrigatorio)", async () => {
+// P243.F4.T28 (D20) reverteu a remocao do P168: `required` voltou. Aqui fica o caso do vazio que vale 0 (sem emptyValueIsNull):
+// o 0 e valor valido, entao nao ha erro de obrigatorio; a cobertura completa esta em input-number-currency-required-dom.test.mjs.
+test("SgInputNumber/SgInputCurrency: required com vazio=0 (padrao) nao gera erro de obrigatorio, so asterisco", async () => {
   const harness = setupDomHarness();
   try {
     await harness.render(
@@ -114,7 +116,7 @@ test("SgInputNumber/SgInputCurrency: required e requiredMessage nao existem mais
       await flushDom();
     }
     assert.equal(harness.document.querySelector("[data-sg-error]"), null);
-    assert.equal(harness.document.body.textContent.includes("*"), false);
+    assert.equal(harness.document.body.textContent.includes("*"), true);
   } finally {
     harness.restore();
   }
