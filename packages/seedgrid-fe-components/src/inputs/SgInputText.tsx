@@ -7,6 +7,7 @@ import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "r
 import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
 import { useLateDefault } from "./useLateDefault";
+import { SG_FIELD_OWNS_REQUIRED } from "./fieldValidity";
 
 export type SgInputTextProps = RhfFieldProps & {
   id: string;
@@ -721,11 +722,9 @@ export function SgInputText(props: SgInputTextProps) {
   const valueMask = maskSpec?.mask ?? null;
   const lastRegisterValue = React.useRef("");
   const externalMask = maskSpec ? (value: string) => maskExternal(maskSpec, value) : null;
-  const resolvedRules = mergeRequiredRule(
-    rules,
-    rest.required,
-    rest.requiredMessage ?? t(i18n, "components.inputs.required")
-  );
+  const resolvedRules = (rules as Record<symbol, unknown> | undefined)?.[SG_FIELD_OWNS_REQUIRED]
+    ? rules
+    : mergeRequiredRule(rules, rest.required, rest.requiredMessage ?? t(i18n, "components.inputs.required"));
 
   if (name && register) {
     const reg = register(name, resolvedRules);

@@ -4,6 +4,7 @@ import React from "react";
 import { SgInputText, type SgInputTextProps } from "./SgInputText";
 import { isBlockedEmailDomain, isValidEmail } from "../validators";
 import { t, useComponentsI18n } from "../i18n";
+import { reportInvalid, useFieldValidity, withFieldRules } from "./fieldValidity";
 
 export type SgInputEmailProps = Omit<SgInputTextProps, "type" | "error"> & {
   error?: string;
@@ -41,55 +42,44 @@ export function SgInputEmail(props: Readonly<SgInputEmailProps>) {
   const [internalError, setInternalError] = React.useState<string | null>(null);
   const [hasInteracted, setHasInteracted] = React.useState(false);
 
+  // P210 (validade): a mensagem e calculada sempre, tenha ou nao que aparecer; ela alimenta o setCustomValidity do
+  // <input> (bloqueia o envio do <form>) e o rules.validate do react-hook-form.
+  const computeMessage = React.useCallback(
+    (value: string): string | null => {
+      if (!value) return required ? (requiredMessage ?? t(i18n, "components.inputs.required")) : null;
+      const customMessage = validation?.(value) ?? null;
+      if (customMessage) return customMessage;
+      if (!isValidEmail(value)) return invalidMessage ?? t(i18n, "components.inputs.email.invalid");
+      if ((blockFakeMail ?? true) && isBlockedEmailDomain(value, blockedEmailDomains)) return t(i18n, "components.inputs.email.tempInvalid");
+      return null;
+    },
+    [blockedEmailDomains, blockFakeMail, i18n, invalidMessage, required, requiredMessage, validation]
+  );
+  const { ref: validityRef, syncValidity, isInactive } = useFieldValidity(
+    (inputProps as { ref?: React.Ref<HTMLInputElement> } | undefined)?.ref,
+    computeMessage,
+    props.enabled === false || !!props.readOnly || !!props.inputProps?.readOnly || !!props.inputProps?.disabled
+  );
+
   const runValidation = React.useCallback(
     (value: string, display: boolean = true) => {
       // P210.L: erro NOVO so aparece ao sair do campo (display=false durante a digitacao); o leitor de tela
       // fala o role=alert inserido no blur, nao o inserido a cada tecla (engolido pelo eco do caractere).
-      const publish = (message: string | null) => {
-        if (message === null || display) setInternalError(message);
-        onValidation?.(message);
-      };
-      if (!value && !required) {
-        publish(null);
-        return;
-      }
-      if (!value && required) {
-        const message = requiredMessage ?? t(i18n, "components.inputs.required");
-        publish(message);
-        return;
-      }
-      const customMessage = validation?.(value) ?? null;
-      if (customMessage) {
-        publish(customMessage);
-        return;
-      }
-      if (!isValidEmail(value)) {
-        const message = invalidMessage ?? t(i18n, "components.inputs.email.invalid");
-        publish(message);
-        return;
-      }
-      if ((blockFakeMail ?? true) && isBlockedEmailDomain(value, blockedEmailDomains)) {
-        const message = t(i18n, "components.inputs.email.tempInvalid");
-        publish(message);
-        return;
-      }
-      const message = null;
-      publish(message);
+      const message = computeMessage(value);
+      syncValidity();
+      if (message === null || display) setInternalError(message);
+      onValidation?.(message);
     },
-    [
-      blockedEmailDomains,
-      blockFakeMail,
-      i18n,
-      invalidMessage,
-      onValidation,
-      required,
-      requiredMessage,
-      validation
-    ]
+    [computeMessage, syncValidity, onValidation]
   );
 
-  const mergedInputProps: React.InputHTMLAttributes<HTMLInputElement> = {
+  const mergedInputProps: React.InputHTMLAttributes<HTMLInputElement> & { ref?: React.Ref<HTMLInputElement> } = {
     ...inputProps,
+    ref: validityRef,
+    onInvalid: (event: React.FormEvent<HTMLInputElement>) => {
+      reportInvalid(event, computeMessage, setInternalError);
+      inputProps?.onInvalid?.(event);
+    },
     onChange: (event) => {
       setHasInteracted(true);
       runValidation(event.currentTarget.value, !(validateOnBlur ?? true) || internalError !== null);
@@ -110,6 +100,7 @@ export function SgInputEmail(props: Readonly<SgInputEmailProps>) {
       textInputType={props.textInputType ?? "email"}
       required={required}
       requiredMessage={requiredMessage}
+      rules={withFieldRules(rest.rules, { required, requiredMessage: requiredMessage ?? t(i18n, "components.inputs.required"), compute: computeMessage, isInactive })}
       error={error ?? internalError ?? undefined}
       onClear={() => {
         setInternalError(null);

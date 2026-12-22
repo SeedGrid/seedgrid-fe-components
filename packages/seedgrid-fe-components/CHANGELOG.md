@@ -17,6 +17,45 @@ Os itens abaixo saem juntos numa unica versao do `@seedgrid/fe-components` (o nu
 - Showcase: a tabela de props do `SgAutocomplete` ganha `allowCustomValue`, `clearOnSelect`, `maxResult`, `delay`, `loadingText`, `control` e `required` (5 idiomas).
 - **Nao provado:** a regra `value` externo so foi exercida com react-hook-form e com pai sincrono; a posicao do cursor em (i) nao foi medida; so Chromium nos testes de navegador.
 
+### Listas: Shift+Seta e selecao que acompanha o foco anunciam "selecionado" (P210, SgOrderList/SgPickList)
+
+- A selecao passa a ser aplicada antes de mover o foco; no instante do foco o item novo ja tem `aria-selected` correto, entao o leitor de tela fala "selecionado" no item novo (Shift+Seta no multiple; setas/Home/End no single). Nenhum outro comportamento muda.
+
+### Campos mascarados invalidos agora bloqueiam o envio do formulario (P210, validade)
+
+- **MUDANCA DE COMPORTAMENTO (quebra quem dependia de enviar valor invalido):** `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail` com valor invalido, **incompleto** inclusive (ex.: CPF com 8 digitos, CEP com 3, telefone com 7), nao enviam mais o `<form>`: nem por clique em "salvar", nem por Enter dentro do campo. Antes a mensagem so aparecia na tela e o formulario aceitava o valor, mesmo sem sair do campo.
+- Como: a mensagem de validade passa a ser calculada sempre (mesmo quando o erro novo ainda nao deve aparecer, regra do blur de P210.K/L) e aplicada no `<input>` com `setCustomValidity`, que o navegador usa para bloquear o envio. Ela acompanha valor digitado, `defaultValue`, `setValue`, atribuicao por codigo e `reset` do formulario. Campo desabilitado ou `readOnly` (prop `enabled={false}`, `readOnly`, `inputProps.disabled/readOnly` ou `<fieldset disabled>`) nao bloqueia, nem no navegador nem no `handleSubmit` do react-hook-form, com `register` ou `Controller`, com ou sem `noValidate`: o `rules.validate` do campo devolve valido enquanto ele esta inativo, e volta a validar quando e habilitado. `inputProps.ref` do consumidor continua recebendo o `<input>`.
+- Ao tentar enviar, o evento `invalid` mostra o erro do campo (`role="alert"`, `aria-invalid`) e o navegador leva o foco ao primeiro campo invalido. O erro novo continua so no blur durante a digitacao; erro ja visivel continua acompanhando cada tecla; `validateOnBlur={false}` continua mostrando por tecla.
+- `required` agora bloqueia o vazio tambem em `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ` e `SgInputPostalCode` (a prop era lida so para a mensagem e nao chegava ao `rules.required` do react-hook-form; telefone e e-mail ja bloqueavam).
+- react-hook-form: o campo passa a incluir no `rules.validate` a propria validade (junto da regra `validate` do consumidor, funcao ou mapa, que continua valendo). Assim `handleSubmit` cai em `onInvalid` mesmo em `<form noValidate>`, onde o navegador ignora o `setCustomValidity`. Nenhuma prop nova. Quem usa `noValidate` sem react-hook-form continua responsavel por validar no proprio submit (por exemplo com `onValidation`).
+- O `required` do campo agora considera `onlyDigits`: valor sem digitos (ex.: "abc" no telefone) da a mensagem de obrigatorio; antes o react-hook-form o considerava preenchido. Uma chave `required` no mapa `rules.validate` do consumidor nao desliga o `required` do campo.
+- O `validate` e o `rules.required` do consumidor continuam valendo mesmo com o campo inativo (desabilitado/readOnly); so a validade e o `required` do proprio campo respeitam a inatividade.
+- A `validation` do consumidor tambem passa a bloquear o envio (antes so exibia a mensagem).
+- Consulta externa (`validateWithPublicaCnpj`, `validateWithViaCep`): enquanto a resposta nao chega o campo nao bloqueia (como antes, falha de rede tambem nao bloqueia); "nao encontrado" bloqueia depois da resposta e deixa de bloquear ao editar o valor.
+- Nao mudam: `onEnter`, `onExit`, `onFocus`, `onBlur`, `onChange` e `onValidation` (mesma ordem e mesmos valores por tecla/blur; medido contra a main).
+- Interno novo: `src/inputs/fieldValidity.ts`. Testes novos: `p210-validade-dom.test.mjs` (73 testes) e `p210-validade-inativo-dom.test.mjs` (108 testes, campo inativo no react-hook-form). **Paridade:** o Flutter deve decidir o espelho (nao alterado aqui).
+
+### Texto: campo mascarado invalido bloqueia o envio no react-hook-form (P210, so documentacao)
+
+- Descricao de `validateOnBlur` nas metas de `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail` e o texto da secao "Erro no blur e o caminho de volta" do showcase (5 idiomas) ganham a frase: "Dentro de um <form> com react-hook-form, o campo mascarado inválido bloqueia o envio (inclusive com noValidate); fora de um formulário só mostra o erro no blur. Campo desabilitado, somente leitura ou em <fieldset disabled> não bloqueia." Nenhuma mudanca de comportamento nesta branch.
+- **Depende da T1s** (branch `feature/p210-validade`, commit 7e74da3): o comportamento descrito vive la; as duas branches devem ser mescladas e publicadas juntas.
+
+### SgOrderList e SgPickList: listbox APG com roving tabindex (P210.M)
+
+- `SgOrderList` e `SgPickList`: listbox no padrao APG. Os itens deixam de ser `<li role="none"><button role="option">` e passam a ser `<li role="option">` direto no `ul role="listbox"`, com **roving tabindex**: UM Tab stop por listbox (o item ativo: o ultimo focado, senao o primeiro selecionado, senao o primeiro habilitado). Hook novo interno: `src/inputs/useRovingListbox.ts`.
+- **MUDANCA DE INTERACAO (quebra quem dependia do comportamento antigo):**
+  - No `selectionMode="single"` a selecao acompanha o foco: `onSelectionChange` (e `onChange`/valor de form, se ligados a selecao) **dispara a cada seta**, nao so a cada clique/Espaco. No `multiple` as setas so movem o foco.
+  - Seletores e2e quebram: `button[role=option]`, `getByRole('button')` para itens e `[disabled]` nos itens deixam de existir; use `[role=option]` / `getByRole('option')` e `[aria-disabled=true]`. Item desabilitado usa `aria-disabled` e fica fora da navegacao por setas.
+  - Quem Tabulava item a item perde esse acesso: agora Tab entra/sai da lista e as setas percorrem os itens (Home/End vao ao primeiro/ultimo; sem circular).
+  - Assimetria: Shift+Cima/Baixo estende a selecao so no `SgOrderList`; o `SgPickList` nao tem Shift+seta (Espaco/Enter alternam).
+  - Mantidos: clique, duplo clique do PickList, arrastar, `aria-multiselectable`, nomes dos listbox, botoes de mover/transferir; no OrderList, Ctrl+Cima/Baixo/Home/End reordenam e o foco segue o item movido (inclusive com `value` controlado atualizado em outro tick). Foco apos transferir item no PickList cai no body (ja era assim; pendente).
+  - **Divergencia com o Flutter (registrar, nao alterado aqui):** o `seedgrid_components` nao tem roving nem setas com selecao acompanhando o foco; o `front-componentes-flutter` deve decidir se espelha.
+  - Item desabilitado continua focavel por clique (`tabIndex=-1` e `onFocus`), mas clique, selecao e duplo clique ficam bloqueados; ele fica fora das setas e do Tab.
+  - O texto dos itens nao e selecionavel (`select-none`), como ja era nos botoes antigos: Shift+clique e duplo clique nao realcam texto.
+  - A devolucao do foco apos Ctrl+seta termina quando o usuario clica ou foca outra coisa, em 2s, ou ao desmontar.
+  - `package.json`/versao: nao alterados; ficam a criterio do publicador.
+- Testes: `slider-groups-lists-aria-dom.test.mjs` tinha dois testes que exigiam `li role="none"` nos itens; foram reescritos (agora `option`; `none` so na mensagem de vazio e na area de soltar) porque a estrutura mudou de proposito. Testes novos: `p210-m-listbox-roving-dom`, `p210-m-qa-extra-dom`.
+
 ### Campos validados: erro novo so no blur (P210.K e P210.L, achados do NVDA)
 
 - **mudanca de comportamento** em `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode` e `SgInputEmail`: o erro NOVO (incompleto/invalido/obrigatorio) so aparece ao sair do campo (blur), nao a cada tecla. O `role="alert"` inserido durante a digitacao era engolido pelo eco do caractere e o NVDA nao falava o erro ao tabular. Erro ja exibido continua atualizando/limpando a cada tecla, e `onValidation` segue a cada tecla. `validateOnBlur={false}` devolve o comportamento antigo (erro a cada tecla).

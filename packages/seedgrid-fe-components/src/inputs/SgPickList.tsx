@@ -1,12 +1,14 @@
 ﻿"use client";
 
 import React from "react";
+import { flushSync } from "react-dom";
 import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
 import { SgButton } from "../buttons/SgButton";
 import { SgGroupBox, type SgGroupBoxProps } from "../layout/SgGroupBox";
 import { t, useComponentsI18n } from "../i18n";
+import { useRovingListbox } from "./useRovingListbox";
 
 export interface SgPickListItem {
   label: string;
@@ -446,9 +448,39 @@ function SgPickListBase(props: SgPickListProps, imperativeRef?: React.ForwardedR
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => !targetFilter || matchFilter(item.label, targetFilter, filterMatchMode));
 
-  const renderList = (list: SgPickListListName, items: Array<{ item: SgPickListItem; index: number }>, selected: Set<string | number>) => (
+  const sourceRovingItems = filteredSource.map(({ item }) => ({ key: item.value, enabled: enabled && item.enabled !== false }));
+  const targetRovingItems = filteredTarget.map(({ item }) => ({ key: item.value, enabled: enabled && item.enabled !== false }));
+  const sourceRoving = useRovingListbox(sourceRovingItems, sourceSelectedSet);
+  const targetRoving = useRovingListbox(targetRovingItems, targetSelectedSet);
+
+  const renderList = (list: SgPickListListName, items: Array<{ item: SgPickListItem; index: number }>, selected: Set<string | number>) => {
+    const roving = list === "source" ? sourceRoving : targetRoving;
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>, item: SgPickListItem, position: number) => {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        handleSelect(list, item);
+        return;
+      }
+      // Navegacao APG de listbox: Cima/Baixo/Home/End movem o foco; no modo single a selecao acompanha o foco.
+      let target = -1;
+      if (event.key === "ArrowDown") target = roving.neighbor(position, 1);
+      else if (event.key === "ArrowUp") target = roving.neighbor(position, -1);
+      else if (event.key === "Home") target = roving.first;
+      else if (event.key === "End") target = roving.last;
+      else return;
+      event.preventDefault();
+      if (target < 0 || target === position) return;
+      // Selecao sincrona ANTES do foco: o item novo ja chega com aria-selected correto ao leitor de tela.
+      if (selectionMode === "single") {
+        const targetItem = items[target]?.item;
+        if (targetItem) flushSync(() => handleSelect(list, targetItem));
+      }
+      roving.focusIndex(target);
+    };
+    return (
     <ul
       id={id ? `${id}-${list}` : undefined}
+      ref={roving.listRef}
       role="listbox"
       aria-label={list === "source" ? sourceListLabel : targetListLabel}
       aria-multiselectable={selectionMode === "multiple" || undefined}
@@ -466,16 +498,18 @@ function SgPickListBase(props: SgPickListProps, imperativeRef?: React.ForwardedR
       {items.length === 0 ? (
         <li role="none" className="list-none px-3 py-4 text-sm text-[rgb(var(--sg-muted))]">{emptyLabel}</li>
       ) : (
-        items.map(({ item, index }) => {
+        items.map(({ item, index }, position) => {
           const selectedItem = selected.has(item.value);
           const itemDisabled = !enabled || Boolean((item.enabled === false));
           return (
-            <li key={`${item.value}-${index}`} role="none" className="list-none">
-              <button
-                type="button"
+            <li
+                key={`${item.value}-${index}`}
                 role="option"
                 aria-selected={selectedItem}
-                disabled={itemDisabled}
+                aria-disabled={itemDisabled || undefined}
+                tabIndex={position === roving.tabStopIndex ? 0 : -1}
+                onFocus={() => roving.setActiveKey(item.value)}
+                onKeyDown={(event) => handleKeyDown(event, item, position)}
                 draggable={dragEnabled && item.enabled !== false}
                 onClick={(event) => {
                   if (event.detail >= 2) {
@@ -505,7 +539,7 @@ function SgPickListBase(props: SgPickListProps, imperativeRef?: React.ForwardedR
                 }}
                 onDragEnd={() => setDragState(null)}
                 className={cn(
-                  "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm",
+                  "flex w-full list-none select-none items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--sg-ring))] px-3 py-2 text-left text-sm",
                   selectedItem
                     ? "bg-[rgb(var(--sg-primary-100))] ring-1 ring-[rgb(var(--sg-primary-300))]"
                     : "bg-[rgb(var(--sg-input-bg,var(--sg-surface)))] hover:bg-[rgb(var(--sg-primary-50))]",
@@ -526,13 +560,13 @@ function SgPickListBase(props: SgPickListProps, imperativeRef?: React.ForwardedR
                 {dragEnabled && item.enabled !== false ? (
                   <span aria-hidden="true" className="shrink-0 text-xs text-[rgb(var(--sg-muted))]">::</span>
                 ) : null}
-              </button>
             </li>
           );
         })
       )}
     </ul>
-  );
+    );
+  };
 
   const renderReorderControls = (list: SgPickListListName) => (
     <div className="flex shrink-0 flex-col gap-2">

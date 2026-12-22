@@ -224,7 +224,8 @@ export default function SgInputPostalCodePage() {
       { id: "exemplo-14", label: `14) ${t(i18n, "showcase.common.sections.events.title")}` },
       { id: "exemplo-15", label: `15) ${t(i18n, "showcase.common.sections.labelPosition.title")}` },
       { id: "exemplo-16", label: `16) ${t(i18n, "showcase.common.sections.noClear.title")}` },
-      { id: "exemplo-17", label: "17) Playground" }
+      { id: "exemplo-17", label: `17) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}` },
+      { id: "exemplo-18", label: "18) Playground" }
     ],
     [i18n.locale]
   );
@@ -724,7 +725,30 @@ export default function SgInputPostalCodePage() {
   <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-postal-code/samples/sem-botao-limpar.tsx.sample" />
 </Section>
 
-<Section id="exemplo-17" title="17) Playground" description={t(i18n, "showcase.common.playground.description")}>
+      <Section
+        id="exemplo-17"
+        title={`17) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}`}
+        description={t(i18n, "showcase.common.sections.validateOnBlur.description")}
+      >
+        <div className="w-80">
+          <SgInputPostalCode
+            id="demo-validate-on-blur-default"
+            label={t(i18n, "showcase.common.labels.validateOnBlurDefault")}
+            hintText="00000-000"
+          />
+        </div>
+        <div className="w-80">
+          <SgInputPostalCode
+            id="demo-validate-on-blur-off"
+            label={t(i18n, "showcase.common.labels.validateOnBlurOff")}
+            hintText="00000-000"
+            validateOnBlur={false}
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-postal-code/samples/validar-no-blur.tsx.sample" />
+      </Section>
+
+<Section id="exemplo-18" title="18) Playground" description={t(i18n, "showcase.common.playground.description")}>
         <SgPlayground
           title="SgInputPostalCode Playground"
           interactive

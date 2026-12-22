@@ -171,7 +171,8 @@ export default function SgInputPhonePage() {
       { id: "exemplo-10", label: `10) ${t(i18n, "showcase.common.sections.labelPosition.title")}` },
       { id: "exemplo-11", label: `11) ${t(i18n, "showcase.common.sections.formControl.title")}` },
       { id: "exemplo-12", label: `12) ${t(i18n, "showcase.common.sections.formRegister.title")}` },
-      { id: "exemplo-13", label: "13) Playground" }
+      { id: "exemplo-13", label: `13) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}` },
+      { id: "exemplo-14", label: "14) Playground" }
     ],
     [i18n.locale]
   );
@@ -472,7 +473,30 @@ export default function SgInputPhonePage() {
 
       <Section
         id="exemplo-13"
-        title="13) Playground"
+        title={`13) ${t(i18n, "showcase.common.sections.validateOnBlur.title")}`}
+        description={t(i18n, "showcase.common.sections.validateOnBlur.description")}
+      >
+        <div className="w-80">
+          <SgInputPhone
+            id="demo-validate-on-blur-default"
+            label={t(i18n, "showcase.common.labels.validateOnBlurDefault")}
+            hintText={t(i18n, "showcase.component.inputPhone.labels.phoneHint")}
+          />
+        </div>
+        <div className="w-80">
+          <SgInputPhone
+            id="demo-validate-on-blur-off"
+            label={t(i18n, "showcase.common.labels.validateOnBlurOff")}
+            hintText={t(i18n, "showcase.component.inputPhone.labels.phoneHint")}
+            validateOnBlur={false}
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-input-phone/samples/validar-no-blur.tsx.sample" />
+      </Section>
+
+      <Section
+        id="exemplo-14"
+        title="14) Playground"
         description={t(i18n, "showcase.common.playground.description.withComponent", { component: "SgInputPhone" })}
       >
         <SgPlayground

@@ -4514,12 +4514,12 @@
     "fr": "Éviter le layout shift pendant les chargements asynchrones.",
     "pt-BR": "Evitar layout shift durante carregamentos assíncronos."
   },
-  "Executa validação no blur.": {
-    "en-US": "Runs validation on blur.",
-    "pt-PT": "Executa a validação no blur.",
-    "es": "Ejecuta la validación en el blur.",
-    "fr": "Exécute la validation au blur.",
-    "pt-BR": "Executa validação no blur."
+  "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita.": {
+    "en-US": "When true (default), the error only shows after leaving the field (blur); when false, it validates while the user types.",
+    "pt-PT": "Quando true (predefinição), o erro só aparece ao sair do campo (blur); com false, valida enquanto o utilizador escreve.",
+    "es": "Cuando es true (predeterminado), el error solo aparece al salir del campo (blur); con false, valida mientras el usuario escribe.",
+    "fr": "Quand true (par défaut), l'erreur n'apparaît qu'à la sortie du champ (blur) ; avec false, la validation se fait pendant la saisie.",
+    "pt-BR": "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita."
   },
   "Executar acoes diretas; nesses casos prefira componentes de botao.": {
     "en-US": "Perform direct actions; in those cases prefer button components.",

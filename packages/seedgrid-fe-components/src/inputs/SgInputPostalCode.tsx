@@ -13,6 +13,7 @@ import {
   maskPostalCodePY
 } from "../masks";
 import { t, useComponentsI18n } from "../i18n";
+import { reportInvalid, useFieldValidity, withFieldRules } from "./fieldValidity";
 
 export type PostalCodeCountry = "BR" | "PT" | "US" | "ES" | "UY" | "AR" | "PY";
 
@@ -171,6 +172,44 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
   const lastViaCepErroRef = React.useRef<boolean | null>(null);
   const inFlightRef = React.useRef<{ raw: string; display: boolean } | null>(null);
 
+  // P210 (validade): a mensagem e calculada sempre, tenha ou nao que aparecer; ela alimenta o setCustomValidity do
+  // <input> (bloqueia o envio do <form>) e o rules.validate do react-hook-form. A consulta ao ViaCEP e assincrona: ate a
+  // resposta chegar o campo nao bloqueia; depois, "nao encontrado" bloqueia (e some ao editar o valor).
+  const computeSyncMessage = React.useCallback(
+    (value: string): string | null => {
+      const raw = extractRaw(value, country);
+      if (!raw) return required ? (requiredMessage ?? t(i18n, "components.inputs.required")) : null;
+      if (validation) {
+        const message = validation(value);
+        if (message) return message;
+      }
+      const expectedLength = country === "US"
+        ? (raw.length > 5 ? 9 : 5)
+        : country === "AR"
+          ? (raw.length > 4 ? 8 : 4)
+          : config.rawLength;
+      if (raw.length !== expectedLength) return lengthMessage ?? t(i18n, config.lengthKey);
+      return null;
+    },
+    [config, country, i18n, lengthMessage, required, requiredMessage, validation]
+  );
+  const computeMessage = React.useCallback(
+    (value: string): string | null => {
+      const syncMessage = computeSyncMessage(value);
+      if (syncMessage) return syncMessage;
+      if (country === "BR" && validateWithViaCep && lastValidatedRef.current === extractRaw(value, country) && lastViaCepErroRef.current) {
+        return viaCepErrorMessage ?? invalidMessage ?? t(i18n, config.invalidKey);
+      }
+      return null;
+    },
+    [computeSyncMessage, config, country, i18n, invalidMessage, validateWithViaCep, viaCepErrorMessage]
+  );
+  const { ref: validityRef, syncValidity, isInactive } = useFieldValidity(
+    (inputProps as { ref?: React.Ref<HTMLInputElement> } | undefined)?.ref,
+    computeMessage,
+    props.enabled === false || !!props.readOnly || !!props.inputProps?.readOnly || !!props.inputProps?.disabled
+  );
+
   const runValidation = React.useCallback(
     async (value: string, display: boolean = true) => {
       // P210.L: erro NOVO so aparece ao sair do campo (display=false durante a digitacao); o leitor de tela
@@ -182,30 +221,10 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
       const raw = extractRaw(value, country);
       // P210.L: valor mudou com consulta em andamento: a resposta antiga sera descartada.
       if (inFlightRef.current && inFlightRef.current.raw !== raw) inFlightRef.current = null;
-      if (!raw && !required) {
-        publish(null);
-        return;
-      }
-      if (!raw && required) {
-        const message = requiredMessage ?? t(i18n, "components.inputs.required");
-        publish(message);
-        return;
-      }
-      if (validation) {
-        const message = validation(value);
-        if (message) {
-          publish(message);
-          return;
-        }
-      }
-      const expectedLength = country === "US"
-        ? (raw.length > 5 ? 9 : 5)
-        : country === "AR"
-          ? (raw.length > 4 ? 8 : 4)
-          : config.rawLength;
-      if (raw.length !== expectedLength) {
-        const message = lengthMessage ?? t(i18n, config.lengthKey);
-        publish(message);
+      const syncMessage = computeSyncMessage(value);
+      syncValidity();
+      if (syncMessage || !raw) {
+        publish(syncMessage);
         return;
       }
       if (country === "BR" && validateWithViaCep) {
@@ -233,6 +252,7 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
           if (inFlightRef.current !== flight) return;
           lastValidatedRef.current = raw;
           lastViaCepErroRef.current = Boolean(data?.erro);
+          syncValidity();
           onViaCepResult?.(data);
           if (data?.erro) {
             const message = viaCepErrorMessage ?? invalidMessage ?? t(i18n, config.invalidKey);
@@ -254,14 +274,12 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
       country,
       i18n,
       invalidMessage,
-      lengthMessage,
+      computeSyncMessage,
+      syncValidity,
       onViaCepError,
       onViaCepResult,
       props,
-      required,
-      requiredMessage,
       validateWithViaCep,
-      validation,
       viaCepErrorMessage,
       viaCepFetch
     ]
@@ -272,10 +290,15 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
   const formatHintId = `${props.id}-format`;
   const describedBy = Array.from(new Set([...(inputProps?.["aria-describedby"] ?? "").split(/\s+/).filter(Boolean), formatHintId])).join(" ");
 
-  const mergedInputProps: React.InputHTMLAttributes<HTMLInputElement> = {
+  const mergedInputProps: React.InputHTMLAttributes<HTMLInputElement> & { ref?: React.Ref<HTMLInputElement> } = {
     ...inputProps,
     "aria-describedby": describedBy,
     inputMode: inputProps?.inputMode ?? config.inputMode,
+    ref: validityRef,
+    onInvalid: (event: React.FormEvent<HTMLInputElement>) => {
+      reportInvalid(event, computeMessage, setInternalError);
+      inputProps?.onInvalid?.(event);
+    },
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       setHasInteracted(true);
       event.target.value = config.mask(event.target.value);
@@ -298,6 +321,7 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
         required={required}
         requiredMessage={requiredMessage}
         maxLength={rest.maxLength ?? config.maxLength}
+        rules={withFieldRules(rest.rules, { required, requiredMessage: requiredMessage ?? t(i18n, "components.inputs.required"), compute: computeMessage, isInactive })}
         error={resolveFieldError(error, internalError ?? undefined)}
         textInputType={props.textInputType ?? (config.inputMode === "numeric" ? "numeric" : undefined)}
         onClear={() => {

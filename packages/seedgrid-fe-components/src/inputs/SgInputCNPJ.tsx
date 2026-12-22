@@ -6,6 +6,7 @@ import { resolveFieldError } from "../rhf";
 import { maskCnpj } from "../masks";
 import { isValidCnpj } from "../validators";
 import { t, useComponentsI18n } from "../i18n";
+import { reportInvalid, useFieldValidity, withFieldRules } from "./fieldValidity";
 import { defaultPublicaCnpjFetch } from "./publicaCnpj";
 
 export type SgInputCNPJProps = Omit<SgInputTextProps, "inputProps" | "error"> & {
@@ -62,6 +63,39 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
   const lastPublicaFoundRef = React.useRef<boolean | null>(null);
   const inFlightRef = React.useRef<{ digits: string; display: boolean } | null>(null);
 
+  // P210 (validade): a mensagem e calculada sempre, tenha ou nao que aparecer; ela alimenta o setCustomValidity do
+  // <input> (bloqueia o envio do <form>) e o rules.validate do react-hook-form. A consulta publica e assincrona: ate a
+  // resposta chegar o campo nao bloqueia; depois, "nao encontrado" bloqueia (e some ao editar o valor).
+  const computeSyncMessage = React.useCallback(
+    (value: string): string | null => {
+      const raw = onlyAlnumUpper(value);
+      if (!raw) return required ? (requiredMessage ?? t(i18n, "components.inputs.required")) : null;
+      if (validation) {
+        const message = validation(value);
+        if (message) return message;
+      }
+      if (raw.length !== 14) return lengthMessage ?? t(i18n, "components.inputs.cnpj.length");
+      if (!isValidCnpj(value)) return invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
+      return null;
+    },
+    [i18n, required, requiredMessage, lengthMessage, invalidMessage, validation]
+  );
+  const computeMessage = React.useCallback(
+    (value: string): string | null => {
+      const syncMessage = computeSyncMessage(value);
+      if (syncMessage) return syncMessage;
+      const raw = onlyAlnumUpper(value);
+      if (validateWithPublicaCnpj && raw && !/[A-Z]/.test(raw) && lastValidatedCnpjRef.current === raw && lastPublicaFoundRef.current === false) {
+        return publicaCnpjErrorMessage ?? invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
+      }
+      return null;
+    },
+    [computeSyncMessage, validateWithPublicaCnpj, publicaCnpjErrorMessage, invalidMessage, i18n]
+  );
+  const { ref: validityRef, syncValidity, isInactive } = useFieldValidity(rest.inputProps?.ref, computeMessage,
+    props.enabled === false || !!props.readOnly || !!props.inputProps?.readOnly || !!props.inputProps?.disabled
+  );
+
   const runValidation = React.useCallback(
     async (value: string, display: boolean = true) => {
       // P210.L: erro NOVO so aparece ao sair do campo (display=false durante a digitacao); o leitor de tela
@@ -73,30 +107,10 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
       const raw = onlyAlnumUpper(value);
       // P210.L: valor mudou com consulta em andamento: a resposta antiga sera descartada.
       if (inFlightRef.current && inFlightRef.current.digits !== onlyDigits(raw)) inFlightRef.current = null;
-      if (!raw && !required) {
-        publish(null);
-        return;
-      }
-      if (!raw && required) {
-        const message = requiredMessage ?? t(i18n, "components.inputs.required");
-        publish(message);
-        return;
-      }
-      if (validation) {
-        const message = validation(value);
-        if (message) {
-          publish(message);
-          return;
-        }
-      }
-      if (raw.length !== 14) {
-        const message = lengthMessage ?? t(i18n, "components.inputs.cnpj.length");
-        publish(message);
-        return;
-      }
-      if (!isValidCnpj(value)) {
-        const message = invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
-        publish(message);
+      const syncMessage = computeSyncMessage(value);
+      syncValidity();
+      if (syncMessage || !raw) {
+        publish(syncMessage);
         return;
       }
       if (validateWithPublicaCnpj && !/[A-Z]/.test(raw)) {
@@ -126,6 +140,7 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
             if (inFlightRef.current !== flight) return;
             lastValidatedCnpjRef.current = digits;
             lastPublicaFoundRef.current = Boolean(data);
+            syncValidity();
             onPublicaCnpjResult?.(data);
             if (!data) {
               const message = publicaCnpjErrorMessage ?? invalidMessage ?? t(i18n, "components.inputs.cnpj.invalid");
@@ -145,11 +160,9 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
     },
     [
       i18n,
-      required,
-      requiredMessage,
-      lengthMessage,
+      computeSyncMessage,
+      syncValidity,
       invalidMessage,
-      validation,
       props,
       validateWithPublicaCnpj,
       publicaCnpjErrorMessage,
@@ -164,6 +177,11 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
   const inputProps = {
     ...rest.inputProps,
     inputMode: rest.inputProps?.inputMode ?? "text",
+    ref: validityRef,
+    onInvalid: (event: React.FormEvent<HTMLInputElement>) => {
+      reportInvalid(event, computeMessage, setInternalError);
+      rest.inputProps?.onInvalid?.(event);
+    },
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       event.target.value = maskCnpj(event.target.value);
       runValidation(event.currentTarget.value, !shouldValidateOnBlur || internalError !== null);
@@ -180,6 +198,7 @@ export function SgInputCNPJ(props: SgInputCNPJProps) {
         required={required}
         requiredMessage={requiredMessage}
         maxLength={rest.maxLength ?? 18}
+        rules={withFieldRules(rest.rules, { required, requiredMessage: requiredMessage ?? t(i18n, "components.inputs.required"), compute: computeMessage, isInactive })}
         error={resolveFieldError(error, internalError ?? undefined)}
         onClear={() => {
           inFlightRef.current = null;

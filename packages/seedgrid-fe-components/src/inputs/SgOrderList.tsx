@@ -1,12 +1,14 @@
 "use client";
 
 import React from "react";
+import { flushSync } from "react-dom";
 import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
 import { SgButton } from "../buttons/SgButton";
 import { SgGroupBox, type SgGroupBoxProps } from "../layout/SgGroupBox";
 import { t, useComponentsI18n } from "../i18n";
+import { useRovingListbox } from "./useRovingListbox";
 
 export interface SgOrderListItem {
   label: string;
@@ -232,6 +234,11 @@ function SgOrderListBase(
 
   const canInteract = enabled && !readOnly;
   const allowDrag = draggable && canInteract;
+  const rovingItems = React.useMemo(
+    () => currentItems.map((item) => ({ key: item.value, enabled: enabled && item.enabled !== false })),
+    [currentItems, enabled]
+  );
+  const roving = useRovingListbox(rovingItems, selectedSet);
   const movableSelection = React.useMemo(
     () => getMovableSelection(currentItems, currentSelection),
     [currentItems, currentSelection]
@@ -273,7 +280,7 @@ function SgOrderListBase(
   }), [applyMove, commitItems, commitSelection, currentItems, currentSelection]);
 
   const handleItemSelection = React.useCallback((
-    event: React.MouseEvent<HTMLButtonElement> | React.KeyboardEvent<HTMLButtonElement>,
+    event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>,
     item: SgOrderListItem,
     index: number
   ) => {
@@ -326,7 +333,7 @@ function SgOrderListBase(
   }, []);
 
   const handleDragStart = React.useCallback((
-    event: React.DragEvent<HTMLButtonElement>,
+    event: React.DragEvent<HTMLElement>,
     item: SgOrderListItem,
     index: number
   ) => {
@@ -370,7 +377,7 @@ function SgOrderListBase(
   }, [allowDrag, clearDragState, commitItems, currentItems, draggingIndex]);
 
   const handleItemKeyDown = React.useCallback((
-    event: React.KeyboardEvent<HTMLButtonElement>,
+    event: React.KeyboardEvent<HTMLElement>,
     item: SgOrderListItem,
     index: number
   ) => {
@@ -380,29 +387,54 @@ function SgOrderListBase(
       return;
     }
 
-    if ((event.ctrlKey || event.metaKey) && event.key === "ArrowUp") {
+    const withCtrl = event.ctrlKey || event.metaKey;
+    if (withCtrl && (event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "Home" || event.key === "End")) {
       event.preventDefault();
-      applyMove("up");
+      roving.restoreFocusTo(item.value);
+      applyMove(event.key === "ArrowUp" ? "up" : event.key === "ArrowDown" ? "down" : event.key === "Home" ? "top" : "bottom");
       return;
     }
 
-    if ((event.ctrlKey || event.metaKey) && event.key === "ArrowDown") {
-      event.preventDefault();
-      applyMove("down");
+    // Navegacao APG de listbox: Cima/Baixo/Home/End movem o foco; no modo single a selecao acompanha o foco;
+    // no multiple, Shift+seta estende a selecao a partir da ancora.
+    let target = -1;
+    if (event.key === "ArrowDown") target = roving.neighbor(index, 1);
+    else if (event.key === "ArrowUp") target = roving.neighbor(index, -1);
+    else if (event.key === "Home") target = roving.first;
+    else if (event.key === "End") target = roving.last;
+    else return;
+
+    event.preventDefault();
+    if (target < 0 || target === index) return;
+    const targetItem = currentItems[target]!;
+    if (!canInteract) {
+      roving.focusIndex(target);
       return;
     }
-
-    if ((event.ctrlKey || event.metaKey) && event.key === "Home") {
-      event.preventDefault();
-      applyMove("top");
-      return;
+    // A selecao e aplicada de forma sincrona ANTES de mover o foco: no evento de foco o leitor de tela le
+    // aria-selected do item novo (senao fala o item sem "selecionado").
+    if (selectionMode === "single") {
+      flushSync(() => {
+        commitSelection([targetItem.value]);
+        setAnchorValue(targetItem.value);
+      });
+      roving.focusIndex(target);
+    } else if (event.shiftKey) {
+      const anchor = anchorValue ?? item.value;
+      const anchorIndex = currentItems.findIndex((entry) => entry.value === anchor);
+      const start = Math.min(anchorIndex < 0 ? index : anchorIndex, target);
+      const end = Math.max(anchorIndex < 0 ? index : anchorIndex, target);
+      flushSync(() => {
+        commitSelection(
+          currentItems.slice(start, end + 1).filter((entry) => entry.enabled !== false).map((entry) => entry.value)
+        );
+        setAnchorValue(anchor);
+      });
+      roving.focusIndex(target);
+    } else {
+      roving.focusIndex(target);
     }
-
-    if ((event.ctrlKey || event.metaKey) && event.key === "End") {
-      event.preventDefault();
-      applyMove("bottom");
-    }
-  }, [applyMove, handleItemSelection]);
+  }, [anchorValue, applyMove, canInteract, commitSelection, currentItems, handleItemSelection, roving, selectionMode]);
 
   const moveTopLabel = t(i18n, "components.orderlist.moveTop");
   const moveUpLabel = t(i18n, "components.orderlist.moveUp");
@@ -418,6 +450,7 @@ function SgOrderListBase(
   const renderedList = (
     <ul
       id={id}
+      ref={roving.listRef}
       role="listbox"
       aria-label={(groupBoxProps.title ?? title ?? "").trim() || undefined}
       aria-multiselectable={selectionMode === "multiple" ? true : undefined}
@@ -441,13 +474,14 @@ function SgOrderListBase(
           const isDragging = draggingIndex === index;
 
           return (
-            <li key={`${item.value}-${index}`} role="none" className="list-none">
-              <button
-                type="button"
+            <li
+                key={`${item.value}-${index}`}
                 role="option"
                 aria-selected={isItemSelected}
+                aria-disabled={isItemDisabled || undefined}
+                tabIndex={index === roving.tabStopIndex ? 0 : -1}
+                onFocus={() => roving.setActiveKey(item.value)}
                 draggable={allowDrag && item.enabled !== false}
-                disabled={isItemDisabled}
                 onClick={(event) => handleItemSelection(event, item, index)}
                 onKeyDown={(event) => handleItemKeyDown(event, item, index)}
                 onDragStart={(event) => handleDragStart(event, item, index)}
@@ -455,7 +489,7 @@ function SgOrderListBase(
                 onDrop={(event) => handleDrop(event, index)}
                 onDragEnd={clearDragState}
                 className={cn(
-                  "group flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-all",
+                  "group flex w-full list-none select-none outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--sg-ring))] items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-all",
                   isItemSelected
                     ? "bg-[rgb(var(--sg-primary-100))] text-[rgb(var(--sg-text))] ring-1 ring-[rgb(var(--sg-primary-300))]"
                     : "bg-[rgb(var(--sg-input-bg,var(--sg-surface)))] text-[rgb(var(--sg-text))] hover:bg-[rgb(var(--sg-primary-50))]",
@@ -488,7 +522,6 @@ function SgOrderListBase(
                     ::
                   </span>
                 ) : null}
-              </button>
             </li>
           );
         })
