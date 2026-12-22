@@ -234,7 +234,7 @@ function SgInputNumberBase(props: SgInputNumberBaseProps) {
       const numberValue = stateToNumber(valueState, decimals);
       // Vazio de verdade (emptyValueIsNull): sem erro de limite. O zero conta como valor e segue para minValue/maxValue.
       if (!valueState || numberValue === null) {
-        if (props.required) {
+        if (props.required && props.emptyValueIsNull) {
           const message = props.requiredMessage ?? t(i18n, "components.inputs.required");
           setInternalError(message);
           props.onValidation?.(message);
@@ -682,7 +682,7 @@ export function SgInputNumber(props: SgInputNumberProps) {
       : restNoDefault;
   const resolvedRules = mergeRequiredRule(
     rules,
-    rest.required,
+    rest.required && rest.emptyValueIsNull,
     rest.requiredMessage ?? t(i18n, "components.inputs.required")
   );
 
