@@ -66,7 +66,9 @@ export type SgInputNumberProps = RhfFieldProps & {
   readOnly?: boolean;
   validation?: (value: number | null) => string | null;
   validateOnBlur?: boolean;
-  /** Campo obrigatorio (P243.F4.T28): asterisco no rotulo, `aria-required="true"` e mensagem ao sair do campo (onExit) vazio. Vazio = `null` (so ocorre com `emptyValueIsNull`); o 0 e valor valido. Sem `required` nativo. */
+  /**
+   * Campo obrigatorio (P243.F4.T28): asterisco no rotulo, `aria-required="true"` e mensagem ao sair do campo (onExit) vazio. Vazio = `null` (so ocorre com `emptyValueIsNull`); o 0 e valor valido. Sem `required` nativo.
+   * Sem `emptyValueIsNull` o vazio vale 0 (valido): `required` so marca visualmente (asterisco e `aria-required`), sem erro. */
   required?: boolean;
   /** Mensagem do obrigatorio; sem ela usa `components.inputs.required` (i18n). */
   requiredMessage?: string;

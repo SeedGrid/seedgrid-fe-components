@@ -55,7 +55,7 @@ export const sgMeta: SgMetaV0 = {
       name: "required",
       type: "boolean",
       default: false,
-      description: "Marca o campo como obrigatório: asterisco no rótulo, aria-required e mensagem ao sair do campo vazio. Vazio é null (só com emptyValueIsNull); o 0 é válido.",
+      description: "Marca o campo como obrigatório: asterisco no rótulo, aria-required e mensagem ao sair do campo vazio. Vazio é null (só com emptyValueIsNull); o 0 é válido; sem emptyValueIsNull o vazio vale 0 (válido): required só marca visualmente (asterisco e aria-required), sem erro.",
       semanticRole: "validation",
       bindable: true
     },

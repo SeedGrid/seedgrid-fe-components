@@ -96,7 +96,7 @@ for (const [name, extra] of fields) {
     });
   });
 
-  test(`${name}: i18n en-US e es`, async () => {
+  test(`${name}: i18n en-US, es, fr e pt-PT`, async () => {
     await mount(name, extra, { required: true, emptyValueIsNull: true }, async (harness, el) => {
       await leave(el);
       assert.equal(errorOf(harness), "Required field.");
@@ -105,6 +105,14 @@ for (const [name, extra] of fields) {
       await leave(el);
       assert.equal(errorOf(harness), "Campo obligatorio.");
     }, "es");
+    await mount(name, extra, { required: true, emptyValueIsNull: true }, async (harness, el) => {
+      await leave(el);
+      assert.equal(errorOf(harness), "Champ obligatoire.");
+    }, "fr");
+    await mount(name, extra, { required: true, emptyValueIsNull: true }, async (harness, el) => {
+      await leave(el);
+      assert.equal(errorOf(harness), "Campo obrigatório.");
+    }, "pt-PT");
   });
 
   test(`${name}: o valor 0 e valido (nao e vazio)`, async () => {
@@ -156,11 +164,19 @@ for (const [name, extra] of fields) {
     });
   });
 
-  test(`${name}: required esconde nada no rotulo externo (labelPosition top) e mantem asterisco`, async () => {
-    await mount(name, extra, { required: true, labelPosition: "top" }, async (harness, el) => {
-      assert.equal(el.getAttribute("aria-required"), "true");
-      assert.ok(harness.document.body.textContent.includes("*"));
-    });
+  test(`${name}: asterisco e aria-required nos rotulos externos (labelPosition top e left)`, async () => {
+    for (const labelPosition of ["top", "left"]) {
+      if (name === "SgInputCurrency") break; // o Currency so tem rotulo flutuante
+      await mount(name, extra, { required: true, labelPosition }, async (harness, el) => {
+        assert.equal(el.getAttribute("aria-required"), "true");
+        assert.ok(harness.document.body.textContent.includes("*"), `asterisco com labelPosition ${labelPosition}`);
+      });
+    }
+    if (name === "SgInputCurrency") {
+      await mount(name, extra, { required: true }, async (harness) => {
+        assert.ok(harness.document.body.textContent.includes("*"));
+      });
+    }
   });
 
   test(`${name}: com control (RHF) o required entra nas regras e mostra a mensagem do formulario`, async () => {

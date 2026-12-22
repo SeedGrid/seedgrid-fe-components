@@ -5,8 +5,9 @@ export default function Example() {
     <>
       <SgInputNumber
         id="demo-required"
-        label="Maior que zero"
-        minValue={0.01}
+        label="Obrigatório"
+        required
+        emptyValueIsNull
         name="required"
         decimals={2}
       />
@@ -14,8 +15,9 @@ export default function Example() {
       <SgInputNumber
         id="demo-required-custom"
         label="Mensagem customizada"
-        minValue={0.01}
-        minValueMessage="Informe um valor maior que zero."
+        required
+        emptyValueIsNull
+        requiredMessage="Informe o valor."
         name="requiredCustom"
         decimals={2}
       />

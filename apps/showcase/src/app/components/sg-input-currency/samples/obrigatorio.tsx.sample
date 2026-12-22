@@ -9,8 +9,9 @@ export default function Example() {
     <>
       <SgInputCurrency
         id="demo-required"
-        label="Maior que zero"
-        minValue={0.01}
+        label="Obrigatório"
+        required
+        emptyValueIsNull
         name="required"
         register={register}
         currency="BRL"
@@ -18,8 +19,9 @@ export default function Example() {
       <SgInputCurrency
         id="demo-required-custom"
         label="Mensagem customizada"
-        minValue={0.01}
-        minValueMessage="Informe um valor maior que zero."
+        required
+        emptyValueIsNull
+        requiredMessage="Informe o valor."
         name="requiredCustom"
         register={register}
         currency="BRL"
