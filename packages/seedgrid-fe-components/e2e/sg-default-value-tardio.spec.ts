@@ -207,13 +207,18 @@ const expectRead = (c: Case, page: Page, expected: string, timeout = 5_000) =>
 
 // Sequencia de defaults que o pai entrega depois do toque: B, "sem default", A. Cada um e distinto do anterior, para que
 // qualquer reaplicacao apareca (no interruptor, o ultimo valor desfaz o clique do usuario).
-async function lateChanges(page: Page, key: string) {
+async function lateChanges(page: Page, key: string, endOnB = false) {
   await press(page, key, "change");
   await settle(page);
   await press(page, key, "clear");
   await settle(page);
   await press(page, key, "arrive");
   await settle(page);
+  // `endOnB`: termina no B (o interruptor tocado em c2 termina true; terminar em A reaplicaria o mesmo valor e nao discriminaria).
+  if (endOnB) {
+    await press(page, key, "change");
+    await settle(page);
+  }
 }
 
 type Variant = { name: string; query: string; swap: boolean; empty: boolean; full: boolean };
@@ -293,7 +298,7 @@ for (const v of VARIANTS) {
             await press(page, c.key, "arrive");
             await settle(page);
             expect(await readOf(c, page), "chegou A depois do toque").toBe(touched);
-            await lateChanges(page, c.key);
+            await lateChanges(page, c.key, true);
             expect(await readOf(c, page)).toBe(touched);
             await expect(count(page, c.key), "o default tardio nao dispara onChange").toHaveText(countAfterTouch ?? "");
           });

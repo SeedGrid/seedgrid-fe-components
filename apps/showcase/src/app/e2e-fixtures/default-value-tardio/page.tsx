@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Fixture from "./Fixture";
 
 export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false } };
 
 export default function DefaultValueTardioFixturePage() {
   if (process.env.NODE_ENV === "production" && process.env.E2E_FIXTURES !== "1") notFound();
