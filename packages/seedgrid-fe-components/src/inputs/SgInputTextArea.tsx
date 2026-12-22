@@ -452,7 +452,8 @@ export function SgInputTextArea(props: Readonly<SgInputTextAreaProps>) {
   const { control, name, register, rules, defaultValue: directDefault, ...restNoDefault } = props;
   // P243.F4.T26: `defaultValue` direto e a fonte do `textareaProps.defaultValue` (o de `textareaProps` vence); com `control` o formulario manda.
   const rest: typeof restNoDefault =
-    directDefault !== undefined && !(control && name && !register)
+    directDefault !== undefined && restNoDefault.textareaProps?.value === undefined &&
+    !(control && name && !register)
       ? {
           ...restNoDefault,
           textareaProps: {

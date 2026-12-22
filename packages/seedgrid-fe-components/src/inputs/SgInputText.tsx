@@ -707,7 +707,8 @@ export function SgInputText(props: SgInputTextProps) {
   const { control, name, register, rules, defaultValue: directDefault, ...restNoDefault } = props;
   // P243.F4.T26: `defaultValue` direto e a fonte do `inputProps.defaultValue` (o de `inputProps` vence); com `control` o formulario manda.
   const rest: typeof restNoDefault =
-    directDefault !== undefined && !(control && name && !register)
+    directDefault !== undefined && restNoDefault.inputProps?.value === undefined &&
+    !(control && name && !register)
       ? {
           ...restNoDefault,
           inputProps: {

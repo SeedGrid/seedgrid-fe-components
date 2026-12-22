@@ -79,6 +79,16 @@ function make(e, { direct, ip, more } = {}, spy = () => {}) {
   });
 }
 
+// Captura console.error: nenhum aviso do React ("both value and defaultValue", "controlled and uncontrolled") pode sair.
+// Obs.: o React avisa UMA vez por processo; por isso as mutacoes sao provadas uma por componente.
+async function noReactWarnings(fn) {
+  const original = console.error;
+  const seen = [];
+  console.error = (...args) => { seen.push(args.map(String).join(" ")); };
+  try { await fn(); } finally { console.error = original; }
+  assert.deepEqual(seen.filter((m) => /both value and defaultValue|controlled and uncontrolled|uncontrolled input|controlled input/i.test(m)), []);
+}
+
 async function mount(e, cfg) {
   const h = setupDomHarness();
   const calls = [];
@@ -160,6 +170,13 @@ for (const e of ENTRIES) {
   });
 
   if (e.controllable) {
+    test(`${e.name} g: ${e.key}.value controlado + defaultValue direto nao gera aviso do React`, async () => {
+      await noReactWarnings(async () => {
+        const m = await mount(e, { direct: e.A, more: { value: e.B, onChange: () => {} } });
+        try { await m.rerender({ direct: e.B, more: { value: e.B, onChange: () => {} } }); } finally { m.h.restore(); }
+      });
+    });
+
     test(`${e.name} f: ${e.key}.value controlado vence o defaultValue direto`, async () => {
       const noDefault = await readOf(e, { more: { value: e.B, onChange: () => {} } });
       assert.equal(await readOf(e, { direct: e.A, more: { value: e.B, onChange: () => {} } }), noDefault);
@@ -172,7 +189,7 @@ for (const e of ENTRIES) {
   }
 }
 
-test("RHF register: o formulario manda sobre o defaultValue direto", async () => {
+test("RHF register: o formulario manda sobre o defaultValue direto (sem aviso do React)", () => noReactWarnings(async () => {
   const { useForm } = require("react-hook-form");
   const h = setupDomHarness();
   try {
@@ -187,9 +204,9 @@ test("RHF register: o formulario manda sobre o defaultValue direto", async () =>
     await flushDom();
     assert.equal(q(h).value, "DoForm");
   } finally { h.restore(); }
-});
+}));
 
-test("RHF control: o formulario manda sobre o defaultValue direto (Text e Number)", async () => {
+test("RHF control: o formulario manda sobre o defaultValue direto (Text e Number, sem aviso do React)", () => noReactWarnings(async () => {
   const { useForm } = require("react-hook-form");
   const h = setupDomHarness();
   try {
@@ -209,7 +226,47 @@ test("RHF control: o formulario manda sobre o defaultValue direto (Text e Number
     assert.equal(q(h).value, "DoForm");
     assert.equal(q(h, "#y").value, num);
   } finally { h.restore(); }
-});
+}));
+
+for (const [name, C, extra, props, sel, key] of [
+  ["SgInputTextArea", S.SgInputTextArea, {}, "textareaProps", "textarea#x"],
+  ["SgInputCurrency", S.SgInputCurrency, { currency: "BRL", locale: "pt-BR", showCurrencySymbol: false }, "inputProps", "#x"]
+].map((r) => [r[0], r[1], r[2], r[3], r[4]])) {
+  test(`${name} + RHF control/register: o formulario manda sobre o defaultValue direto (sem aviso do React)`, () => noReactWarnings(async () => {
+    const { useForm } = require("react-hook-form");
+    const numeric = name === "SgInputCurrency";
+    for (const mode of ["control", "register"]) {
+      const h = setupDomHarness();
+      try {
+        function Form({ dv }) {
+          const { control, register } = useForm({ defaultValues: { campo: numeric ? 12 : "DoForm" } });
+          const via = mode === "control" ? { control } : { register };
+          return React.createElement(C, { id: "x", label: "R", name: "campo", ...extra, ...via, defaultValue: dv });
+        }
+        const handle = await h.render(React.createElement(Form, { dv: numeric ? "99" : "Direto" }));
+        await flushDom();
+        const before = q(h, sel).value;
+        await act(async () => { handle.root.render(React.createElement(Form, { dv: numeric ? "77" : "Tardio" })); });
+        await flushDom();
+        assert.equal(q(h, sel).value, before, `${mode}: o formulario manda`);
+        void props;
+      } finally { h.restore(); }
+    }
+  }));
+}
+
+test("SgInputNumber/SgInputCurrency + RHF register com defaultValue direto: sem aviso do React", () => noReactWarnings(async () => {
+  const { useForm } = require("react-hook-form");
+  const h = setupDomHarness();
+  try {
+    function Form() {
+      const { register } = useForm({ defaultValues: { n: 12 } });
+      return React.createElement(S.SgInputNumber, { id: "x", label: "N", name: "n", register, defaultValue: 99 });
+    }
+    await h.render(React.createElement(Form));
+    await flushDom();
+  } finally { h.restore(); }
+}));
 
 test("SgInputNumber/SgInputCurrency: defaultValue direto aceita number e null (null = vazio)", async () => {
   for (const C of [S.SgInputNumber, S.SgInputCurrency]) {
@@ -225,5 +282,45 @@ test("SgInputNumber/SgInputCurrency: defaultValue direto aceita number e null (n
     assert.equal(await read({ defaultValue: 90 }), await read({ inputProps: { defaultValue: "90" } }));
     assert.notEqual(await read({ defaultValue: 90 }), await read({}));
     assert.equal(await read({ defaultValue: null }), await read({}));
+    // `!= null` (nao `!== undefined`): null nao pode virar o texto "null" nem entrar como valor.
+    assert.equal(await read({ defaultValue: null, inputProps: { defaultValue: "45" } }), await read({ inputProps: { defaultValue: "45" } }));
   }
 });
+
+test("SgInputTextSearch: defaultValue direto nao gera aviso do React ", () => noReactWarnings(async () => {
+  const h = setupDomHarness();
+  try {
+    const handle = await h.render(React.createElement(S.SgInputTextSearch, { id: "x", label: "R", onSearchChange: () => {}, defaultValue: "busca1" }));
+    await flushDom();
+    assert.equal(q(h).value, "busca1");
+    await act(async () => { handle.root.render(React.createElement(S.SgInputTextSearch, { id: "x", label: "R", onSearchChange: () => {}, defaultValue: "busca2" })); });
+    await flushDom();
+    assert.equal(q(h).value, "busca2");
+  } finally { h.restore(); }
+}));
+
+// Com `control` e SEM valor no formulario, o formulario continua mandando: o defaultValue direto nao entra
+// (mesmo resultado de montar sem defaultValue). Mata a mutacao "aplicar tambem com control".
+for (const [name, C, extra, direct, sel] of [
+  ["SgInputText", S.SgInputText, {}, "Direto", "#x"],
+  ["SgInputTextArea", S.SgInputTextArea, {}, "Direto", "textarea#x"],
+  ["SgInputNumber", S.SgInputNumber, {}, "99", "#x"],
+  ["SgInputCurrency", S.SgInputCurrency, { currency: "BRL", locale: "pt-BR", showCurrencySymbol: false }, "99", "#x"]
+]) {
+  test(`${name} + RHF control sem valor no formulario: defaultValue direto nao entra (o formulario manda)`, () => noReactWarnings(async () => {
+    const { useForm } = require("react-hook-form");
+    const read = async (dv) => {
+      const h = setupDomHarness();
+      try {
+        function Form() {
+          const { control } = useForm();
+          return React.createElement(C, { id: "x", label: "R", name: "campo", control, ...extra, ...(dv === undefined ? {} : { defaultValue: dv }) });
+        }
+        await h.render(React.createElement(Form));
+        await flushDom();
+        return q(h, sel).value;
+      } finally { h.restore(); }
+    };
+    assert.equal(await read(direct), await read(undefined));
+  }));
+}
