@@ -90,7 +90,7 @@ export function SgAutocomplete<T = SgAutocompleteItem>(props: SgAutocompleteProp
           <SgAutocompleteBase
             {...rest}
             error={resolveFieldError(rest.error, fieldState.error?.message)}
-            // Com control/Controller e form sem valor, field.value ?? "" vence o defaultValue do inputProps (desenho: o formulario manda).
+            // Com control/Controller e form sem valor, field.value ?? "" vence o defaultValue direto e o de inputProps (desenho: o formulario manda).
             value={field.value ?? ""}
             onChange={(value) => field.onChange(value)}
           />

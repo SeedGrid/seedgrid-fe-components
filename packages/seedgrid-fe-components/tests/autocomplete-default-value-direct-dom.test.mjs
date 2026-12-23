@@ -40,6 +40,21 @@ async function withHost(initial, fn) {
   }
 }
 
+// O React emite o aviso "both value and defaultValue" uma vez por processo (cada arquivo de teste roda em processo
+// proprio): por isso este teste vem PRIMEIRO. Ele fica vermelho se o `defaultValue` direto vazar para o <input>.
+test("defaultValue direto nao vaza para o <input> (sem aviso 'both value and defaultValue')", async () => {
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...a) => { errors.push(a.map(String).join(" ")); };
+  try {
+    await withHost({ defaultValue: "Direto" }, async (h) => assert.equal(val(h), "Direto"));
+    await withHost({ defaultValue: "Direto", inputProps: { defaultValue: "ViaInputProps" } }, async (h) => assert.equal(val(h), "Direto"));
+  } finally {
+    console.error = originalError;
+  }
+  assert.deepEqual(errors.filter((e) => /both a value and defaultValue|both value and defaultValue/i.test(e)), []);
+});
+
 test("defaultValue direto aparece no primeiro render", async () => {
   await withHost({ defaultValue: "Inicial" }, async (h) => assert.equal(val(h), "Inicial"));
 });
