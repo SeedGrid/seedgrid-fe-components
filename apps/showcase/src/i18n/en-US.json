@@ -123,7 +123,7 @@
   "showcase.component.autocomplete.sections.maxResult.title": "Result limit",
   "showcase.component.autocomplete.sections.maxResult.description": "maxResult limits how many items the list shows.",
   "showcase.component.autocomplete.sections.defaultValue.title": "Initial text (defaultValue)",
-  "showcase.component.autocomplete.sections.defaultValue.description": "inputProps={{ defaultValue }} sets the initial text of the field. It is accepted as the value: the first blur without editing does not clear it. A controlled value wins over it, and with control/Controller the form value wins.",
+  "showcase.component.autocomplete.sections.defaultValue.description": "defaultValue sets the initial text of the field. It is accepted as the value: the first onExit without editing does not clear it. A controlled value wins over it, and with control/Controller the form value wins.",
   "showcase.component.autocomplete.sections.form.title": "Inside a form",
   "showcase.component.autocomplete.sections.form.description": "name + control + required, as in react-hook-form.",
   "showcase.component.autocomplete.props.title": "Props Reference",

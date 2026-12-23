@@ -553,7 +553,7 @@ export default function SgAutocompletePage() {
           <SgAutocomplete
             id="ac-default-value"
             label={t(i18n, "showcase.component.autocomplete.labels.city")}
-            inputProps={{ defaultValue: "Curitiba" }}
+            defaultValue="Curitiba"
             source={(query: string) =>
               ["Curitiba", "Cuiabá", "Campinas", "Cascavel"].filter((item) =>
                 item.toLowerCase().includes(query.toLowerCase())

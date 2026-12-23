@@ -6,7 +6,7 @@ export default function Example() {
       <SgAutocomplete
         id="ac-default-value"
         label="Cidade"
-        inputProps={{ defaultValue: "Curitiba" }}
+        defaultValue="Curitiba"
         source={(query: string) =>
           ["Curitiba", "Cuiabá", "Campinas", "Cascavel"].filter((item) =>
             item.toLowerCase().includes(query.toLowerCase())

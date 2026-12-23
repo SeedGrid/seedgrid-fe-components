@@ -24,6 +24,7 @@ export const sgMeta: SgMetaV0 = {
     { name: "allowCustomValue", type: "boolean", default: false, description: "Permite valor fora da lista.", semanticRole: "behavior", bindable: true },
     { name: "openOnFocus", type: "boolean", default: false, description: "Abre a lista ao focar; com um item já selecionado abre a lista completa.", semanticRole: "behavior", bindable: true },
     { name: "showDropDownButton", type: "boolean", default: false, description: "Exibe o botão que abre/fecha a lista. Abre a lista completa quando o texto e uma seleção; preserva o filtro quando o usuário digitou.", semanticRole: "behavior", bindable: true },
+    { name: "defaultValue", type: "string | number", description: "Texto inicial do campo (mesmo nome do Flutter); preenche também quando chega depois, enquanto intocado; vale como valor aceito no primeiro onExit; vence inputProps.defaultValue; value, register e control mandam.", semanticRole: "data", bindable: true },
     { name: "onSelect", type: "(item: SgAutocompleteItem) => void", description: "Callback disparado ao selecionar item.", semanticRole: "event", bindable: false }
   ],
   states: ["default", "focused", "open", "loading", "disabled", "error"],

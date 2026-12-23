@@ -24,6 +24,13 @@ export type SgAutocompleteSource<T = SgAutocompleteItem> = (query: string) => Pr
 
 export type SgAutocompleteProps<T = SgAutocompleteItem> = Omit<SgInputTextProps, "onChange" | "value" | "defaultValue"> & {
   value?: string;
+  /**
+   * Texto inicial do campo, com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega depois,
+   * enquanto o campo está intocado (nem digitou nem escolheu opção); nunca sobrescreve o digitado nem dispara `onChange`.
+   * Vale como valor já aceito: o primeiro `onExit` sem edição não limpa o campo. Se `inputProps.defaultValue` também
+   * vier, este vence. `value` controlado, `register` e `control` mandam.
+   */
+  defaultValue?: string | number;
   onChange?: (value: string) => void;
   source: SgAutocompleteSource<T>;
   mapItem?: (raw: T) => SgAutocompleteItem;
@@ -140,6 +147,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     renderValue,
     itemTooltip,
     inputProps,
+    defaultValue: directDefault,
     iconButtons,
     enabled,
     readOnly,
@@ -147,12 +155,14 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     ...rest
   } = props;
 
-  const { defaultValue: _ignoredDefaultValue, ...inputPropsNoDefault } = inputProps ?? {};
+  const { defaultValue: inputPropsDefault, ...inputPropsNoDefault } = inputProps ?? {};
+  // `defaultValue` direto vence o de `inputProps` (que continua valendo por compatibilidade).
+  const effectiveDefault = directDefault ?? inputPropsDefault;
   const i18n = useComponentsI18n();
   const placeholderEmpty = placeholderEmptyProp ?? t(i18n, "components.autocomplete.empty");
   const loadingText = loadingTextProp ?? t(i18n, "components.autocomplete.loading");
   const effectiveGrouped = grouped ?? groupped ?? false;
-  const initialText = value ?? initialDefaultText(inputProps?.defaultValue);
+  const initialText = value ?? initialDefaultText(effectiveDefault);
   const [inputValue, setInputValue] = React.useState(initialText);
   const [internalError, setInternalError] = React.useState<string | null>(null);
   const [items, setItems] = React.useState<SgAutocompleteItem[]>([]);
@@ -208,7 +218,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   // intocado (nem digitou nem escolheu uma opcao). So no modo livre: `value` (ou o formulario) manda. Nao emite
   // onChange (nao entra no emittedRef) e vira o "ultimo valido", para o 1o blur nao limpar o texto.
   const markTouched = useLateDefault<unknown>(
-    inputProps?.defaultValue,
+    effectiveDefault,
     (next) => {
       const text = initialDefaultText(next);
       typedRef.current = false;
