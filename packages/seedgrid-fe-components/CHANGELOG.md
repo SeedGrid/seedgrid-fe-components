@@ -4,7 +4,7 @@
 
 ### SgAutocomplete: texto solto, defaultValue, setas e value externo (P243)
 
-Os itens abaixo saem juntos numa unica versao do `@seedgrid/fe-components` (o numero e decidido na publicacao). Sem mudanca de props nem de tipos exportados (`dist/index.d.ts` identico; o arquivo interno `inputs/defaultMapItem.ts` nao e exportado).
+Os itens abaixo saem juntos numa unica versao do `@seedgrid/fe-components` (o numero e decidido na publicacao). O texto solto (primeiro item abaixo) nao muda props nem tipos exportados; o arquivo interno `inputs/defaultMapItem.ts` nao e exportado. As demais entradas desta versao (`defaultValue` direto, `required`/`ariaDescribedBy`, `SgBadge`) estao descritas em seus proprios itens.
 
 - **Texto solto sem `mapItem` (correcao):** `source` devolvendo texto, numero ou objeto sem `id`+`label` (por exemplo `["Alfa", "Beta"]`) passa a funcionar: a opcao mostra o texto (antes saia sem texto, e o Enter deixava o campo vazio) e o aviso de `key` do console some; o aviso "Cannot update a component while rendering SgAutocompleteBase" do `next dev`, que vinha desse mesmo defeito, tambem some. Objeto que ja e item (`id` texto/numero e `label` texto) passa **inalterado** (campos extras como `icon` e `description` chegam ao `renderItem`, ao `onSelect` e ao `renderValue`); os demais usam o mesmo mapeamento padrao do `SgCombobox` (`id ?? value ?? key ?? label`, `label ?? name ?? description ?? title`). Com `mapItem` proprio nada muda.
 - **`disabled` sem `mapItem`:** num objeto que ja e item, `disabled: true` continua sem efeito (so `enabled: false` desabilita; ou use `mapItem`). No mapeamento padrao (objetos sem `id`+`label`), `disabled: true` vira `enabled: false`.
