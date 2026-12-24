@@ -18,6 +18,34 @@ Os itens abaixo saem juntos numa unica versao do `@seedgrid/fe-components` (o nu
 - Showcase: a tabela de props do `SgAutocomplete` ganha `allowCustomValue`, `clearOnSelect`, `maxResult`, `delay`, `loadingText`, `control` e `required` (5 idiomas).
 - **Nao provado:** a regra `value` externo so foi exercida com react-hook-form e com pai sincrono; a posicao do cursor em (i) nao foi medida; so Chromium nos testes de navegador.
 
+### Acessibilidade e defaultValue dos campos (P243, decisoes D11 a D22)
+
+Saem na mesma versao do `@seedgrid/fe-components` (o numero e decidido na publicacao). Texto ao leitor: eventos `onEnter`/`onExit`.
+
+**Quebras de API (props ja publicadas):**
+
+- **BREAKING `SgBadge`: `aria-label` passa a `ariaLabel`** (camelCase, **sem apelido** para o nome antigo): quem passava `aria-label` ao `SgBadge` troca para `ariaLabel`. Componentes que herdam atributos de HTML (por exemplo `SgAvatar`, `SgButton`) continuam recebendo o `aria-*` nativo.
+- **Nao e breaking (prop ainda nao publicada):** `SgMultiSelect` ganha `ariaDescribedBy` (id de outro elemento que descreve o campo; o valor chega ao campo combinado com o id do erro, sem repetir id). O nome e `ariaDescribedBy`, nao `aria-describedby`.
+
+**Adicionado:**
+
+- **`defaultValue` como prop direta nos 14 campos de texto:** `SgInputText`, `SgInputEmail`, `SgInputPassword`, `SgInputTextArea`, `SgInputTextSearch`, `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPhone`, `SgInputPostalCode`, `SgInputDate`, `SgInputBirthDate`, `SgInputNumber` e `SgInputCurrency` (nos dois ultimos, `number | string | null`). O mesmo nome do Flutter. **Precedencia nestes 14: se vierem os dois, `inputProps.defaultValue` VENCE o `defaultValue` direto.** Com `value` controlado a prop direta nao e injetada (sem o aviso "controlled and uncontrolled").
+- **`SgAutocomplete` tem a precedencia OPOSTA:** no `SgAutocomplete` o `defaultValue` direto (P243.F4.T32, D22) VENCE o `inputProps.defaultValue` (`defaultValue=""` direto deixa o campo vazio mesmo com `inputProps.defaultValue="IP"`). Quem migra codigo entre os dois grupos deve conferir qual dos dois valores quer.
+- **`SgInputNumber` e `SgInputCurrency`: `required` e `requiredMessage` (D20):** asterisco no rotulo, `aria-required` e mensagem ao sair do campo vazio (`onExit`). O vazio e `null` e so existe com `emptyValueIsNull`; o `0` e valido; sem `emptyValueIsNull` o vazio vale `0` e `required` so marca visualmente (asterisco). Limite (igual ao `SgInputText`): com erro visivel, um `defaultValue` tardio ou a troca de `required` de `true` para `false` mantem a mensagem ate o proximo `onExit` ou digitacao.
+- `SgInputCPF`, `SgInputCNPJ`, `SgInputCPFCNPJ`, `SgInputPostalCode` e `SgInputBirthDate` passam a repassar `required`/`requiredMessage` (asterisco no rotulo e `aria-required`; com `register`/react-hook-form ganham a regra `required`). `SgInputDate` e `SgInputDateTime` tambem repassam `required`.
+
+**Mudancas de comportamento:**
+
+- **`defaultValue` preenche sempre (D15, D17):** o valor padrao que chega DEPOIS da montagem (estado assincrono: vazio na 1a render e o valor depois, sem remontar) e honrado enquanto o campo esta intocado; depois da primeira edicao do usuario (digitar, colar, setas, limpar, arrastar, escolher arquivo) nao sobrescreve o digitado. O formulario (react-hook-form: `register`, `control`) e o `value` controlado continuam mandando e desligam o default tardio. O default tardio nunca dispara `onChange`; nos campos mascarados a mascara e aplicada. Sem prop nova nem mudanca de assinatura. Componentes que passam a acompanhar (hook interno `useLateDefault`): `SgInputText` e os que o envolvem (e-mail, CPF, CNPJ, CPF/CNPJ, telefone, CEP, senha, data), `SgInputTextSearch`, `SgInputTextArea`, `SgInputNumber`, `SgInputCurrency`, `SgInputDateTime`, `SgAutocomplete`, `SgSlider`, `SgStepperInput`, `SgInputOTP`, `SgFileUpload`, `SgTextEditor` e `SgToggleSwitch`. No `SgInputNumber` nunca tinha acompanhado (nem no 2026.11.15 publicado). No `SgTextEditor`, "Carregar HTML" conta como edicao.
+- **`SgInputText.handleChange` limpa o erro "obrigatorio" ao digitar valor valido**, so quando o erro e exatamente a mensagem de obrigatorio (corrige `SgInputPhone` e `SgInputEmail`; vale tambem para CPF, CNPJ, CPF/CNPJ, CEP e BirthDate, que passam a repassar `required`). **Limites conhecidos:** um erro de `validation` propria com texto igual ao de obrigatorio tambem some ao digitar; a troca de idioma entre o erro e a digitacao pode deixar a mensagem antiga.
+- **`aria-required="true"` em todo campo com `required` (D11, "vamos de C"):** no `<input>`, **sem `required` nativo** (sem balao do navegador), com o asterisco visivel mantido; `required` vence um `aria-required` vindo em `inputProps`. O nome acessivel nao inclui o asterisco.
+- **`SgInputPassword`, botao mostrar/ocultar (D18):** fora do Tab (`tabIndex={-1}`) e `aria-hidden="true"`; **reverte** a entrada "Aviso (senha)" do P210 (ver acima). Custo aceito: quem usa so teclado e enxerga nao alcanca o botao pelo Tab. Seletores e2e que buscavam o botao por papel `button` deixam de achar (esta escondido da arvore de acessibilidade).
+- **Um so `<label for>` no `SgInputDate` e no `SgInputDateTime` (D12):** antes havia dois rotulos ligados ao mesmo input e o nome acessivel do `SgInputDate` saia "Data Data"; agora sai "Data". Sem mudanca de API. Visual conferido: em 525 estados, 517 identicos e 8 com diferenca de ate 13 px a 1280 px de largura; o rotulo visivel segue em `float`, `top` e `left`.
+- **`aria-expanded` no botao de abrir lista (D14)** do `SgCombobox`, `SgMultiSelect` e `SgMultiSelectChips` (`true`/`false` conforme a lista).
+- `SgSlider` e `SgStepperInput` compoem o `onChange` interno com o `inputProps.onChange` (antes o `inputProps.onChange` do consumidor SUBSTITUIA o handler interno; agora os dois sao chamados).
+
+**Nao provado / limites:** e2e multi-navegador so roda local (Chromium; `E2E_ALL=1` inclui Firefox e WebKit) e fica fora do `pnpm test` e do CI (D10); a fala real de leitores de tela nao foi medida (so o DOM).
+
 ### Listas: Shift+Seta e selecao que acompanha o foco anunciam "selecionado" (P210, SgOrderList/SgPickList)
 
 - A selecao passa a ser aplicada antes de mover o foco; no instante do foco o item novo ja tem `aria-selected` correto, entao o leitor de tela fala "selecionado" no item novo (Shift+Seta no multiple; setas/Home/End no single). Nenhum outro comportamento muda.
@@ -85,7 +113,7 @@ Os itens abaixo saem juntos numa unica versao do `@seedgrid/fe-components` (o nu
 ### Decisoes de acessibilidade do grupo h (P210.F3.T1, decisoes do dono de 2026-12-17)
 
 - **Aviso (CEP):** o `SgInputPostalCode` volta a NAO enviar o placeholder do pais (`00000-000`) ao `<input>`: a nota do grupo g (o placeholder visivel com `labelPosition` diferente de `float`) fica **revogada**; o placeholder e o de antes (o do consumidor, ou o rotulo no modo flutuante). A dica de formato `sr-only` (`<id>-format`, por `aria-describedby`) continua.
-- **Aviso (senha):** o botao mostrar/ocultar do `SgInputPassword` passa a entrar na ordem de Tab (sem `tabIndex={-1}`, sem `aria-pressed`; Enter/Espaco alternam o tipo do campo). O botao "gerar senha" nao muda.
+- **Aviso (senha), revisto pelo P243 (D18):** o botao mostrar/ocultar do `SgInputPassword` fica FORA da ordem de Tab (`tabIndex={-1}`) e escondido do leitor de tela (`aria-hidden="true"`); so mouse ou toque o alcancam. A decisao anterior do grupo h (botao no Tab, sem `aria-pressed`) foi revogada por seguranca de quem usa leitor de tela: a senha nao e falada nem lida, e nao ha regiao `aria-live` que sopre os caracteres. A regiao de forca, a lista de requisitos e o `aria-describedby` do campo continuam visiveis ao leitor. O botao "gerar senha" nao muda (continua fora do Tab). Ver a secao "Acessibilidade e defaultValue dos campos (P243)".
 - `SgMultiSelect` e `SgMultiSelectChips`: o `listbox` ganha nome acessivel: `aria-labelledby` para o rotulo visivel (`<id>-label`; no Chips o `<label>` agora tem esse id) ou, sem rotulo, `aria-label` com o `placeholder`.
 - `SgDatatable` (cartoes com `selectionMode`): prop nova `ariaLabel` (string) aplicada ao `role="listbox"` da lista de cartoes; omitida, usa o titulo da tabela (`title`/`groupBoxProps.title`); sem titulo, a lista fica sem nome.
 - `SgPickList`: os dois `listbox` (origem e destino) ganham `aria-label`: `sourceHeader`/`targetHeader` do consumidor, ou as novas chaves i18n `components.picklist.sourceListLabel`/`targetListLabel` (5 idiomas).
