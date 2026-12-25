@@ -100,7 +100,7 @@ const ENTRIES: Entry[] = [
   },
   {
     key: "stepper", title: "SgStepperInput", A: 20, B: 70, E: undefined,
-    render: (dv, spy, id) => <SgStepperInput id={id} label={id} minValue={0} maxValue={100} {...dvProps(dv)} onChange={spy} />
+    render: (dv, spy, id) => <SgStepperInput id={id} ariaLabel={id} minValue={0} maxValue={100} {...dvProps(dv)} onChange={spy} />
   },
   {
     key: "autocomplete", title: "SgAutocomplete", A: "Alfa", B: "Beta",
