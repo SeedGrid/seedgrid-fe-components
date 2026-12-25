@@ -8,6 +8,7 @@
 
 import React from "react";
 import { SgInputText, type SgInputTextProps } from "./SgInputText";
+import { useLateDefault } from "./useLateDefault";
 
 export type SgInputTextSearchProps = Omit<SgInputTextProps, "onChange"> & {
   minChars?: number;
@@ -25,7 +26,13 @@ export function SgInputTextSearch({
   onSearchChange,
   ...props
 }: Readonly<SgInputTextSearchProps>) {
-  const [value, setValue] = React.useState("");
+  // P243.F4.T10: o campo e controlado por `value`; o `inputProps.defaultValue` semeia o texto (imediato ou tardio,
+  // enquanto o usuario nao digitou) sem disparar onChange nem a busca (so a 1a digitacao busca).
+  // P243.F4.T26: o `defaultValue` direto e a fonte; o `inputProps.defaultValue` vence se vier.
+  const directDefault = props.defaultValue;
+  const { defaultValue: inputPropsDefault, ...inputPropsNoDefault } = props.inputProps ?? {};
+  const inputDefaultValue = inputPropsDefault ?? directDefault;
+  const [value, setValue] = React.useState(() => (inputDefaultValue == null ? "" : String(inputDefaultValue)));
 
   // Mantem o callback mais recente em ref para que o efeito de debounce abaixo
   // dependa apenas de `value`/`debounceMs`/`minChars`. Assim uma nova identidade
@@ -39,6 +46,8 @@ export function SgInputTextSearch({
   // So dispara onSearchChange DEPOIS da 1a digitacao. Igual ao rxjs (o Subject so
   // emite quando ha um .next), nao dispara no MOUNT com a query vazia.
   const hasInteractedRef = React.useRef(false);
+
+  const markTouched = useLateDefault<unknown>(inputDefaultValue, (next) => setValue(next == null ? "" : String(next)));
 
   React.useEffect(() => {
     if (!hasInteractedRef.current) return;
@@ -59,13 +68,15 @@ export function SgInputTextSearch({
   return (
     <SgInputText
       {...props}
+      defaultValue={undefined}
       onChange={(nextValue) => {
         hasInteractedRef.current = true;
+        markTouched();
         setValue(nextValue);
         onChange?.(nextValue);
       }}
       inputProps={{
-        ...(props.inputProps ?? {}),
+        ...inputPropsNoDefault,
         value
       }}
     />

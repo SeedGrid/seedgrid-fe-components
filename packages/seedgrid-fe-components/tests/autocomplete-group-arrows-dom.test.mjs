@@ -7,10 +7,10 @@ import { setupDomHarness, flushDom, dispatchMouse, dispatchKeyboard } from "./do
 
 // P210.F3.T1 - SgAutocomplete com `grouped`: ArrowUp/ArrowDown seguem a ordem exibida
 // (agrupada por titulo), nao a ordem do array de dados. Itens desabilitados continuam
-// ALCANCAVEIS pelas setas (aria-disabled; Enter nao os seleciona); so a abertura por teclado
-// (primeiro/ultimo) os pula.
-// Casos 1 a 3 (agrupado) falham no codigo antigo; o caso 4 (sem grupo) e GUARDA DE REGRESSAO
-// e passa tambem no codigo antigo.
+// PULADOS pelas setas (D8 do P243, reverte o contrato do P210: aria-disabled, nunca ativos,
+// Enter/clique nao os selecionam).
+// Casos 1 a 3 (agrupado) falham no codigo antigo; o caso 4 (sem grupo) guarda a ordem do array
+// com o novo contrato (pula desabilitada): tambem reprova no codigo de dbfd491, que nao pulava.
 const require = createRequire(import.meta.url);
 const Module = require("node:module");
 const originalLoad = Module._load;
@@ -74,16 +74,14 @@ async function withOpen(props, fn) {
   }
 }
 
-test("agrupado: ArrowDown segue a ordem exibida (Afghanistan -> Albania, nao Brazil) e alcanca o desabilitado", async () => {
+test("agrupado: ArrowDown segue a ordem exibida (Afghanistan -> Albania, nao Brazil) e pula o desabilitado", async () => {
   await withOpen({ grouped: true }, async (h) => {
     await key(h, "ArrowDown");
     assert.equal(activeLabel(h), "Afghanistan");
     await key(h, "ArrowDown");
     assert.equal(activeLabel(h), "Albania");
     await key(h, "ArrowDown");
-    assert.equal(activeLabel(h), "Argentina", "desabilitado continua alcancavel (aria-disabled)");
-    await key(h, "ArrowDown");
-    assert.equal(activeLabel(h), "Brazil", "depois do ultimo do grupo A vem o grupo B");
+    assert.equal(activeLabel(h), "Brazil", "pula Argentina (desabilitado); depois do grupo A vem o grupo B");
     await key(h, "ArrowDown");
     assert.equal(activeLabel(h), "Bolivia");
     await key(h, "ArrowDown");
@@ -100,9 +98,7 @@ test("agrupado: ArrowUp segue a ordem exibida de baixo para cima", async () => {
     await key(h, "ArrowUp");
     assert.equal(activeLabel(h), "Brazil");
     await key(h, "ArrowUp");
-    assert.equal(activeLabel(h), "Argentina");
-    await key(h, "ArrowUp");
-    assert.equal(activeLabel(h), "Albania");
+    assert.equal(activeLabel(h), "Albania", "pula Argentina (desabilitado) na volta");
     await key(h, "ArrowUp");
     assert.equal(activeLabel(h), "Afghanistan");
     await key(h, "ArrowUp");
@@ -122,13 +118,13 @@ test("agrupado: Home/End seguem movendo o cursor do texto (tiram o destaque)", a
   }
 });
 
-test("sem grupo (GUARDA DE REGRESSAO, passa tambem no codigo antigo): segue a ordem do array e alcanca o desabilitado", async () => {
+test("sem grupo (guarda da ordem do array, novo contrato; reprova no codigo de dbfd491 que nao pulava): segue a ordem do array e pula o desabilitado", async () => {
   await withOpen({}, async (h) => {
     const seen = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       await key(h, "ArrowDown");
       seen.push(activeLabel(h));
     }
-    assert.deepEqual(seen, ["Afghanistan", "Brazil", "Albania", "Argentina", "Bolivia"]);
+    assert.deepEqual(seen, ["Afghanistan", "Brazil", "Albania", "Bolivia"]);
   });
 });

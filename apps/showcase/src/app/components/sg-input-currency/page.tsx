@@ -397,7 +397,8 @@ export default function SgInputCurrencyPage() {
           <SgInputCurrency
             id="demo-required"
             label={t(i18n, "showcase.component.currencyEdit.labels.required")}
-            minValue={0.01}
+            required
+            emptyValueIsNull
             name="required"
             register={register}
             currency="BRL"
@@ -407,8 +408,9 @@ export default function SgInputCurrencyPage() {
           <SgInputCurrency
             id="demo-required-custom"
             label={t(i18n, "showcase.component.currencyEdit.labels.customMessage")}
-            minValue={0.01}
-            minValueMessage={t(i18n, "showcase.component.currencyEdit.messages.requiredCustom")}
+            required
+            emptyValueIsNull
+            requiredMessage={t(i18n, "showcase.component.currencyEdit.messages.requiredCustom")}
             name="requiredCustom"
             register={register}
             currency="BRL"

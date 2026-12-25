@@ -18,6 +18,7 @@ export const sgMeta: SgMetaV0 = {
     { name: "id", type: "string", required: true, description: "Identificador único do campo.", semanticRole: "data", bindable: false },
     { name: "name", type: "string", description: "Nome do campo em formulários.", semanticRole: "data", bindable: true },
     { name: "label", type: "string", description: "Rótulo exibido ao usuário.", semanticRole: "label", bindable: true },
+    { name: "defaultValue", type: "string", description: "Valor inicial do campo (mesmo nome do Flutter); preenche também quando chega depois, enquanto intocado; inputProps vence se vier.", semanticRole: "data", bindable: true },
     { name: "required", type: "boolean", default: false, description: "Marca o campo como obrigatório.", semanticRole: "validation", bindable: true },
     { name: "lengthMessage", type: "string", description: "Mensagem para telefone com tamanho inválido.", semanticRole: "validation", bindable: true },
     { name: "invalidMessage", type: "string", description: "Mensagem para telefone inválido.", semanticRole: "validation", bindable: true },

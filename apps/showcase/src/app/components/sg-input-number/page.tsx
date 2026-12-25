@@ -461,7 +461,8 @@ export default function SgInputNumberPage() {
           <SgInputNumber
             id="demo-required"
             label={t(i18n, "showcase.component.inputNumber.labels.required")}
-            minValue={0.01}
+            required
+            emptyValueIsNull
             name="required"
             register={register}
             decimals={2}
@@ -471,8 +472,9 @@ export default function SgInputNumberPage() {
           <SgInputNumber
             id="demo-required-custom"
             label={t(i18n, "showcase.component.inputNumber.labels.customMessage")}
-            minValue={0.01}
-            minValueMessage={t(i18n, "showcase.component.inputNumber.messages.requiredCustom")}
+            required
+            emptyValueIsNull
+            requiredMessage={t(i18n, "showcase.component.inputNumber.messages.requiredCustom")}
             name="requiredCustom"
             register={register}
             decimals={2}

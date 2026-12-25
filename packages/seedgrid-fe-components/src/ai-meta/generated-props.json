@@ -133,6 +133,12 @@
       "required": false
     },
     {
+      "name": "defaultValue",
+      "type": "string | number",
+      "required": false,
+      "description": "Texto inicial do campo, com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega depois,\nenquanto o campo está intocado (nem digitou nem escolheu opção); nunca sobrescreve o digitado nem dispara `onChange`.\nVale como valor já aceito: o primeiro `onExit` sem edição não limpa o campo. Se `inputProps.defaultValue` também\nvier, este vence. `value` controlado, `register` e `control` mandam."
+    },
+    {
       "name": "delay",
       "type": "number",
       "required": false
@@ -573,6 +579,11 @@
     }
   ],
   "SgBadge": [
+    {
+      "name": "ariaLabel",
+      "type": "string",
+      "required": false
+    },
     {
       "name": "autoRemove",
       "type": "boolean",
@@ -2072,6 +2083,12 @@
     }
   ],
   "SgDatatable": [
+    {
+      "name": "ariaLabel",
+      "type": "string",
+      "required": false,
+      "description": "Nome acessível (aria-label) da lista de cartões selecionáveis (`role=listbox`, só com `selectionMode` e em cartões).\nOmitido: usa o título da tabela (`title`/`groupBoxProps.title`); sem título, a lista fica sem nome."
+    },
     {
       "name": "className",
       "type": "string",
@@ -3575,6 +3592,12 @@
       "required": false
     },
     {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+    },
+    {
       "name": "elevation",
       "type": "\"sm\" | \"md\" | \"lg\" | \"none\"",
       "required": false
@@ -3822,6 +3845,12 @@
       "name": "control",
       "type": "any",
       "required": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -4093,6 +4122,12 @@
       "required": false
     },
     {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+    },
+    {
       "name": "elevation",
       "type": "\"sm\" | \"md\" | \"lg\" | \"none\"",
       "required": false
@@ -4335,6 +4370,12 @@
       "name": "control",
       "type": "any",
       "required": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -4641,6 +4682,12 @@
       "required": false
     },
     {
+      "name": "defaultValue",
+      "type": "string | number | null",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter (`Object?`). Preenche na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `register` e `control` mandam."
+    },
+    {
       "name": "emptyValueIsNull",
       "type": "boolean",
       "required": false
@@ -4776,6 +4823,18 @@
       "required": false
     },
     {
+      "name": "required",
+      "type": "boolean",
+      "required": false,
+      "description": "Campo obrigatorio (P243.F4.T28): asterisco no rotulo, marcacao de obrigatorio para leitores de tela e mensagem ao sair do campo (onExit) vazio. Vazio = `null` (so ocorre com `emptyValueIsNull`); o 0 e valor valido. Sem `required` nativo.\r\nSem `emptyValueIsNull` o vazio vale 0 (valido): `required` so marca visualmente (asterisco e marcacao para leitores de tela), sem erro."
+    },
+    {
+      "name": "requiredMessage",
+      "type": "string",
+      "required": false,
+      "description": "Mensagem do obrigatorio; sem ela usa `components.inputs.required` (i18n)."
+    },
+    {
       "name": "rules",
       "type": "RegisterOptions<any>",
       "required": false
@@ -4851,6 +4910,12 @@
       "name": "control",
       "type": "any",
       "required": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -5385,6 +5450,12 @@
       "required": false
     },
     {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+    },
+    {
       "name": "elevation",
       "type": "\"sm\" | \"md\" | \"lg\" | \"none\"",
       "required": false
@@ -5628,6 +5699,12 @@
       "required": false
     },
     {
+      "name": "defaultValue",
+      "type": "string | number | null",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter (`Object?`). Preenche na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `register` e `control` mandam."
+    },
+    {
       "name": "elevation",
       "type": "\"sm\" | \"md\" | \"lg\" | \"none\"",
       "required": false
@@ -5776,6 +5853,18 @@
       "name": "register",
       "type": "UseFormRegister<any>",
       "required": false
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "required": false,
+      "description": "Campo obrigatorio (P243.F4.T28): asterisco no rotulo, marcacao de obrigatorio para leitores de tela e mensagem ao sair do campo (onExit) vazio. Vazio = `null` (so ocorre com `emptyValueIsNull`); o 0 e valor valido. Sem `required` nativo.\r\nSem `emptyValueIsNull` o vazio vale 0 (valido): `required` so marca visualmente (asterisco e marcacao para leitores de tela), sem erro."
+    },
+    {
+      "name": "requiredMessage",
+      "type": "string",
+      "required": false,
+      "description": "Mensagem do obrigatorio; sem ela usa `components.inputs.required` (i18n)."
     },
     {
       "name": "rules",
@@ -6017,6 +6106,12 @@
       "type": "boolean",
       "required": false,
       "description": "Exibe um botão para gerar automaticamente uma senha forte aleatória (respeita as regras de política)."
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -6304,6 +6399,12 @@
       "required": false
     },
     {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+    },
+    {
       "name": "elevation",
       "type": "\"sm\" | \"md\" | \"lg\" | \"none\"",
       "required": false
@@ -6551,6 +6652,12 @@
       "name": "country",
       "type": "PostalCodeCountry",
       "required": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -6822,6 +6929,12 @@
       "required": false
     },
     {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+    },
+    {
       "name": "elevation",
       "type": "\"sm\" | \"md\" | \"lg\" | \"none\"",
       "required": false
@@ -7054,6 +7167,12 @@
       "required": false
     },
     {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega\ndepois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.\nSe `textareaProps.defaultValue` também vier, o de `textareaProps` vence. `register` e `control` mandam."
+    },
+    {
       "name": "elevation",
       "type": "\"sm\" | \"md\" | \"lg\" | \"none\"",
       "required": false
@@ -7274,6 +7393,12 @@
       "name": "debounceMs",
       "type": "number",
       "required": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -7982,6 +8107,12 @@
     }
   ],
   "SgMultiSelect": [
+    {
+      "name": "ariaDescribedBy",
+      "type": "string",
+      "required": false,
+      "description": "Ids de elementos que descrevem o campo (dica, ajuda). Vai ao campo combinado, sem repetir id, com os\nids que o proprio componente liga (ex.: o do erro); nunca os substitui."
+    },
     {
       "name": "borderRadius",
       "type": "string | number",

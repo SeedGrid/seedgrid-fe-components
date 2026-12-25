@@ -8,6 +8,8 @@ import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "r
 import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { SgInputText, type SgInputTextProps } from "./SgInputText";
 import { t, useComponentsI18n } from "../i18n";
+import { defaultMapItem } from "./defaultMapItem";
+import { useLateDefault } from "./useLateDefault";
 
 export type SgAutocompleteItem = {
   id: string | number;
@@ -20,8 +22,15 @@ export type SgAutocompleteItem = {
 
 export type SgAutocompleteSource<T = SgAutocompleteItem> = (query: string) => Promise<T[]> | T[];
 
-export type SgAutocompleteProps<T = SgAutocompleteItem> = Omit<SgInputTextProps, "onChange" | "value"> & {
+export type SgAutocompleteProps<T = SgAutocompleteItem> = Omit<SgInputTextProps, "onChange" | "value" | "defaultValue"> & {
   value?: string;
+  /**
+   * Texto inicial do campo, com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega depois,
+   * enquanto o campo está intocado (nem digitou nem escolheu opção); nunca sobrescreve o digitado nem dispara `onChange`.
+   * Vale como valor já aceito: o primeiro `onExit` sem edição não limpa o campo. Se `inputProps.defaultValue` também
+   * vier, este vence. `value` controlado, `register` e `control` mandam.
+   */
+  defaultValue?: string | number;
   onChange?: (value: string) => void;
   source: SgAutocompleteSource<T>;
   mapItem?: (raw: T) => SgAutocompleteItem;
@@ -81,6 +90,7 @@ export function SgAutocomplete<T = SgAutocompleteItem>(props: SgAutocompleteProp
           <SgAutocompleteBase
             {...rest}
             error={resolveFieldError(rest.error, fieldState.error?.message)}
+            // Com control/Controller e form sem valor, field.value ?? "" vence o defaultValue direto e o de inputProps (desenho: o formulario manda).
             value={field.value ?? ""}
             onChange={(value) => field.onChange(value)}
           />
@@ -97,6 +107,14 @@ export function SgAutocomplete<T = SgAutocompleteItem>(props: SgAutocompleteProp
       rules={resolvedRules}
     />
   );
+}
+
+// P243.F2.T2: o campo e sempre controlado (value: inputValue), entao o defaultValue de inputProps
+// vira o texto inicial; `value` explicito vence.
+function initialDefaultText(defaultValue: unknown): string {
+  if (typeof defaultValue === "string") return defaultValue;
+  if (typeof defaultValue === "number") return String(defaultValue);
+  return "";
 }
 
 function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
@@ -129,6 +147,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     renderValue,
     itemTooltip,
     inputProps,
+    defaultValue: directDefault,
     iconButtons,
     enabled,
     readOnly,
@@ -136,11 +155,15 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     ...rest
   } = props;
 
+  const { defaultValue: inputPropsDefault, ...inputPropsNoDefault } = inputProps ?? {};
+  // `defaultValue` direto vence o de `inputProps` (que continua valendo por compatibilidade).
+  const effectiveDefault = directDefault ?? inputPropsDefault;
   const i18n = useComponentsI18n();
   const placeholderEmpty = placeholderEmptyProp ?? t(i18n, "components.autocomplete.empty");
   const loadingText = loadingTextProp ?? t(i18n, "components.autocomplete.loading");
   const effectiveGrouped = grouped ?? groupped ?? false;
-  const [inputValue, setInputValue] = React.useState(value ?? "");
+  const initialText = value ?? initialDefaultText(effectiveDefault);
+  const [inputValue, setInputValue] = React.useState(initialText);
   const [internalError, setInternalError] = React.useState<string | null>(null);
   const [items, setItems] = React.useState<SgAutocompleteItem[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -151,7 +174,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const ignoreBlurRef = React.useRef(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
-  const [lastSelected, setLastSelected] = React.useState<string>("");
+  const [lastSelected, setLastSelected] = React.useState<string>(initialText);
   const [selectedItem, setSelectedItem] = React.useState<SgAutocompleteItem | null>(null);
   const [dropdownStyle, setDropdownStyle] = React.useState<React.CSSProperties>({});
   const cacheRef = React.useRef<Map<string, { ts: number; items: SgAutocompleteItem[] }>>(new Map());
@@ -181,10 +204,45 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     return typeof borderRadius === "number" ? `${borderRadius}px` : borderRadius;
   }, [borderRadius]);
 
+  // P243.F2.T8: valores que o proprio componente emitiu pelo onChange e que o pai ainda pode estar
+  // devolvendo (eco). Com o campo focado, so o eco e ignorado; um `value` que nunca emitimos veio de
+  // fora (ex.: form.setValue) e e aplicado.
+  const emittedRef = React.useRef<string[]>([]);
+  const emitChange = React.useCallback((next: string) => {
+    emittedRef.current.push(next);
+    if (emittedRef.current.length > 50) emittedRef.current.shift();
+    onChange?.(next);
+  }, [onChange]);
+
+  // P243.F4.T10: `inputProps.defaultValue` que chega/muda depois da montagem preenche o texto enquanto o campo esta
+  // intocado (nem digitou nem escolheu uma opcao). So no modo livre: `value` (ou o formulario) manda. Nao emite
+  // onChange (nao entra no emittedRef) e vira o "ultimo valido", para o 1o blur nao limpar o texto.
+  const markTouched = useLateDefault<unknown>(
+    effectiveDefault,
+    (next) => {
+      const text = initialDefaultText(next);
+      typedRef.current = false;
+      setLastSelected(text);
+      setInputValue(text);
+      if (!text) setInternalError(null);
+    },
+    { enabled: value === undefined }
+  );
+
   React.useEffect(() => {
     if (value === undefined) return;
-    // Never clobber what the user is actively typing.
-    if (isFocusedRef.current) return;
+    if (isFocusedRef.current) {
+      // Never clobber what the user is actively typing: eco do nosso onChange.
+      const emitted = emittedRef.current;
+      if (emitted.includes(value)) {
+        // Eco alcancado: consome-o e os anteriores; so ficam emissoes ainda nao devolvidas pelo pai.
+        // Limite aceito (D9): pai assincrono que devolve ecos fora de ordem (a, ab, a) faz o eco 'ab' tardio
+        // ser aplicado como externo (flicker/cursor); pai sincrono (RHF) nao e afetado.
+        emittedRef.current = emitted.slice(emitted.lastIndexOf(value) + 1);
+        return;
+      }
+    }
+    emittedRef.current = [];
     // Valor identico ao que ja exibimos e apenas o pai ecoando nosso onChange:
     // nao ha o que sincronizar, e trata-lo como valor externo apagaria o fato de
     // o texto ter sido digitado pelo usuario.
@@ -214,7 +272,17 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const toItem = React.useCallback(
     (raw: T): SgAutocompleteItem => {
       if (mapItem) return mapItem(raw);
-      return raw as unknown as SgAutocompleteItem;
+      // Objeto que ja e um item (id string/number + label string): preserva como veio (icon, description etc.).
+      if (raw && typeof raw === "object") {
+        const candidate = raw as { id?: unknown; label?: unknown };
+        if (
+          (typeof candidate.id === "string" || typeof candidate.id === "number") &&
+          typeof candidate.label === "string"
+        ) {
+          return raw as unknown as SgAutocompleteItem;
+        }
+      }
+      return defaultMapItem(raw);
     },
     [mapItem]
   );
@@ -305,11 +373,12 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
 
   const selectItem = (item: SgAutocompleteItem) => {
     if ((item.enabled === false)) return;
+    markTouched();
     const selection = formatSelection ? formatSelection(item) : item.label;
     setSelectedItem(item);
     setInputValue(selection);
     setInternalError(null);
-    onChange?.(selection);
+    emitChange(selection);
     setLastSelected(selection);
     onSelect?.(item);
     typedRef.current = false;
@@ -318,11 +387,12 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     onOpenChange?.(false);
     if (clearOnSelect) {
       setInputValue("");
-      onChange?.("");
+      emitChange("");
     }
   };
 
   const handleInputChange = (next: string) => {
+    markTouched();
     if (selectedItem && next !== (formatSelection ? formatSelection(selectedItem) : selectedItem.label)) {
       setSelectedItem(null);
     }
@@ -331,9 +401,9 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     setInternalError(null);
     setInputValue(next);
     if (allowCustomValue || next.length === 0) {
-      onChange?.(next);
+      emitChange(next);
     } else {
-      onChange?.("");
+      emitChange("");
     }
     if (next.length === 0) {
       setItems([]);
@@ -367,7 +437,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       if (lastSelected) {
         setInputValue(lastSelected);
         setInternalError(null);
-        onChange?.(lastSelected);
+        emitChange(lastSelected);
       } else {
         setInputValue("");
         setSelectedItem(null);
@@ -376,7 +446,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
             ? props.requiredMessage ?? t(i18n, "components.inputs.required")
             : null
         );
-        onChange?.("");
+        emitChange("");
       }
     }
     browseModeRef.current = false;
@@ -386,6 +456,9 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
 
   const handleFocus = () => {
     isFocusedRef.current = true;
+    // Zera so aqui (nao no blur: o focus vem sempre depois e o blur ainda emite o texto restaurado):
+    // emissoes de antes do blur nao podem mascarar um value externo depois do novo foco.
+    emittedRef.current = [];
     if (renderValue && selectedItem) {
       const selection = formatSelection ? formatSelection(selectedItem) : selectedItem.label;
       setInputValue(selection);
@@ -414,10 +487,10 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       // Ordem exibida: no modo agrupado os itens aparecem por grupo, entao a seta segue a tela
-      // (nao a ordem do array). Desabilitados continuam alcancaveis (aria-disabled; Enter nao
-      // seleciona), como antes; nas pontas a seta nao circula.
+      // (nao a ordem do array). Desabilitados ficam na lista (aria-disabled) mas a seta os pula
+      // (P243.D8); nas pontas a seta nao circula.
       const displayed = groupedItems ? groupedItems.flatMap(({ list }) => list) : items;
-      const order = displayed.map((item) => items.indexOf(item));
+      const order = displayed.filter((item) => item.enabled !== false).map((item) => items.indexOf(item));
       if (order.length === 0) return;
       const down = event.key === "ArrowDown";
       setActiveIndex((prev) => {
@@ -488,7 +561,9 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   const optionId = (index: number) => `${rest.id}-option-${index}`;
   const popupVisible = open && !(enabled === false || readOnly) && typeof document !== "undefined";
   const activeOptionId =
-    popupVisible && !loading && activeIndex >= 0 && activeIndex < items.length ? optionId(activeIndex) : undefined;
+    popupVisible && !loading && activeIndex >= 0 && activeIndex < items.length && items[activeIndex]?.enabled !== false
+      ? optionId(activeIndex)
+      : undefined;
   // Nome acessivel do listbox: o mesmo que nomeia o input, na mesma precedencia (aria-labelledby
   // do consumidor, aria-label do consumidor, rotulo visivel `${id}-label` do SgInputText, placeholder).
   const consumerLabelledBy = inputProps?.["aria-labelledby"];
@@ -545,7 +620,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
           </div>
           {list.map((item, index) => {
             const flatIndex = items.indexOf(item);
-            const isActive = flatIndex === activeIndex;
+            const isActive = flatIndex === activeIndex && item.enabled !== false;
             return (
               <div
                 key={item.id}
@@ -555,7 +630,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
                 aria-disabled={item.enabled === false ? true : undefined}
                 data-sg-index={flatIndex}
                 className={`group relative cursor-pointer px-3 py-2 text-sm ${isActive ? "bg-muted/60" : ""} ${(item.enabled === false) ? "opacity-50 cursor-not-allowed" : "hover:bg-muted/40"}`}
-                onMouseEnter={() => setActiveIndex(flatIndex)}
+                onMouseEnter={() => { if (item.enabled !== false) setActiveIndex(flatIndex); }}
                 onMouseDown={(event) => {
                   event.preventDefault();
                   ignoreBlurRef.current = true;
@@ -575,7 +650,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
       ));
     }
     return items.map((item, index) => {
-      const isActive = index === activeIndex;
+      const isActive = index === activeIndex && item.enabled !== false;
       return (
         <div
           key={item.id}
@@ -585,7 +660,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
           aria-disabled={item.enabled === false ? true : undefined}
           data-sg-index={index}
           className={`group relative cursor-pointer px-3 py-2 text-sm ${isActive ? "bg-muted/60" : ""} ${(item.enabled === false) ? "opacity-50 cursor-not-allowed" : "hover:bg-muted/40"}`}
-          onMouseEnter={() => setActiveIndex(index)}
+          onMouseEnter={() => { if (item.enabled !== false) setActiveIndex(index); }}
           onMouseDown={(event) => {
             event.preventDefault();
             ignoreBlurRef.current = true;
@@ -608,7 +683,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
   React.useEffect(() => {
     if (!open || !browseModeRef.current || !selectedItem) return;
     const index = items.findIndex((item) => item.id === selectedItem.id);
-    if (index >= 0) setActiveIndex(index);
+    if (index >= 0 && items[index]?.enabled !== false) setActiveIndex(index);
   }, [items, open, selectedItem]);
 
   // Destaque pedido pelo teclado ao abrir (ver pendingHighlightRef). Fica depois do efeito
@@ -657,7 +732,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
         if (lastSelected) {
           setInputValue(lastSelected);
           setInternalError(null);
-          onChange?.(lastSelected);
+          emitChange(lastSelected);
         } else {
           setInputValue("");
           setSelectedItem(null);
@@ -666,7 +741,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
               ? props.requiredMessage ?? t(i18n, "components.inputs.required")
               : null
           );
-          onChange?.("");
+          emitChange("");
         }
       }
       browseModeRef.current = false;
@@ -676,7 +751,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
 
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
-  }, [allowCustomValue, inputValue, lastSelected, onChange, onOpenChange, open]);
+  }, [allowCustomValue, emitChange, inputValue, lastSelected, onOpenChange, open]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -706,7 +781,7 @@ function SgAutocompleteBase<T>(props: SgAutocompleteBaseProps<T>) {
         borderRadius={borderRadius}
         iconButtons={mergedIconButtons}
         inputProps={{
-          ...inputProps,
+          ...inputPropsNoDefault,
           ref: inputRef,
           autoComplete: "off",
           autoCorrect: "off",

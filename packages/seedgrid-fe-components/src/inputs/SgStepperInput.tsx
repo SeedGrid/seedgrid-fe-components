@@ -5,6 +5,7 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -54,7 +55,10 @@ export type SgStepperInputProps = {
   inputProps?: StepperInputProps;
 } & RhfFieldProps;
 
-type SgStepperInputBaseProps = Omit<SgStepperInputProps, "name" | "control" | "register" | "rules">;
+type SgStepperInputBaseProps = Omit<SgStepperInputProps, "name" | "control" | "register" | "rules"> & {
+  /** Interno (P243.F4.T10): campo livre (sem `register`/`control`); o `defaultValue` tardio preenche enquanto intocado. */
+  followDefault?: boolean;
+};
 
 function mergeInputRefs(
   primary: React.Ref<HTMLInputElement> | undefined,
@@ -110,6 +114,13 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
     clamp(defaultValue ?? safeMin, safeMin, safeMax)
   );
 
+  // P243.F4.T10: `defaultValue` que chega/muda depois da montagem preenche o campo enquanto ele esta intocado.
+  const markTouched = useLateDefault<number | undefined>(
+    defaultValue,
+    (next) => setInternalValue(clamp(next ?? safeMin, safeMin, safeMax)),
+    { enabled: Boolean(props.followDefault) && !isControlled }
+  );
+
   React.useEffect(() => {
     if (isControlled) return;
     setInternalValue((prev) => clamp(prev, safeMin, safeMax));
@@ -124,6 +135,7 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
   const emitValue = React.useCallback(
     (nextRaw: number) => {
       const next = clamp(nextRaw, safeMin, safeMax);
+      markTouched();
       if (!isControlled) setInternalValue(next);
       onChange?.(next);
     },
@@ -153,15 +165,6 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
           disabled={!enabled}
           readOnly={readOnly}
           aria-label={ariaLabel}
-          onChange={(event) => {
-            const inputNext = Number(event.currentTarget.value);
-            if (!Number.isFinite(inputNext)) return;
-            emitValue(inputNext);
-            inputProps?.onChange?.(event);
-          }}
-          onBlur={(event) => {
-            inputProps?.onBlur?.(event);
-          }}
           className={cn(
             "min-w-0 flex-1 border-0 bg-transparent px-3 text-sm outline-none",
             "focus:ring-0 [appearance:textfield]",
@@ -171,6 +174,16 @@ function SgStepperInputBase(props: Readonly<SgStepperInputBaseProps>) {
           {...inputProps}
           aria-describedby={ariaDescribedBy}
           aria-invalid={error ? true : inputProps?.["aria-invalid"]}
+          // P243.F4.T19: handlers internos DEPOIS do spread; o do consumidor e chamado dentro deles (nao os substitui).
+          onChange={(event) => {
+            const inputNext = Number(event.currentTarget.value);
+            if (!Number.isFinite(inputNext)) return;
+            emitValue(inputNext);
+            inputProps?.onChange?.(event);
+          }}
+          onBlur={(event) => {
+            inputProps?.onBlur?.(event);
+          }}
         />
 
         <div className="flex w-7 flex-col border-l border-border">
@@ -258,7 +271,7 @@ export function SgStepperInput(props: Readonly<SgStepperInputProps>) {
     );
   }
 
-  return <SgStepperInputBase {...rest} />;
+  return <SgStepperInputBase {...rest} followDefault />;
 }
 
 SgStepperInput.displayName = "SgStepperInput";

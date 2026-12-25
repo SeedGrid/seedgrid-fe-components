@@ -31,6 +31,13 @@ export const sgMeta: SgMetaV0 = {
       bindable: true
     },
     {
+      name: "defaultValue",
+      type: "number | string | null",
+      description: "Valor inicial do campo (mesmo nome do Flutter); preenche também quando chega depois, enquanto intocado; inputProps vence se vier.",
+      semanticRole: "data",
+      bindable: true
+    },
+    {
       name: "label",
       type: "string",
       description: "Rótulo principal exibido ao usuário.",
@@ -42,6 +49,21 @@ export const sgMeta: SgMetaV0 = {
       type: "string",
       description: "Código ou configuração de moeda usada na formatação.",
       semanticRole: "behavior",
+      bindable: true
+    },
+    {
+      name: "required",
+      type: "boolean",
+      default: false,
+      description: "Marca o campo como obrigatório: asterisco no rótulo, marcação de obrigatório para leitores de tela e mensagem ao sair do campo vazio. Vazio é null (só com emptyValueIsNull); o 0 é válido; sem emptyValueIsNull o vazio vale 0 (válido): required só marca visualmente (asterisco e marcação para leitores de tela), sem erro.",
+      semanticRole: "validation",
+      bindable: true
+    },
+    {
+      name: "requiredMessage",
+      type: "string",
+      description: "Mensagem exibida quando o campo obrigatório fica vazio; sem ela usa o texto padrão do idioma.",
+      semanticRole: "validation",
       bindable: true
     },
     {

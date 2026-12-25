@@ -255,7 +255,14 @@ export default function SgAutocompletePage() {
       { prop: "borderRadius", type: "number | string", defaultValue: "-", description: t(i18n, "showcase.component.autocomplete.props.rows.borderRadius") },
       { prop: "openOnFocus", type: "boolean", defaultValue: "false", description: t(i18n, "showcase.component.autocomplete.props.rows.openOnFocus") },
       { prop: "renderItem / renderFooter", type: "functions", defaultValue: "-", description: t(i18n, "showcase.component.autocomplete.props.rows.renderItemRenderFooter") },
-      { prop: "onSelect", type: "(item) => void", defaultValue: "-", description: t(i18n, "showcase.component.autocomplete.props.rows.onSelect") }
+      { prop: "onSelect", type: "(item) => void", defaultValue: "-", description: t(i18n, "showcase.component.autocomplete.props.rows.onSelect") },
+      { prop: "allowCustomValue", type: "boolean", defaultValue: "false", description: t(i18n, "showcase.component.autocomplete.props.rows.allowCustomValue") },
+      { prop: "clearOnSelect", type: "boolean", defaultValue: "false", description: t(i18n, "showcase.component.autocomplete.props.rows.clearOnSelect") },
+      { prop: "maxResult", type: "number", defaultValue: "50", description: t(i18n, "showcase.component.autocomplete.props.rows.maxResult") },
+      { prop: "delay", type: "number", defaultValue: "300", description: t(i18n, "showcase.component.autocomplete.props.rows.delay") },
+      { prop: "loadingText", type: "string", defaultValue: "-", description: t(i18n, "showcase.component.autocomplete.props.rows.loadingText") },
+      { prop: "control", type: "Control (react-hook-form)", defaultValue: "-", description: t(i18n, "showcase.component.autocomplete.props.rows.control") },
+      { prop: "required", type: "boolean", defaultValue: "false", description: t(i18n, "showcase.component.autocomplete.props.rows.required") }
     ],
     [i18n]
   );
@@ -536,6 +543,25 @@ export default function SgAutocompletePage() {
           />
         </div>
         <CodeBlock sampleFile="apps/showcase/src/app/components/sg-autocomplete/samples/limite-de-resultados.tsx.sample" />
+      </Section>
+
+      <Section
+        title={t(i18n, "showcase.component.autocomplete.sections.defaultValue.title")}
+        description={t(i18n, "showcase.component.autocomplete.sections.defaultValue.description")}
+      >
+        <div className="w-80">
+          <SgAutocomplete
+            id="ac-default-value"
+            label={t(i18n, "showcase.component.autocomplete.labels.city")}
+            defaultValue="Curitiba"
+            source={(query: string) =>
+              ["Curitiba", "Cuiabá", "Campinas", "Cascavel"].filter((item) =>
+                item.toLowerCase().includes(query.toLowerCase())
+              )
+            }
+          />
+        </div>
+        <CodeBlock sampleFile="apps/showcase/src/app/components/sg-autocomplete/samples/valor-inicial.tsx.sample" />
       </Section>
 
       <Section

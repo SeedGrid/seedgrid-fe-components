@@ -281,6 +281,7 @@ function SgMultiSelectChipsBase(props: Readonly<SgMultiSelectChipsProps>) {
               tabIndex={-1}
               className="cursor-pointer text-foreground/60 hover:text-foreground"
               aria-label={t(i18n, "components.actions.openList")}
+              aria-expanded={ms.open}
               onMouseDown={(event) => {
                 if (isDisabled) return;
                 event.preventDefault();

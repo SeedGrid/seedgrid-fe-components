@@ -4,6 +4,7 @@ import * as React from "react";
 import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
+import { useLateDefault } from "./useLateDefault";
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -51,7 +52,10 @@ export type SgSliderProps = {
   inputProps?: SliderInputProps;
 } & RhfFieldProps;
 
-type SgSliderBaseProps = Omit<SgSliderProps, "name" | "control" | "register" | "rules">;
+type SgSliderBaseProps = Omit<SgSliderProps, "name" | "control" | "register" | "rules"> & {
+  /** Interno (P243.F4.T10): campo livre (sem `register`/`control`); o `defaultValue` tardio preenche enquanto intocado. */
+  followDefault?: boolean;
+};
 
 function mergeInputRefs(
   primary: React.Ref<HTMLInputElement> | undefined,
@@ -86,7 +90,8 @@ function SgSliderBase(props: Readonly<SgSliderBaseProps>) {
     className,
     width,
     error,
-    inputProps
+    inputProps,
+    followDefault
   } = props;
 
   const safeMin = Number.isFinite(minValue) ? minValue : 0;
@@ -97,6 +102,13 @@ function SgSliderBase(props: Readonly<SgSliderBaseProps>) {
 
   const [internalValue, setInternalValue] = React.useState<number>(() =>
     clamp(defaultValue ?? safeMin, safeMin, safeMax)
+  );
+
+  // P243.F4.T10: `defaultValue` que chega/muda depois da montagem preenche o campo enquanto ele esta intocado.
+  const markTouched = useLateDefault<number | undefined>(
+    defaultValue,
+    (next) => setInternalValue(clamp(next ?? safeMin, safeMin, safeMax)),
+    { enabled: Boolean(followDefault) && !isControlled }
   );
 
   React.useEffect(() => {
@@ -129,9 +141,14 @@ function SgSliderBase(props: Readonly<SgSliderBaseProps>) {
         disabled={!enabled}
         aria-label={ariaLabel}
         aria-invalid={error ? true : undefined}
+        className={cn("h-5 w-full cursor-pointer", !enabled ? "cursor-not-allowed opacity-60" : "", className)}
+        {...inputProps}
+        aria-describedby={ariaDescribedBy}
+        // P243.F4.T19: handlers internos DEPOIS do spread; o do consumidor e chamado dentro deles (nao os substitui).
         onChange={(event) => {
           const nextRaw = Number(event.currentTarget.value);
           const next = clamp(Number.isFinite(nextRaw) ? nextRaw : safeMin, safeMin, safeMax);
+          markTouched();
           if (!isControlled) setInternalValue(next);
           onChange?.(next);
           inputProps?.onChange?.(event);
@@ -139,9 +156,6 @@ function SgSliderBase(props: Readonly<SgSliderBaseProps>) {
         onBlur={(event) => {
           inputProps?.onBlur?.(event);
         }}
-        className={cn("h-5 w-full cursor-pointer", !enabled ? "cursor-not-allowed opacity-60" : "", className)}
-        {...inputProps}
-        aria-describedby={ariaDescribedBy}
       />
       {error ? <p id={errorId} role="alert" className="mt-1 text-xs text-red-600">{error}</p> : null}
     </div>
@@ -200,7 +214,7 @@ export function SgSlider(props: Readonly<SgSliderProps>) {
     );
   }
 
-  return <SgSliderBase {...rest} />;
+  return <SgSliderBase {...rest} followDefault />;
 }
 
 SgSlider.displayName = "SgSlider";

@@ -73,7 +73,7 @@ const attr = (el, name) => el.getAttribute(name);
 
 // --- Nome acessivel (rotulo) ---------------------------------------------------------------------------------------
 
-test("rotulo: todos os herdeiros tem <label for=id>; so Date/DateTime tem DOIS rotulos para o mesmo input", async () => {
+test("rotulo: todos os herdeiros tem UM so <label for=id> (Date/DateTime tambem: o rotulo visual e' um span aria-hidden, P243.F4.T8)", async () => {
   for (const [name] of HEIRS) {
     await withHarness(name, {}, async (harness, input) => {
       const labels = Array.from(input.labels);
@@ -82,17 +82,8 @@ test("rotulo: todos os herdeiros tem <label for=id>; so Date/DateTime tem DOIS r
       assert.equal(inner.tagName, "LABEL");
       assert.equal(attr(inner, "for"), "x");
       assert.ok(labels.includes(inner));
-      if (name === "SgInputDate" || name === "SgInputDateTime") {
-        // diferente dos demais: rotulo externo (sem id) + rotulo interno x-label (rotulo duplicado para o mesmo input).
-        assert.equal(labels.length, 2, `${name}: dois rotulos hoje`);
-        assert.ok(labels.some((l) => l.id === ""), `${name}: o externo nao tem id`);
-        assert.match(labels.find((l) => l.id === "").textContent, /Rotulo/);
-        if (name === "SgInputDateTime") assert.equal(inner.textContent, "", "DateTime: o rotulo interno x-label fica VAZIO hoje");
-        else assert.match(inner.textContent, /Rotulo/);
-      } else {
-        assert.equal(labels.length, 1, `${name}: um rotulo`);
-        assert.match(inner.textContent, /Rotulo/);
-      }
+      assert.equal(labels.length, 1, `${name}: um rotulo`);
+      assert.match(inner.textContent, /Rotulo/);
       assert.equal(attr(input, "aria-label"), null, `${name}: sem aria-label (ausente hoje)`);
       assert.equal(attr(input, "aria-labelledby"), null, `${name}: sem aria-labelledby (usa label for)`);
     });
@@ -168,14 +159,17 @@ test("erro externo: os 13 herdeiros ligam o input ao <p id=x-error role=alert> (
   }
 });
 
-test("erro externo + aria-describedby do consumidor: combinados sem duplicar; SgMultiSelect perde o do consumidor", async () => {
+test("erro externo + aria-describedby do consumidor: combinados sem duplicar nos 13 herdeiros (SgMultiSelect pela prop propria, P243.F4.T7)", async () => {
   // Medimos todos e registramos quem perde o describedby do consumidor.
+  // O SgMultiSelect omite `inputProps` do tipo: o consumidor usa a prop propria `ariaDescribedBy` (P243.F4.T7, D11).
   const kept = [];
   const lost = [];
   for (const [name] of HEIRS) {
     await withHarness(
       name,
-      { error: "E", inputProps: { "aria-describedby": "dica" } },
+      name === "SgMultiSelect"
+        ? { error: "E", ariaDescribedBy: "dica" }
+        : { error: "E", inputProps: { "aria-describedby": "dica" } },
       async (_h, input) => {
         const ids = (attr(input, "aria-describedby") ?? "").split(/\s+/).filter(Boolean);
         assert.ok(ids.includes("x-error"), `${name}: x-error presente`);
@@ -184,9 +178,8 @@ test("erro externo + aria-describedby do consumidor: combinados sem duplicar; Sg
       }
     );
   }
-  // Retrato: o SgMultiSelect monta o proprio inputProps e descarta o do consumidor (diferente do P210 no SgInputText base).
-  assert.deepEqual(lost, ["SgMultiSelect"], "unico que perde o aria-describedby do consumidor hoje");
-  assert.equal(kept.length, HEIRS.length - 1);
+  assert.deepEqual(lost, [], "nenhum herdeiro perde o aria-describedby do consumidor");
+  assert.equal(kept.length, HEIRS.length);
 });
 
 // --- Erro de validacao interna -----------------------------------------------------------------------------------------
@@ -225,12 +218,13 @@ test("SgInputPassword: regra de senha ao sair do campo gera x-error (role=alert)
   });
 });
 
-test("SgInputPassword: botao mostrar/ocultar tem aria-label que troca (sem aria-pressed, de proposito: P210), na ordem de tab (grupo h, D15)", async () => {
+test("SgInputPassword: botao mostrar/ocultar tem aria-label que troca (sem aria-pressed, de proposito: P210), fora do Tab e escondido do leitor de tela (P243.F4.T9, D18)", async () => {
   await withHarness("SgInputPassword", {}, async (harness, input) => {
     const button = harness.document.querySelector('button[aria-label="Show password"]');
     assert.ok(button, "botao com aria-label");
     assert.equal(attr(button, "type"), "button");
-    assert.equal(attr(button, "tabindex"), null, "sem tabindex=-1: alcancavel por teclado (grupo h, D15)");
+    assert.equal(attr(button, "tabindex"), "-1", "fora do Tab (P243.F4.T9, D18)");
+    assert.equal(attr(button, "aria-hidden"), "true", "escondido do leitor de tela: a senha nao e anunciada (D18)");
     assert.equal(attr(button, "aria-pressed"), null, "sem aria-pressed: o rotulo muda, e usar os dois inverteria duas vezes");
     assert.equal(input.type, "password");
     await dispatchMouse(button, "click");
@@ -257,7 +251,7 @@ test("SgCombobox fechado: role=combobox, aria-haspopup=listbox, aria-expanded=fa
     const button = harness.document.querySelector('button[aria-label="Open list"]');
     assert.ok(button, "botao de abrir lista tem aria-label");
     assert.equal(attr(button, "tabindex"), null, "no Combobox o botao e focavel (diferente do MultiSelect)");
-    assert.equal(attr(button, "aria-expanded"), null, "botao sem aria-expanded (ausente hoje)");
+    assert.equal(attr(button, "aria-expanded"), "false", "botao com aria-expanded=false com a lista fechada (P243.F4.T7, D14)");
   });
 });
 
@@ -327,7 +321,7 @@ test("SgMultiSelect fechado: role=combobox, aria-expanded=false, aria-haspopup=l
     assert.equal(harness.document.querySelector('[role="listbox"]'), null);
     const button = harness.document.querySelector('button[aria-label="Open list"]');
     assert.equal(attr(button, "tabindex"), "-1");
-    assert.equal(attr(button, "aria-expanded"), null, "botao sem aria-expanded (ausente hoje)");
+    assert.equal(attr(button, "aria-expanded"), "false", "botao com aria-expanded=false com a lista fechada (P243.F4.T7, D14)");
   });
 });
 

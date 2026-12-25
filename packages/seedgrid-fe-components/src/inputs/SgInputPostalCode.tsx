@@ -318,6 +318,8 @@ export function SgInputPostalCode(props: Readonly<SgInputPostalCodeProps>) {
       <span id={formatHintId} className="sr-only">{t(i18n, "components.inputs.formatHint", { format: config.placeholder })}</span>
       <SgInputText
         {...rest}
+        required={required}
+        requiredMessage={requiredMessage}
         maxLength={rest.maxLength ?? config.maxLength}
         rules={withFieldRules(rest.rules, { required, requiredMessage: requiredMessage ?? t(i18n, "components.inputs.required"), compute: computeMessage, isInactive })}
         error={resolveFieldError(error, internalError ?? undefined)}

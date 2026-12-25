@@ -6,6 +6,7 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 import { SG_FIELD_OWNS_REQUIRED } from "./fieldValidity";
 
 export type SgInputTextProps = RhfFieldProps & {
@@ -21,6 +22,12 @@ export type SgInputTextProps = RhfFieldProps & {
   suffixText?: string;
   type?: React.HTMLInputTypeAttribute;
   placeholder?: string;
+  /**
+   * Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também
+   * quando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.
+   * Se `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam.
+   */
+  defaultValue?: string;
   className?: string;
   labelClassName?: string;
   inputProps?: (React.InputHTMLAttributes<HTMLInputElement> & {
@@ -54,7 +61,10 @@ export type SgInputTextProps = RhfFieldProps & {
   onValidation?: (message: string | null) => void;
 };
 
-type SgInputTextBaseProps = Omit<SgInputTextProps, "name" | "control" | "register" | "rules">;
+type SgInputTextBaseProps = Omit<SgInputTextProps, "name" | "control" | "register" | "rules"> & {
+  /** Interno (P243.F4.T10): campo livre (sem `register`/`control`); o `inputProps.defaultValue` que chega depois preenche enquanto intocado. */
+  followDefault?: boolean;
+};
 
 /** @internal Contexto usado pelos campos mascarados (CPF, CNPJ, telefone, CEP) para que o valor do formulario seja sempre mascarado. */
 export type SgValueMask = {
@@ -296,6 +306,21 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
     }
   }, [prefixText, suffixText, prefixWidth, suffixWidth]);
 
+  // P243.F4.T10: o `defaultValue` que chega depois da montagem preenche o campo enquanto ele esta intocado. React so
+  // atualiza o atributo `defaultValue`, e o navegador ignora o atributo depois que o valor foi posto uma vez.
+  const lateDefault = inputProps.defaultValue;
+  const markTouched = useLateDefault<unknown>(
+    lateDefault,
+    (next) => {
+      const node = inputRef.current;
+      if (!node) return;
+      const text = next == null ? "" : String(next);
+      if (node.value !== text) node.value = text;
+      syncFilledStateFromDom();
+    },
+    { enabled: Boolean(props.followDefault) && inputProps.value === undefined }
+  );
+
   const forwardedRefRef = React.useRef<React.Ref<HTMLInputElement> | undefined>(undefined);
   forwardedRefRef.current = (resolvedInputProps as { ref?: React.Ref<HTMLInputElement> }).ref;
 
@@ -359,6 +384,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
   );
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    markTouched();
     resolvedInputProps.onChange?.(event);
     const rawValue = event.currentTarget.value;
     setIsFilled(rawValue.length > 0);
@@ -366,6 +392,16 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
     setHasInteracted(true);
     if (props.validateOnBlur === false) {
       runValidation(rawValue);
+    } else if (
+      props.required &&
+      rawValue &&
+      internalError !== null &&
+      internalError === (props.requiredMessage ?? t(i18n, "components.inputs.required"))
+    ) {
+      // Muda comportamento (P243.F4.T22): o erro de "obrigatorio" exibido sai assim que o campo recebe valor, sem rodar
+      // a cadeia de validacao (as demais so no blur); antes o erro ficava preso quando o wrapper (CPF, Phone...) nao tem erro.
+      setInternalError(null);
+      props.onValidation?.(null);
     }
     props.onChange?.(buildFullValue(rawValue));
   };
@@ -387,6 +423,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
 
   const handleClear = () => {
     if (!inputRef.current) return;
+    markTouched();
     inputRef.current.value = "";
     setIsFilled(false);
     setValueLength(0);
@@ -546,6 +583,7 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
           disabled={props.enabled === false}
           inputMode={props.textInputType ?? resolvedInputProps.inputMode}
           {...resolvedInputProps}
+          aria-required={props.required ? true : resolvedInputProps["aria-required"]}
           aria-invalid={ariaInvalid}
           aria-describedby={ariaDescribedBy}
           ref={setRefs}
@@ -667,7 +705,19 @@ function SgInputTextBase(props: SgInputTextBaseProps) {
 
 export function SgInputText(props: SgInputTextProps) {
   const i18n = useComponentsI18n();
-  const { control, name, register, rules, ...rest } = props;
+  const { control, name, register, rules, defaultValue: directDefault, ...restNoDefault } = props;
+  // P243.F4.T26: `defaultValue` direto e a fonte do `inputProps.defaultValue` (o de `inputProps` vence); com `control` o formulario manda.
+  const rest: typeof restNoDefault =
+    directDefault !== undefined && restNoDefault.inputProps?.value === undefined &&
+    !(control && name && !register)
+      ? {
+          ...restNoDefault,
+          inputProps: {
+            ...restNoDefault.inputProps,
+            defaultValue: restNoDefault.inputProps?.defaultValue ?? directDefault
+          }
+        }
+      : restNoDefault;
   const maskSpec = React.useContext(SgValueMaskContext);
   const valueMask = maskSpec?.mask ?? null;
   const lastRegisterValue = React.useRef("");
@@ -763,9 +813,9 @@ export function SgInputText(props: SgInputTextProps) {
     const maskedProps = { ...ip } as typeof ip & Record<string, unknown>;
     if (typeof ip?.value === "string") maskedProps.value = externalMask(ip.value);
     if (typeof ip?.defaultValue === "string") maskedProps.defaultValue = externalMask(ip.defaultValue);
-    return <SgInputTextBase {...rest} inputProps={maskedProps} />;
+    return <SgInputTextBase {...rest} followDefault inputProps={maskedProps} />;
   }
-  return <SgInputTextBase {...rest} />;
+  return <SgInputTextBase {...rest} followDefault />;
 }
 
 function wordCount(value: string) {

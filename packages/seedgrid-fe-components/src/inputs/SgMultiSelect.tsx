@@ -22,6 +22,7 @@ type SgMultiSelectBaseHostProps = Omit<
   | "readOnly"
   | "value"
   | "type"
+  | "defaultValue"
   | "showCharCounter"
   | "maxLength"
   | "minLength"
@@ -41,6 +42,11 @@ export type SgMultiSelectProps = SgMultiSelectBaseHostProps & {
    * @default 2
    */
   summaryThreshold?: number;
+  /**
+   * Ids de elementos que descrevem o campo (dica, ajuda). Vai ao campo combinado, sem repetir id, com os
+   * ids que o proprio componente liga (ex.: o do erro); nunca os substitui.
+   */
+  ariaDescribedBy?: string;
   onEnter?: () => void;
   onExit?: () => void;
 };
@@ -59,6 +65,7 @@ function SgMultiSelectBase(props: Readonly<SgMultiSelectProps>) {
     placeholder,
     enabled,
     borderRadius,
+    ariaDescribedBy: consumerDescribedBy,
     onEnter,
     onExit,
     ...rest
@@ -106,6 +113,7 @@ function SgMultiSelectBase(props: Readonly<SgMultiSelectProps>) {
         ms.openDropdown();
       }}
       aria-label={t(i18n, "components.actions.openList")}
+      aria-expanded={ms.open}
     >
       {ms.open ? <Check size={16} /> : <ChevronDown size={16} />}
     </button>
@@ -150,6 +158,7 @@ function SgMultiSelectBase(props: Readonly<SgMultiSelectProps>) {
           role: "combobox",
           "aria-expanded": ms.open,
           "aria-haspopup": "listbox",
+          ...(consumerDescribedBy ? { "aria-describedby": consumerDescribedBy } : {}),
           ...ms.comboboxAria,
           onMouseDown: (event) => {
             if (isDisabled) return;

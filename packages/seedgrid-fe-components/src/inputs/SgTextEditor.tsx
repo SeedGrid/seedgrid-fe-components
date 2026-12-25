@@ -5,6 +5,7 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -152,6 +153,16 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
   }, [borderRadius]);
 
   const isControlled = typeof valueHtml === "string";
+  // P243.F4.T10: `defaultValueHtml` que chega/muda depois da montagem preenche o editor enquanto ele esta intocado
+  // (o onUpdate do tiptap vem de edicao do usuario; setContent(..., false) nao emite update nem onChangeHtml).
+  const editorRef = React.useRef<Editor | null>(null);
+  const markTouched = useLateDefault<string | undefined>(
+    defaultValueHtml,
+    (next) => {
+      editorRef.current?.commands.setContent(next ?? "", false);
+    },
+    { enabled: !isControlled }
+  );
   const editor = useEditor({
     immediatelyRender: false,
     editable: enabled,
@@ -178,9 +189,11 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
       }
     },
     onUpdate: ({ editor }: { editor: Editor }) => {
+      markTouched();
       onChangeHtml?.(editor.getHTML());
     }
   });
+  editorRef.current = editor;
 
   React.useEffect(() => {
     if (!editor) return;
@@ -200,6 +213,8 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
   const loadFromHtmlString = React.useCallback(
     (htmlDoc: string) => {
       if (!editor) return;
+      // Carregar um arquivo e edicao do usuario (setContent sem emitir nao passa pelo onUpdate): marca o toque.
+      markTouched();
       const parsed = parseHtmlDocument(htmlDoc);
       if (parsed.cssText && parsed.cssText !== cssText) {
         onCssTextChange?.(parsed.cssText);
@@ -207,7 +222,7 @@ function SgTextEditorBase(props: Readonly<SgTextEditorProps>) {
       editor.commands.setContent(parsed.bodyHtml || "", false);
       onLoad?.({ htmlDocument: htmlDoc, contentHtml: parsed.bodyHtml, cssText: parsed.cssText });
     },
-    [editor, cssText, onCssTextChange, onLoad]
+    [editor, cssText, markTouched, onCssTextChange, onLoad]
   );
 
   const loadFromHtmlFile = React.useCallback(

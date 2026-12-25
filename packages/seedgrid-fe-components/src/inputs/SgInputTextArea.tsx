@@ -6,6 +6,7 @@ import { Controller } from "react-hook-form";
 import type { ControllerFieldState, ControllerRenderProps, FieldValues } from "react-hook-form";
 import { mergeRequiredRule, resolveFieldError, type RhfFieldProps } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 
 export type SgInputTextAreaProps = {
   id: string;
@@ -17,6 +18,12 @@ export type SgInputTextAreaProps = {
   elevation?: "none" | "sm" | "md" | "lg";
   hintText?: string;
   error?: string;
+  /**
+   * Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega
+   * depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.
+   * Se `textareaProps.defaultValue` também vier, o de `textareaProps` vence. `register` e `control` mandam.
+   */
+  defaultValue?: string;
   className?: string;
   labelClassName?: string;
   textareaProps?: React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
@@ -51,7 +58,10 @@ export type SgInputTextAreaProps = {
   onValidation?: (message: string | null) => void;
 } & RhfFieldProps;
 
-type SgInputTextAreaBaseProps = Omit<SgInputTextAreaProps, "name" | "control" | "register" | "rules">;
+type SgInputTextAreaBaseProps = Omit<SgInputTextAreaProps, "name" | "control" | "register" | "rules"> & {
+  /** Interno (P243.F4.T10): campo livre (sem `register`/`control`); o `textareaProps.defaultValue` tardio preenche enquanto intocado. */
+  followDefault?: boolean;
+};
 
 function ErrorText(props: Readonly<{ id?: string; message?: string }>) {
   if (!props.message) return null;
@@ -208,7 +218,22 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
     [i18n, props]
   );
 
+  // P243.F4.T10: `defaultValue` que chega/muda depois da montagem preenche o campo enquanto ele esta intocado.
+  const markTouched = useLateDefault<unknown>(
+    textareaProps.defaultValue,
+    (next) => {
+      const node = textareaRef.current;
+      if (!node) return;
+      const text = next == null ? "" : String(next);
+      if (node.value !== text) node.value = text;
+      setIsFilled(text.length > 0);
+      setValueLength(text.length);
+    },
+    { enabled: Boolean(props.followDefault) && textareaProps.value === undefined }
+  );
+
   const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    markTouched();
     setIsFilled(event.currentTarget.value.length > 0);
     setValueLength(event.currentTarget.value.length);
     setHasInteracted(true);
@@ -232,6 +257,7 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
 
   const handleClear = () => {
     if (!textareaRef.current) return;
+    markTouched();
     textareaRef.current.value = "";
     setIsFilled(false);
     setValueLength(0);
@@ -343,6 +369,7 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
           {...textareaProps}
           aria-describedby={ariaDescribedBy}
           aria-invalid={hasError ? true : textareaProps["aria-invalid"]}
+          aria-required={props.required ? true : textareaProps["aria-required"]}
           ref={setRefs}
           onChange={handleChange}
           onBlur={handleBlur}
@@ -422,7 +449,19 @@ function SgInputTextAreaBase(props: SgInputTextAreaBaseProps) {
 
 export function SgInputTextArea(props: Readonly<SgInputTextAreaProps>) {
   const i18n = useComponentsI18n();
-  const { control, name, register, rules, ...rest } = props;
+  const { control, name, register, rules, defaultValue: directDefault, ...restNoDefault } = props;
+  // P243.F4.T26: `defaultValue` direto e a fonte do `textareaProps.defaultValue` (o de `textareaProps` vence); com `control` o formulario manda.
+  const rest: typeof restNoDefault =
+    directDefault !== undefined && restNoDefault.textareaProps?.value === undefined &&
+    !(control && name && !register)
+      ? {
+          ...restNoDefault,
+          textareaProps: {
+            ...restNoDefault.textareaProps,
+            defaultValue: restNoDefault.textareaProps?.defaultValue ?? directDefault
+          }
+        }
+      : restNoDefault;
   const resolvedRules = mergeRequiredRule(
     rules,
     rest.required,
@@ -476,7 +515,7 @@ export function SgInputTextArea(props: Readonly<SgInputTextAreaProps>) {
       />
     );
   }
-  return <SgInputTextAreaBase {...rest} />;
+  return <SgInputTextAreaBase {...rest} followDefault />;
 }
 
 function wordCount(value: string) {

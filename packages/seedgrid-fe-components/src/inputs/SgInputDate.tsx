@@ -123,6 +123,8 @@ export function SgInputDate(props: SgInputDateProps) {
 
   const mergedInputProps: React.InputHTMLAttributes<HTMLInputElement> = {
     ...inputProps,
+    // Obrigatoriedade para o leitor de tela; `required` nativo nao: dispararia a validacao do navegador (P243.F4.T18).
+    "aria-required": required ? true : inputProps?.["aria-required"],
     placeholder: showStaticLabel ? " " : (inputProps?.placeholder ?? rest.hintText ?? labelText),
     min: minDateValue,
     max: maxDateValue ?? WIDGET_MAX_DATE,
@@ -179,15 +181,21 @@ export function SgInputDate(props: SgInputDateProps) {
         }
       `}</style>
       {showStaticLabel && labelText ? (
-        <label
-          htmlFor={rest.id}
+        // Rotulo so' visual: o nome acessivel vem do UNICO <label for> (o interno sr-only do SgInputText, id `${id}-label`).
+        // Um segundo <label for> para o mesmo input duplicaria o nome acessivel (P243.F4.T8).
+        <span
+          aria-hidden="true"
+          data-sg-visual-label
           className={[
             "pointer-events-none absolute left-3 top-0 z-10 -translate-y-1/2 bg-[var(--sg-input-bg,hsl(var(--background)))] px-1 text-[11px] font-medium leading-none",
             hasError ? "text-[hsl(var(--destructive))]" : "text-foreground/70"
           ].join(" ")}
         >
           {labelText}
-        </label>
+          {required ? (
+            <span className="ml-1 text-[hsl(var(--destructive))]">*</span>
+          ) : null}
+        </span>
       ) : null}
       <SgInputText
         {...rest}

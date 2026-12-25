@@ -5,6 +5,7 @@ import { Controller } from "react-hook-form";
 import { SgInputText, type SgInputTextProps } from "./SgInputText";
 import { mergeRequiredRule, resolveFieldError } from "../rhf";
 import { t, useComponentsI18n } from "../i18n";
+import { useLateDefault } from "./useLateDefault";
 import { useDarkFlag } from "../gadgets/clock/themes/useDarkFlag";
 import {
   formatDateTimeValue,
@@ -16,7 +17,7 @@ import {
   validateDateTime
 } from "./dateTimeLogic";
 
-export type SgInputDateTimeProps = Omit<SgInputTextProps, "type" | "onChange"> & {
+export type SgInputDateTimeProps = Omit<SgInputTextProps, "type" | "onChange" | "defaultValue"> & {
   /**
    * Valor controlado, em qualquer formato: texto local sem fuso ("2026-01-15T10:30", já no relógio do campo), ISO 8601 com
    * "Z" ou deslocamento ("2026-01-15T13:30:00Z", "2026-01-15T10:30:00-03:00") ou `Date`. `null`/"" limpa o campo.
@@ -125,6 +126,19 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
   } = props;
   const controlled = value !== undefined;
   const [innerLocal, setInnerLocal] = React.useState(() => localOf(defaultValue, timeZone, showSeconds));
+  // P243.F4.T10: `defaultValue` que chega/muda depois da montagem preenche o campo enquanto ele esta intocado
+  // (o onChange do usuario marca o toque). Com `value` ou formulario (`register`) quem manda e o valor externo.
+  const markTouched = useLateDefault<string | Date | null | undefined>(
+    defaultValue,
+    (next) => {
+      setInnerLocal(localOf(next, timeZone, showSeconds));
+      setPartial(false);
+    },
+    {
+      enabled: value === undefined && !props.register,
+      same: (a, b) => (a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : Object.is(a, b))
+    }
+  );
   const local = controlled ? localOf(value, timeZone, showSeconds) : innerLocal;
   const labelText = rest.labelText ?? rest.label ?? "";
   const [internalError, setInternalError] = React.useState<string | null>(null);
@@ -184,6 +198,8 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
 
   const mergedInputProps: React.InputHTMLAttributes<HTMLInputElement> = {
     ...inputProps,
+    // Obrigatoriedade para o leitor de tela; `required` nativo nao: dispararia a validacao do navegador (P243.F4.T18).
+    "aria-required": required ? true : inputProps?.["aria-required"],
     placeholder: " ",
     min: minLocal,
     max: maxLocal ?? WIDGET_MAX,
@@ -194,6 +210,7 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
       const text = event.currentTarget.value;
       setPartial(text === "" && Boolean(event.currentTarget.validity?.badInput));
       setHasInteracted(true);
+      markTouched();
       if (!controlled) setInnerLocal(text);
       if (validateOnBlur === false || internalError) runValidation(text);
       emit(text);
@@ -240,27 +257,32 @@ function SgInputDateTimeBase(props: SgInputDateTimeProps) {
         }
       `}</style>
       {labelText ? (
-        <label
-          htmlFor={rest.id}
+        // Rotulo so' visual: o nome acessivel vem do UNICO <label for> (o interno sr-only do SgInputText, id `${id}-label`).
+        <span
+          aria-hidden="true"
+          data-sg-visual-label
           className={[
             "pointer-events-none absolute left-3 top-0 z-10 -translate-y-1/2 bg-[var(--sg-input-bg,hsl(var(--background)))] px-1 text-[11px] font-medium leading-none",
             hasError ? "text-[hsl(var(--destructive))]" : "text-foreground/70"
           ].join(" ")}
         >
           {labelText}
-        </label>
+          {required ? (
+            <span className="ml-1 text-[hsl(var(--destructive))]">*</span>
+          ) : null}
+        </span>
       ) : null}
       <SgInputText
         {...rest}
-        // O rotulo ja e desenhado acima (com htmlFor): o interno ficaria duplicado no DOM.
-        label=""
-        labelText=""
+        // O rotulo visivel e' o span acima (aria-hidden); o interno sr-only e' o unico <label for> e da' o nome acessivel.
         type="datetime-local"
         error={resolveFieldError(error, internalError ?? undefined)}
         inputProps={mergedInputProps}
         className={inputClassName}
         labelClassName="sr-only"
         onClear={() => {
+          // O X ja passa pelo onChange do input (que marca), mas o toque tambem e marcado aqui: nao depende do SgInputText.
+          markTouched();
           setInternalError(null);
           onValidation?.(null);
           setPartial(false);
