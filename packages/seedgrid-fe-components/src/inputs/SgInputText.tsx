@@ -23,7 +23,7 @@ export type SgInputTextProps = RhfFieldProps & {
   type?: React.HTMLInputTypeAttribute;
   placeholder?: string;
   /**
-   * Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também
+   * Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também
    * quando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.
    * Se `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam.
    */

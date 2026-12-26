@@ -5,7 +5,7 @@ import React from "react";
 import { act } from "react";
 import { setupDomHarness, flushDom, dispatchInput, dispatchFocus, dispatchBlur } from "./dom-harness.mjs";
 
-// P243.F4.T32: `<SgAutocomplete defaultValue="x" />` (prop direta, mesmo nome do Flutter) tem a mesma semantica de
+// P243.F4.T32: `<SgAutocomplete defaultValue="x" />` (prop direta) tem a mesma semantica de
 // `inputProps.defaultValue`: texto inicial, tardio enquanto intocado, nunca sobrescreve o digitado, nunca dispara onChange.
 // O `defaultValue` direto vence o de `inputProps`; `value` e `control` mandam.
 const require = createRequire(import.meta.url);

@@ -62,7 +62,7 @@ export const sgMeta: SgMetaV0 = {
     {
       name: "defaultValue",
       type: "string",
-      description: "Valor inicial do campo (mesmo nome do Flutter); preenche também quando chega depois, enquanto intocado; inputProps vence se vier.",
+      description: "Valor inicial do campo; preenche também quando chega depois, enquanto intocado; inputProps vence se vier.",
       semanticRole: "data",
       bindable: true
     },

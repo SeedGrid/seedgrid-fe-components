@@ -25,7 +25,7 @@ export type SgAutocompleteSource<T = SgAutocompleteItem> = (query: string) => Pr
 export type SgAutocompleteProps<T = SgAutocompleteItem> = Omit<SgInputTextProps, "onChange" | "value" | "defaultValue"> & {
   value?: string;
   /**
-   * Texto inicial do campo, com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega depois,
+   * Texto inicial do campo. Preenche na 1ª renderização e também quando chega depois,
    * enquanto o campo está intocado (nem digitou nem escolheu opção); nunca sobrescreve o digitado nem dispara `onChange`.
    * Vale como valor já aceito: o primeiro `onExit` sem edição não limpa o campo. Se `inputProps.defaultValue` também
    * vier, este vence. `value` controlado, `register` e `control` mandam.

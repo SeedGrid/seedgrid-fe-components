@@ -19,7 +19,7 @@ export const sgMeta: SgMetaV0 = {
     { name: "name", type: "string", description: "Nome do campo em formulários.", semanticRole: "data", bindable: true },
     { name: "label", type: "string", description: "Rótulo exibido ao usuário.", semanticRole: "label", bindable: true },
     { name: "country", type: "\"BR\" | \"PT\" | \"US\" | \"ES\" | \"UY\" | \"AR\" | \"PY\"", default: "BR", description: "Pais usado para máscara e validação.", semanticRole: "behavior", bindable: true },
-    { name: "defaultValue", type: "string", description: "Valor inicial do campo (mesmo nome do Flutter); preenche também quando chega depois, enquanto intocado; inputProps vence se vier.", semanticRole: "data", bindable: true },
+    { name: "defaultValue", type: "string", description: "Valor inicial do campo; preenche também quando chega depois, enquanto intocado; inputProps vence se vier.", semanticRole: "data", bindable: true },
     { name: "required", type: "boolean", default: false, description: "Marca o campo como obrigatório.", semanticRole: "validation", bindable: true },
     { name: "validateOnBlur", type: "boolean", default: true, description: "Quando true (padrão), o erro só aparece ao sair do campo (blur); com false, valida enquanto o usuário digita. Dentro de um <form> com react-hook-form, o campo mascarado inválido bloqueia o envio (inclusive com noValidate); fora de um formulário só mostra o erro no blur. Campo desabilitado, somente leitura ou em <fieldset disabled> não bloqueia.", semanticRole: "behavior", bindable: true },
     { name: "validateWithViaCep", type: "boolean", default: false, description: "Ativa consulta ao ViaCEP para BR.", semanticRole: "behavior", bindable: true },

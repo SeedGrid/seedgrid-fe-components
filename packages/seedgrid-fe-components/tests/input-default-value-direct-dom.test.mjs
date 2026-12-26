@@ -5,7 +5,7 @@ import React from "react";
 import { act } from "react";
 import { setupDomHarness, flushDom, dispatchInput, dispatchKeyboard } from "./dom-harness.mjs";
 
-// P243.F4.T26 (D16): `defaultValue` DIRETO (mesmo nome do Flutter) nos 14 campos de texto. Ele e a fonte do antigo
+// P243.F4.T26 (D16): `defaultValue` DIRETO nos 14 campos de texto. Ele e a fonte do antigo
 // `inputProps.defaultValue` (`textareaProps.defaultValue` no TextArea): preenche no 1o render, preenche TARDIO enquanto
 // o campo esta intocado, nao sobrescreve o digitado, nao dispara onChange, perde para `inputProps.defaultValue` quando
 // os dois vem e perde para `value` controlado. A referencia do que se espera e o proprio componente montado pelo caminho

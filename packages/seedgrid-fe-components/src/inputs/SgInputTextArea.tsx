@@ -19,7 +19,7 @@ export type SgInputTextAreaProps = {
   hintText?: string;
   error?: string;
   /**
-   * Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega
+   * Valor inicial do campo (P243.F4.T26). Preenche na 1ª renderização e também quando chega
    * depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.
    * Se `textareaProps.defaultValue` também vier, o de `textareaProps` vence. `register` e `control` mandam.
    */

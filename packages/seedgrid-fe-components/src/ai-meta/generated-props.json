@@ -136,7 +136,7 @@
       "name": "defaultValue",
       "type": "string | number",
       "required": false,
-      "description": "Texto inicial do campo, com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega depois,\nenquanto o campo está intocado (nem digitou nem escolheu opção); nunca sobrescreve o digitado nem dispara `onChange`.\nVale como valor já aceito: o primeiro `onExit` sem edição não limpa o campo. Se `inputProps.defaultValue` também\nvier, este vence. `value` controlado, `register` e `control` mandam."
+      "description": "Texto inicial do campo. Preenche na 1ª renderização e também quando chega depois,\nenquanto o campo está intocado (nem digitou nem escolheu opção); nunca sobrescreve o digitado nem dispara `onChange`.\nVale como valor já aceito: o primeiro `onExit` sem edição não limpa o campo. Se `inputProps.defaultValue` também\nvier, este vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "delay",
@@ -3595,7 +3595,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -3850,7 +3850,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -4125,7 +4125,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -4375,7 +4375,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -4685,7 +4685,7 @@
       "name": "defaultValue",
       "type": "string | number | null",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter (`Object?`). Preenche na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `register` e `control` mandam."
     },
     {
       "name": "emptyValueIsNull",
@@ -4915,7 +4915,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -5453,7 +5453,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -5702,7 +5702,7 @@
       "name": "defaultValue",
       "type": "string | number | null",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter (`Object?`). Preenche na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -6111,7 +6111,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -6402,7 +6402,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -6657,7 +6657,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -6932,7 +6932,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -7170,7 +7170,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche na 1ª renderização e também quando chega\ndepois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.\nSe `textareaProps.defaultValue` também vier, o de `textareaProps` vence. `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche na 1ª renderização e também quando chega\ndepois, enquanto o campo está intocado; nunca sobrescreve o digitado nem dispara `onChange`.\nSe `textareaProps.defaultValue` também vier, o de `textareaProps` vence. `register` e `control` mandam."
     },
     {
       "name": "elevation",
@@ -7398,7 +7398,7 @@
       "name": "defaultValue",
       "type": "string",
       "required": false,
-      "description": "Valor inicial do campo (P243.F4.T26), com o mesmo nome do Flutter. Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
+      "description": "Valor inicial do campo (P243.F4.T26). Preenche o campo na 1ª renderização e também\nquando chega depois, enquanto o campo está intocado; nunca sobrescreve o que o usuário digitou nem dispara `onChange`.\nSe `inputProps.defaultValue` também vier, o de `inputProps` vence. `value` controlado, `register` e `control` mandam."
     },
     {
       "name": "elevation",
